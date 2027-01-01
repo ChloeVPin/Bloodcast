@@ -22,6 +22,13 @@ priv fn in_threes(groups: Vec<str>, n: u64) -> bool {
     true
 }
 
+/// Whether the groups have two digits and only the last of the first `n` signs has three behind it. A list such as `5,10,200` has more spread.
+priv fn in_lakhs(groups: Vec<str>, n: u64) -> bool {
+    if groups[0].len() > 2u64 || groups[0] == "0" { return false }
+    for i in 1u64..n + 1u64 { if groups[i].len() != (if i == n { 3u64 } else { 2u64 }) { return false } }
+    true
+}
+
 /// `query` with its numbers in the way that is read. Three digits behind a single point or comma can be thousands or decimals: then the
 /// system tells, whose decimal sign is a comma or not. Without that they stay as they are.
 pub fn said_numbers(query: str, style: Option<DateStyle>) -> str {
@@ -45,7 +52,7 @@ pub fn said_numbers(query: str, style: Option<DateStyle>) -> str {
         }
         let before = if i > 0u64 { s.byte(i - 1u64) } else { 32u8 }
         let (groups, signs, last) = groups_at(s, i)
-        out.push(if is_letter(before) || before == 95u8 || before == 46u8 { s[i..last].clone() } else { plain_number_of(groups, signs, comma, i == 0u64 && last == s.len()) })
+        out.push(if is_letter(before) || before == 95u8 || before == 46u8 || (before == 40u8 && signs.starts_with(",,")) { s[i..last].clone() } else { plain_number_of(groups, signs, comma, i == 0u64 && last == s.len()) })
         i = last
     }
     mixed_numbers(out)
@@ -65,6 +72,10 @@ priv fn plain_number_of(groups: Vec<str>, signs: str, comma: bool, alone: bool) 
     if n == 1u64 { return if !comma || !in_threes(groups, 1u64) { written } else if signs == "." { std.text.join(groups, "") } else { std.text.join(groups, ".") } }
     let points: u64 = 0
     while points < n && signs.byte(points) == 46u8 { points += 1 }
+    // 1,50,000.50 in India
+    let commas: u64 = 0
+    while commas < n && signs.byte(commas) == 44u8 { commas += 1 }
+    if commas > 1u64 && commas + 1u64 >= n && in_lakhs(groups, commas) { return "${std.text.join(groups[0u64..commas + 1u64].to_vec(), "")}${if n > commas { ".${groups[n]}" } else { "" }}" }
     if points < 2u64 || points < n || !in_threes(groups, n) { return written }
     // 192.168.100.200
     if n == 3u64 && !groups.any(|g| (std.num.parse_u64(g) ?? 0u64) > 255u64) { return written }
@@ -148,7 +159,7 @@ pub fn plain_signs(text: str) -> str {
         if b >= 128u8 || b == 42u8 || b == 94u8 || (b >= 48u8 && b <= 57u8) { break false }
     } else { true }
     if plain { return text.clone() }
-    lowered(plain_numbers(text)).replace("∛", "cbrt ").replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("**", "^").replace("√", "sqrt ").replace("π", "pi")
+    lowered(plain_numbers(text)).replace("∛", "cbrt ").replace("×", "*").replace("·", "*").replace("⋅", "*").replace("∗", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("—", "-").replace("**", "^").replace("√", "sqrt ").replace("π", "pi")
 }
 
 /// The items of a list with commas between them. A comma between digits belongs to the number: `1,5 and 2,5`, unless the whole list

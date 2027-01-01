@@ -97,7 +97,7 @@ priv fn is_letter(b: u8) -> bool { b >= 128u8 || (b != 95u8 && is_alpha(b)) }
 pub fn read(query: str) -> Reader {
     let r = Reader {}
     if query.len() > MAX_ASKED { return r }
-    let s = plain(query).replace("’", "'").replace("−", "-").replace("–", "-").replace("→", " to ").replace("->", " to ")
+    let s = plain(query).replace("’", "'").replace("−", "-").replace("–", "-").replace("—", "-").replace("→", " to ").replace("->", " to ")
     let i: u64 = 0
     let tight = false
     while i < s.len() {
