@@ -45,8 +45,12 @@ opens_on() { # DISPLAY WHAT
 n=0
 until [ -S "$XDG_RUNTIME_DIR/bloodcast.sock" ] || [ $n -ge 50 ]; do n=$((n + 1)); sleep 0.1; done
 sleep 2
+# The first picture can take long, and until it is there nothing closes the search.
+shoot first
 ./bloodcast toggle
-sleep 1.5
+n=0
+while shoot now; cmp -s "$XDG_RUNTIME_DIR/first-1" "$XDG_RUNTIME_DIR/now-1" && cmp -s "$XDG_RUNTIME_DIR/first-2" "$XDG_RUNTIME_DIR/now-2" && [ $n -lt 100 ]; do n=$((n + 1)); sleep 0.2; done
+sleep 1
 ./bloodcast toggle
 sleep 0.7
 opens_on 1 "the search opens on the first display"
