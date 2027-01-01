@@ -272,3 +272,9 @@ test "large numbers as India writes them, and signs as texts have them" {
         assert "$q: ${(answer(q, Moment {}) ?? Answer { text: "none" }).text}" == "$q: $want"
     }
 }
+
+test "a list behind of, and rounding to some decimals" {
+    for (q, want) in [("lcm of 4 and 6", "12"), ("median of 3 5 10", "5"), ("max of 1, 9, 3", "9"), ("round 3.567 to 2 decimals", "3.57"), ("round 3.14159 to 3 decimal places", "3.142"), ("round of 16", "none"), ("max of 5", "none")] {
+        assert "$q: ${(answer(q, Moment {}) ?? aside(q, Moment {}) ?? Answer { text: "none" }).text}" == "$q: $want"
+    }
+}

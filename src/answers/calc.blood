@@ -937,10 +937,13 @@ pub fn bare_call(query: str) -> Option<str> {
     }
     if n == 2u64 && is_amount(words[0]) && among(words[1], "thousand|million|billion|trillion|lakh|lakhs|crore|crores") { return quick("=$query") }
     if n > 2u64 && ["max", "min", "avg", "average", "mean", "sum", "median", "gcd", "lcm"].any(|f| f == first) {
-        let args: Vec<str> = [words[i].clone() for i in 1u64..n if !eq_ci(words[i], "and")]
+        let args: Vec<str> = [words[i].clone() for i in if eq_ci(words[1], "of") { 2u64 } else { 1u64 }..n if !eq_ci(words[i], "and")]
+        if args.len() < 2u64 { return .None }
         for a in args { if !is_amount(a) { return .None } }
         return quick("$first(${arguments(std.text.join(args, " "))})")
     }
+    // Round 3.567 to 2 decimals
+    if first == "round" && (n == 5u64 || n == 6u64) && is_amount(words[1]) && eq_ci(words[2], "to") && all_digits(words[3]) && among(lower_word(words[4]), "decimals|decimal|places|digits") { return quick("round(${words[1]}, ${words[3]})") }
     let angle = ["sin", "cos", "tan"].any(|f| f == first)
     if n == 3u64 && angle && is_amount(words[1]) && ["deg", "degrees", "degree"].any(|w| eq_ci(w, words[2])) { return quick("$first(${words[1]}°)") }
     if n == 3u64 && first == "factorial" && eq_ci(words[1], "of") && all_digits(words[2]) { return quick("${words[2]}!") }
