@@ -1,9 +1,4 @@
-#include "gpu.h"
-#include "behind.h"
-#include "gl.h"
-#include "glass.h"
-#include "host.h"
-#include "text.h"
+#include "gpu_parts.h"
 #include <dlfcn.h>
 #include <math.h>
 #include <stdio.h>
@@ -11,30 +6,7 @@
 #include <string.h>
 #include <time.h>
 
-typedef struct { float x0, y0, x1, y1; } Box;
-
-// --- What all windows share
-
-typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_LAYER, P_WINDOW, P_FLOW, PROGRAMS } Pass;
 static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "LAYER", "WINDOW", "FLOW"};
-
-#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge) X(near) X(far) X(wide) X(run) X(pieces)
-typedef struct {
-    GLuint id;
-    bool   tried;
-#define FIELD(name) GLint name;
-    UNIFORMS(FIELD)
-#undef FIELD
-} Program;
-
-typedef struct {
-    float    box[4];   // points
-    float    place[4]; // pixels
-    uint16_t cell[4];  // texels
-    H4       ink;
-    uint32_t info[2];
-} GlyphInst;
-_Static_assert(sizeof(GlyphInst) == 56, "GlyphInst");
 
 #define LANES 9
 typedef struct { GLint size; GLenum type; int16_t offset; } Lane;
@@ -48,86 +20,7 @@ static const Layout LAYOUTS[] = {
     [P_GLYPH] = {sizeof(GlyphInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {4, GL_UNSIGNED_SHORT, 32}, {4, GL_HALF_FLOAT, 40}, {2, GL_UNSIGNED_INT, 48}}},
 };
 
-typedef struct {
-    uint64_t key; // 0 is free
-    uint32_t gid;
-    uint16_t x, y, w, h;
-    int16_t  left, top;
-    bool     color;
-} Glyph;
-
-#define PIECES 8 // as in shaders.glsl.inc
-
-// Glass that runs together: from where to where in points, from left to right, and how far each flows into the last one.
-typedef struct {
-    int   count;
-    float x, w;
-    float each[PIECES][4];
-} Run;
-
-typedef struct {
-    GLuint   tex;
-    uint32_t size, x, y, row; // where the next one goes, and how high its row is
-} Atlas;
-
-#define GLYPHS 4096u // slots, a power of two
-
-typedef struct {
-    Gl      *gl;
-    uint32_t windows;
-    float    mixes;  // see `u_view`
-    Program  programs[PROGRAMS];
-    GLuint   vao, stream, clips;
-    uint32_t clip_rows;
-    Atlas    letters, pictures;
-    uint32_t glyph_count;
-    Glyph    glyphs[GLYPHS];
-} Shared;
-
 static Shared *g_shared[3];
-
-typedef struct { GLuint tex, fbo; int w, h; } Picture;
-#define SOFT_LEVELS 4
-typedef struct { Picture level[SOFT_LEVELS], turn; } Softened; // level n is 2^n times smaller; 0 stays empty
-
-typedef struct { uint32_t id, w, h; GLuint tex; } Image;
-
-struct BloodcastGpu {
-    Shared          *s;
-    BloodcastSurface on;
-    BloodcastLook    look;
-    EGLSurface       surface;
-    void            *wl_window;
-    Behind          *behind;
-    GLuint           desktop;           // what lies behind the window
-    int              desktop_w, desktop_h;
-    Picture          scene, under, layer, grab, shot;
-    bool             in_layer;          // something was drawn on `layer` that `scene` lacks
-    Softened         soft;
-    Picture          around;            // the panel and the desktop beside it, small
-    Softened         near;              // the same, blurred
-    int              near_level;        // 0 without it
-    Softened         pane;              // what is behind the window, as long as its glass swings
-    int              pane_level;
-    float            swung;             // how far it had swung on `under`
-    struct {
-        bool          on;
-        BloodcastFlow at;
-        BloodcastLook looks[2]; // its own, and that of the other window
-        Softened      soft[2];
-        int           level[2]; // what is behind, blurred as each of them has it. Below 0 when that is not made yet
-        Picture       pane[2];
-    } flow;
-    struct {
-        Picture  was;      // its last frame in the look before this one, as long as that fades out
-        bool     light;
-        uint64_t began;    // when the first frame of the new look came, or 0 before
-    } turn;
-    bool             under_stale, drew;
-    bool             hurries; // it was told not to wait for the screen
-    Image           *images;
-    uint32_t         image_count, image_cap;
-};
 
 static int pixels(float pt, float scale) { return (int)lroundf(pt * scale); }
 static int frame_w(const BloodcastGpu *g) { return pixels(g->on.w_pt, g->on.scale); }
@@ -136,7 +29,7 @@ static int margin(const BloodcastGpu *g) { return pixels(g->on.margin_pt, g->on.
 
 // --- Programs and pictures
 
-static const Program *use(Shared *s, Pass pass, float w, float h, float scale) {
+const Program *bloodcast_gpu_use(Shared *s, Pass pass, float w, float h, float scale) {
     Program *p = &s->programs[pass];
     if (!p->tried) {
         p->tried = true;
@@ -156,15 +49,15 @@ static const Program *use(Shared *s, Pass pass, float w, float h, float scale) {
     return p;
 }
 
-static void bind(int unit, GLuint tex) {
+void bloodcast_gpu_bind(int unit, GLuint tex) {
     p_glActiveTexture(GL_TEXTURE0 + (GLenum)unit);
     p_glBindTexture(GL_TEXTURE_2D, tex);
 }
 
-static GLuint texture(GLint filter) {
+GLuint bloodcast_gpu_texture(GLint filter) {
     GLuint t;
     p_glGenTextures(1, &t);
-    bind(0, t);
+    bloodcast_gpu_bind(0, t);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter == GL_NEAREST ? GL_NEAREST : GL_LINEAR);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -178,17 +71,17 @@ static void drop(Picture *p) {
     *p = (Picture){0};
 }
 
-static void drop_soft(Softened *s) {
+void bloodcast_gpu_drop_soft(Softened *s) {
     for (int i = 0; i < SOFT_LEVELS; i++) drop(&s->level[i]);
     drop(&s->turn);
 }
 
 // Blending happens in linear light, as the picture is sRGB.
-static bool picture(Picture *p, int w, int h, GLint format) {
+bool bloodcast_gpu_picture(Picture *p, int w, int h, GLint format) {
     if (p->fbo && p->w == w && p->h == h) return true;
     drop(p);
     if (w < 1 || h < 1) return false;
-    p->tex = texture(GL_LINEAR);
+    p->tex = bloodcast_gpu_texture(GL_LINEAR);
     p_glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format == GL_BGRA_EXT ? GL_BGRA_EXT : GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     p_glGenFramebuffers(1, &p->fbo);
     p_glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
@@ -200,12 +93,12 @@ static bool picture(Picture *p, int w, int h, GLint format) {
     return false;
 }
 
-static void draw_into(const Picture *p) {
+void bloodcast_gpu_draw_into(const Picture *p) {
     p_glBindFramebuffer(GL_FRAMEBUFFER, p->fbo);
     p_glViewport(0, 0, p->w, p->h);
 }
 
-static void copy(const Picture *from, const Picture *to, Box b) {
+void bloodcast_gpu_copy(const Picture *from, const Picture *to, Box b) {
     int x0 = (int)fmaxf(floorf(b.x0), 0.0f), y0 = (int)fmaxf(floorf(b.y0), 0.0f), x1 = (int)fminf(ceilf(b.x1), (float)from->w), y1 = (int)fminf(ceilf(b.y1), (float)from->h);
     if (x1 <= x0 || y1 <= y0) return;
     p_glBindFramebuffer(GL_READ_FRAMEBUFFER, from->fbo);
@@ -213,12 +106,10 @@ static void copy(const Picture *from, const Picture *to, Box b) {
     p_glBlitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
-static void fill(const Program *p, Box b) {
+void bloodcast_gpu_fill(const Program *p, Box b) {
     p_glUniform4f(p->to, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     p_glDrawArrays(GL_TRIANGLES, 0, 6);
 }
-
-static Box grown(Box b, float by) { return (Box){b.x0 - by, b.y0 - by, b.x1 + by, b.y1 + by}; }
 
 static Box scaled(Box b, float k, const Picture *in) {
     return (Box){fmaxf(floorf(b.x0 * k), 0.0f), fmaxf(floorf(b.y0 * k), 0.0f), fminf(ceilf(b.x1 * k), (float)in->w), fminf(ceilf(b.y1 * k), (float)in->h)};
@@ -226,7 +117,7 @@ static Box scaled(Box b, float k, const Picture *in) {
 
 // A Gaussian blur of `sigma` pixels in each of `boxes`, in pixels of `from`. Returns the level it is in: wide ones are
 // made on a smaller picture, and drawing them smoothly out of it again adds what the first steps left out.
-static int soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Box *boxes, int n, float sigma, float *reach) {
+int bloodcast_gpu_soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Box *boxes, int n, float sigma, float *reach) {
     int level = 0;
     while (level < SOFT_LEVELS - 1 && sigma / (float)(1 << level) > 2.8f) level++;
     if (level == 0) level = 1;
@@ -241,319 +132,37 @@ static int soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Bo
     int tw = w, th = h;
     for (int i = 1; i <= level; i++) {
         Picture *to = &soft->level[i];
-        if (!picture(to, (tw + 1) / 2, (th + 1) / 2, GL_RGBA8)) return 0;
-        const Program *p = use(s, P_SMALLER, (float)to->w, (float)to->h, 1.0f);
+        if (!bloodcast_gpu_picture(to, (tw + 1) / 2, (th + 1) / 2, GL_RGBA8)) return 0;
+        const Program *p = bloodcast_gpu_use(s, P_SMALLER, (float)to->w, (float)to->h, 1.0f);
         if (!p) return 0;
-        draw_into(to);
-        bind(0, tex);
+        bloodcast_gpu_draw_into(to);
+        bloodcast_gpu_bind(0, tex);
         p_glUniform4f(p->part, (float)tw, (float)th, (float)tw, (float)th);
         p_glUniform4f(p->at, 0.0f, 0.0f, 2.0f, 2.0f);
-        for (int k = 0; k < n; k++) fill(p, scaled(grown(boxes[k], *reach), 1.0f / (float)(1 << i), to));
+        for (int k = 0; k < n; k++) bloodcast_gpu_fill(p, scaled(grown(boxes[k], *reach), 1.0f / (float)(1 << i), to));
         tex = to->tex;
         tw = to->w;
         th = to->h;
     }
     Picture *last = &soft->level[level];
-    if (!picture(&soft->turn, last->w, last->h, GL_RGBA8)) return 0;
-    const Program *p = use(s, P_SOFTER, (float)last->w, (float)last->h, 1.0f);
+    if (!bloodcast_gpu_picture(&soft->turn, last->w, last->h, GL_RGBA8)) return 0;
+    const Program *p = bloodcast_gpu_use(s, P_SOFTER, (float)last->w, (float)last->h, 1.0f);
     if (!p) return 0;
     p_glUniform4f(p->part, (float)last->w, (float)last->h, (float)last->w, (float)last->h);
     for (int turn = 0; turn < 2; turn++) {
-        draw_into(turn ? last : &soft->turn);
-        bind(0, turn ? soft->turn.tex : last->tex);
+        bloodcast_gpu_draw_into(turn ? last : &soft->turn);
+        bloodcast_gpu_bind(0, turn ? soft->turn.tex : last->tex);
         p_glUniform4f(p->blur, turn ? 0.0f : 1.0f, turn ? 1.0f : 0.0f, width, 0.0f);
         for (int k = 0; k < n; k++) {
             Box b = grown(boxes[k], 3.0f * one);
             if (!turn) { b.y0 -= 3.0f * width * one; b.y1 += 3.0f * width * one; }
-            fill(p, scaled(b, 1.0f / one, last));
+            bloodcast_gpu_fill(p, scaled(b, 1.0f / one, last));
         }
     }
     return level;
 }
 
 // --- Letters
-
-static bool atlas_make(Atlas *a, uint32_t size, bool color) {
-    if (a->tex) p_glDeleteTextures(1, &a->tex);
-    a->tex = texture(GL_LINEAR);
-    a->size = size;
-    a->x = a->y = a->row = 0;
-    uint8_t *none = calloc(size, (size_t)size * (color ? 4 : 1)); // the room between letters has to be empty
-    p_glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    p_glTexImage2D(GL_TEXTURE_2D, 0, color ? GL_SRGB8_ALPHA8 : GL_R8, (GLsizei)size, (GLsizei)size, 0, color ? GL_RGBA : GL_RED, GL_UNSIGNED_BYTE, none);
-    free(none);
-    return none != NULL;
-}
-
-static bool atlas_take(Atlas *a, uint32_t w, uint32_t h, uint32_t *x, uint32_t *y) {
-    if (w + 2 > a->size) return false;
-    if (a->x + w + 2 > a->size) { a->x = 0; a->y += a->row; a->row = 0; }
-    if (a->y + h + 2 > a->size) return false;
-    *x = a->x + 1;
-    *y = a->y + 1;
-    a->x += w + 2;
-    if (h + 2 > a->row) a->row = h + 2;
-    return true;
-}
-
-static void forget_glyphs(Shared *s) {
-    memset(s->glyphs, 0, sizeof s->glyphs);
-    s->glyph_count = 0;
-}
-
-// NULL when the atlas is full: then it grows, and the frame's letters start over.
-static const Glyph *glyph(Shared *s, uint16_t font, uint32_t gid, uint32_t quarter, bool heavy, bool *full) {
-    uint64_t key = bloodcast_text_key(font) << 3 | (heavy ? 4u : 0u) | quarter | 1ull << 63;
-    uint64_t hash = (key ^ (uint64_t)gid << 40) * 0x9E3779B97F4A7C15ull;
-    uint32_t at = (uint32_t)(hash >> 40) & (GLYPHS - 1);
-    while (s->glyphs[at].key) {
-        if (s->glyphs[at].key == key && s->glyphs[at].gid == gid) return &s->glyphs[at];
-        at = (at + 1) & (GLYPHS - 1);
-    }
-    if (s->glyph_count > GLYPHS * 3 / 4) { *full = true; return NULL; }
-    Raster r;
-    if (!bloodcast_text_raster(font, gid, quarter, heavy, &r)) r = (Raster){0};
-    Glyph g = {.key = key, .gid = gid, .left = (int16_t)r.left, .top = (int16_t)r.top, .color = r.color};
-    if (r.w) {
-        Atlas *a = r.color ? &s->pictures : &s->letters;
-        if (!a->tex && !atlas_make(a, 512, r.color)) return NULL;
-        uint32_t x, y;
-        if (!atlas_take(a, r.w, r.h, &x, &y)) {
-            uint32_t size = a->size < 2048 ? a->size * 2 : a->size;
-            forget_glyphs(s);
-            atlas_make(a, size, r.color);
-            if (a == &s->letters && s->pictures.tex) atlas_make(&s->pictures, s->pictures.size, true);
-            else if (a == &s->pictures && s->letters.tex) atlas_make(&s->letters, s->letters.size, false);
-            *full = true;
-            return NULL;
-        }
-        bind(0, a->tex);
-        p_glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        p_glTexSubImage2D(GL_TEXTURE_2D, 0, (GLint)x, (GLint)y, (GLsizei)r.w, (GLsizei)r.h, r.color ? GL_RGBA : GL_RED, GL_UNSIGNED_BYTE, r.pixels);
-        g.x = (uint16_t)x; g.y = (uint16_t)y; g.w = (uint16_t)r.w; g.h = (uint16_t)r.h;
-    }
-    s->glyphs[at] = g;
-    s->glyph_count++;
-    return &s->glyphs[at];
-}
-
-typedef struct { uint8_t *bytes; size_t len, cap; } Bytes;
-
-static void *more(Bytes *b, size_t size) {
-    if (b->len + size > b->cap) {
-        size_t cap = b->cap ? b->cap : 65536;
-        while (cap < b->len + size) cap *= 2;
-        uint8_t *grown_bytes = realloc(b->bytes, cap);
-        if (!grown_bytes) return NULL;
-        b->bytes = grown_bytes;
-        b->cap = cap;
-    }
-    void *at = b->bytes + b->len;
-    b->len += size;
-    return at;
-}
-
-// One run of text on its way to glyphs.
-typedef struct {
-    Shared   *s;
-    Bytes    *out;
-    GlyphInst base;
-    float     shift_x, shift_y, loose, zoom_x, zoom_y;
-    bool      heavy, full;
-} Pen;
-
-static void put(Pen *p, const Shaped *g, float x, float base) {
-    if (p->full || !isfinite(x) || !isfinite(base)) return;
-    bool large = bloodcast_text_large(g->font);
-    float at = large ? roundf(x) : floorf(x);
-    uint32_t quarter = large ? 0 : (uint32_t)floorf((x - at) * 4.0f) & 3u;
-    const Glyph *e = glyph(p->s, g->font, g->gid, quarter, p->heavy, &p->full);
-    if (!e || !e->w) return;
-    // At rest a letter stands on a whole pixel, in one of four shapes for the part of one. In motion it moves on
-    // smoothly from there, and lets go of what the rounding took by as much as the run is `loose`.
-    float line = roundf(base - g->dy);
-    float px = at + e->left + p->shift_x + p->loose * (x - at - 0.25f * (float)quarter);
-    float py = line - e->top + p->shift_y + p->loose * (base - g->dy - line);
-    GlyphInst *i = more(p->out, sizeof *i);
-    if (!i) return;
-    *i = p->base;
-    i->place[0] = px * p->zoom_x; i->place[1] = py * p->zoom_y;
-    i->place[2] = e->w * p->zoom_x; i->place[3] = e->h * p->zoom_y;
-    i->cell[0] = e->x; i->cell[1] = e->y; i->cell[2] = e->w; i->cell[3] = e->h;
-    if (e->color) i->info[1] |= 4u;
-}
-
-static void put_range(Pen *p, const Shaped *g, uint32_t from, uint32_t to, float x, float base) {
-    for (uint32_t i = from; i < to; i++) {
-        put(p, &g[i], x + g[i].dx, base);
-        x += g[i].adv;
-    }
-}
-
-// How far a line that leaves `room` in its box starts from the left.
-static float aside(const TextRun *r, float room) {
-    uint32_t align = r->align & 3u;
-    return room > 0.0f && align ? room * (align == 1 ? 0.5f : 1.0f) : 0.0f;
-}
-
-static void put_line(Pen *p, const TextRun *r, const uint8_t *s, float scale, const FontMetrics *m) {
-    uint32_t n, keep;
-    float width, box = r->rect.z * scale, x = r->rect.x * scale, dots_w = 0.0f;
-    const Shaped *g = bloodcast_text_shape(r->face, r->size_milli, scale, s, r->byte_len, &n, &width);
-    Shaped dots;
-    keep = n;
-    uint32_t from = 0;
-    Runs runs;
-    if (width > box + scale && r->rect.z > 20.0f && bloodcast_text_ellipsis(r->face, r->size_milli, scale, &dots)) {
-        dots_w = dots.adv;
-        width = 0.0f;
-        // It ends on the left when it runs from the right.
-        if (bloodcast_text_turns(s, r->byte_len, &runs) && runs == RUNS_LEFT) {
-            for (from = n; from && width + g[from - 1].adv <= box - dots_w; from--) width += g[from - 1].adv;
-        } else for (keep = 0; keep < n && width + g[keep].adv <= box - dots_w; keep++) width += g[keep].adv;
-        width += dots_w;
-    }
-    x += aside(r, box - width);
-    float up = r->align & RUN_TRIM_CAP ? m->cap : m->ascent - m->descent;
-    float base = r->rect.y * scale + (r->rect.w * scale + up) * 0.5f;
-    if (from) put(p, &dots, x, base);
-    put_range(p, g, from, keep, x + (from ? dots_w : 0.0f), base);
-    if (keep < n) put(p, &dots, x + width - dots_w, base);
-}
-
-// A paragraph with words that run from right to left. It breaks in the order in which it is read, and each line is put in
-// order by itself. `base` is where its first line stands, and then the line after it.
-static void put_turned(Pen *p, const TextRun *r, const uint8_t *s, uint32_t len, Runs runs, float scale, const FontMetrics *m, float *base) {
-    float x = r->rect.x * scale, box = r->rect.z * scale, bottom = (r->rect.y + r->rect.w) * scale, width;
-    uint32_t n;
-    const Shaped *g = bloodcast_text_shape(r->face, r->size_milli, scale, s, len, &n, &width);
-    // How much room the letters from each byte on take.
-    float *room = calloc(len, sizeof *room);
-    if (!room) return;
-    for (uint32_t i = 0; i < n; i++) room[g[i].cluster] += g[i].adv;
-    for (uint32_t start = 0, next; start < len && *base + m->descent <= bottom + 0.5f; start = next, *base += m->line) {
-        uint32_t i = start, gap = UINT32_MAX;
-        float w = 0.0f;
-        for (; i < len; i++) {
-            bool space = s[i] == ' ' || s[i] == '\t';
-            if (room[i] > 0.0f && w + room[i] > box && i > start) {
-                if (space && gap != i - 1) gap = i;
-                break;
-            }
-            if (space) gap = i;
-            w += room[i];
-        }
-        uint32_t end = next = i;
-        if (i < len && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
-        g = bloodcast_text_shape_piece(r->face, r->size_milli, scale, s + start, end - start, runs, &n, &width);
-        put_range(p, g, 0, n, x + aside(r, box - width), *base);
-    }
-    free(room);
-}
-
-// More than two lines high: each paragraph breaks at its spaces.
-static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale, const FontMetrics *m) {
-    float x = r->rect.x * scale, box = r->rect.z * scale, bottom = (r->rect.y + r->rect.w) * scale;
-    float base = r->rect.y * scale + m->line - m->descent;
-    for (uint32_t from = 0, to; from <= r->byte_len; from = to + 1) {
-        for (to = from; to < r->byte_len && s[to] != '\n'; to++) {}
-        uint32_t n = 0, start = 0;
-        float width;
-        Runs runs;
-        if (bloodcast_text_turns(s + from, to - from, &runs)) {
-            put_turned(p, r, s + from, to - from, runs, scale, m, &base);
-            if (base + m->descent > bottom + 0.5f) return;
-            continue;
-        }
-        const Shaped *g = to > from ? bloodcast_text_shape(r->face, r->size_milli, scale, s + from, to - from, &n, &width) : NULL;
-        bool *can = calloc(to - from + 1, sizeof *can);
-        if (can && !bloodcast_text_breaks(s + from, to - from, can)) free(can), can = NULL;
-        do {
-            if (base + m->descent > bottom + 0.5f) break;
-            uint32_t i = start, gap = UINT32_MAX, soft = start;
-            float w = 0.0f;
-            for (; i < n; i++) {
-                bool space = s[from + g[i].cluster] == ' ' || s[from + g[i].cluster] == '\t';
-                if (can && can[g[i].cluster] && i > start && g[i].cluster != g[i - 1].cluster) soft = i;
-                if (w + g[i].adv > box && i > start) {
-                    if (space && gap != i - 1) gap = i;
-                    break;
-                }
-                if (space) gap = i;
-                w += g[i].adv;
-            }
-            uint32_t end = i, next = i;
-            if (i < n && soft > start && (gap == UINT32_MAX || soft > gap)) end = next = soft;
-            else if (i < n && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
-            for (w = 0.0f, i = start; i < end; i++) w += g[i].adv;
-            put_range(p, g, start, end, x + aside(r, box - w), base);
-            base += m->line;
-            start = next;
-        } while (start < n);
-        free(can);
-        if (base + m->descent > bottom + 0.5f) return;
-    }
-}
-
-static float linear(uint8_t c) {
-    static float table[256];
-    if (!table[255]) for (int i = 0; i < 256; i++) table[i] = i <= 10 ? (float)i / 255.0f / 12.92f : powf(((float)i / 255.0f + 0.055f) / 1.055f, 2.4f);
-    return table[c];
-}
-
-static bool is_box(F4 b) { return b.x != 0.0f || b.y != 0.0f || b.z != 0.0f || b.w != 0.0f; }
-static bool is_finite(F4 b) { return isfinite(b.x) && isfinite(b.y) && isfinite(b.z) && isfinite(b.w); }
-
-static void put_run(Pen *p, const TextRun *r, const BloodcastFrame *f, float scale) {
-    if (r->size_milli == 0 || r->byte_len == 0 || (uint64_t)r->byte_off + r->byte_len > f->text_len || r->rgba[3] == 0) return;
-    if (!is_finite(r->rect) || !(r->rect.z > 1.0f) || !(r->rect.w > 1.0f)) return;
-    float sx = isfinite(r->shift.x) ? r->shift.x : 0.0f, sy = isfinite(r->shift.y) ? r->shift.y : 0.0f;
-    uint32_t lanes[4];
-    memcpy(lanes, &r->clip, sizeof lanes);
-    bool indexed = r->align & RUN_CLIP_INDEX, banded = indexed && (r->align & RUN_BANDED);
-    F4 clip = indexed ? (F4){0} : r->clip;
-    uint32_t slot = NO_CLIP;
-    p->zoom_x = p->zoom_y = 1.0f;
-    if (indexed && !(banded && lanes[0] == NO_CLIP)) {
-        if (lanes[0] >= f->clip_count) return;
-        slot = lanes[0];
-        clip = f->clips[slot].rect;
-    }
-    if (banded) {
-        float zoom[2];
-        memcpy(zoom, &lanes[2], sizeof zoom);
-        if (isfinite(zoom[0]) && zoom[0] > 0.0f) p->zoom_x = p->zoom_y = zoom[0];
-        if (isfinite(zoom[1]) && zoom[1] > 0.0f) p->zoom_y = zoom[1];
-    }
-    if (!is_finite(clip)) return;
-    // Letters of other scripts reach further up and down than the line, which has the height of the first font.
-    float over = (float)r->size_milli / 1000.0f * 0.45f * p->zoom_y;
-    Box box = {r->rect.x + sx, r->rect.y + sy - over, r->rect.x + sx + r->rect.z, r->rect.y + sy + r->rect.w + over};
-    if (is_box(clip)) box = (Box){fmaxf(box.x0, clip.x), fmaxf(box.y0, clip.y), fminf(box.x1, clip.x + clip.z), fminf(box.y1, clip.y + clip.w)};
-    if (box.x1 - box.x0 <= 0.5f || box.y1 - box.y0 <= 0.5f) return;
-    FontMetrics m;
-    if (!bloodcast_text_font(r->face, r->size_milli, scale, &m)) return;
-    float a = (float)r->rgba[3] / 255.0f;
-    uint32_t how = r->align & RUN_ON_LIGHT ? 1u : r->align & RUN_ON_DARK ? 2u : 0u;
-    if (r->fade_y > 0.0f && slot != NO_CLIP) how |= (uint32_t)lrintf(fminf(r->fade_y, 255.0f) * 64.0f) << 16;
-    p->base = (GlyphInst){
-        .box = {box.x0, box.y0, box.x1, box.y1},
-        .ink = {(_Float16)(linear(r->rgba[0]) * a), (_Float16)(linear(r->rgba[1]) * a), (_Float16)(linear(r->rgba[2]) * a), (_Float16)a},
-        .info = {slot, how},
-    };
-    p->shift_x = sx * scale / p->zoom_x;
-    p->shift_y = sy * scale / p->zoom_y;
-    p->loose = isfinite(r->loose) ? fminf(fmaxf(r->loose, 0.0f), 1.0f) : 0.0f;
-    TextRun rest = *r;
-    if (p->zoom_x != 1.0f || p->zoom_y != 1.0f) {
-        rest.rect = r->rect / (F4){p->zoom_x, p->zoom_y, p->zoom_x, p->zoom_y};
-        p->loose = 1.0f;
-    }
-    const uint8_t *s = f->text + r->byte_off;
-    if (!(r->align & RUN_TRIM_CAP) && rest.rect.w > (float)r->size_milli / 16.0f * 2.2f) put_wrapped(p, &rest, s, scale, &m);
-    else put_line(p, &rest, s, scale, &m);
-}
-
 // --- A frame's parts in the order they are drawn: by layer, by band, then quads, triangles, images, strokes, letters
 
 #define KEYS 512u // the base layer's 256 bands, then the overlay's
@@ -577,7 +186,7 @@ static bool sort(Bytes *out, Sorted *to, const void *items, uint64_t count, size
     out->len = (out->len + 15) & ~(size_t)15;
     to->at = out->len;
     if (!count) return true;
-    uint8_t *room = more(out, count * size);
+    uint8_t *room = bloodcast_gpu_more(out, count * size);
     if (!room) return false;
     const uint8_t *from = items;
     for (uint64_t i = 0; i < count; i++) to->first[key(from + i * size) + 1]++;
@@ -615,12 +224,7 @@ static void quiet_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) 
     }
 }
 
-// Without a graphics card Mesa takes up to a third of a second for a program of ours, and makes another of its own for each
-// place within the first 2 KB that a draw reads from, and for each unit with no picture. So nothing lies there, and every
-// unit that a program reads has a picture, needed or not.
-#define LEAD 2048
-
-static void draw(Pass layout, size_t at, uint32_t count) {
+void bloodcast_gpu_draw(Pass layout, size_t at, uint32_t count) {
     const Layout *l = &LAYOUTS[layout];
     if (!count) return;
     for (GLuint i = 0; i < LANES; i++) {
@@ -634,141 +238,28 @@ static void draw(Pass layout, size_t at, uint32_t count) {
     p_glDrawArraysInstanced(GL_TRIANGLES, 0, 6, (GLsizei)count);
 }
 
-static Box quad_box(const QuadInst *q, float scale) { return (Box){q->rect.x * scale, q->rect.y * scale, (q->rect.x + q->rect.z) * scale, (q->rect.y + q->rect.w) * scale}; }
 static bool touch(Box a, Box b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
 
-// Pieces that lie in each other are one. Closer than 9 points two reach for each other, and closer than half of that they
-// touch, as in the glass of a Mac that is told 9 (settings_mac.m). Only what stands on one line and is equally high.
-#define TOGETHER_PT 9.0f
-static bool level_with(const QuadInst *a, const QuadInst *b) {
-    return fabsf(a->rect.y - b->rect.y) < 1.0f && fabsf(a->rect.w - b->rect.w) < 1.0f;
-}
-
-static Run run_of(const QuadInst *q, uint32_t count) {
-    Run r = {0};
-    float from[PIECES], upto[PIECES];
-    int n = 0;
-    for (uint32_t i = 0; i < count; i++) {
-        const float x = q[i].rect.x, end = x + q[i].rect.z;
-        int at = n++;
-        for (; at > 0 && from[at - 1] > x; at--) from[at] = from[at - 1], upto[at] = upto[at - 1];
-        from[at] = x;
-        upto[at] = end;
-    }
-    const float high = q[0].rect.w;
-    for (int i = 0; i < n; i++) {
-        float *last = r.count ? r.each[r.count - 1] : NULL;
-        const float gap = last ? from[i] - last[1] : 0;
-        if (last && gap <= -high) {
-            last[1] = fmaxf(last[1], upto[i]);
-            continue;
-        }
-        float *it = r.each[r.count++];
-        it[0] = from[i];
-        it[1] = upto[i];
-        it[2] = !last ? 0 : TOGETHER_PT * (gap > 0 ? fminf(1, fmaxf(0, (TOGETHER_PT - gap) / 3.0f)) : 1.0f + gap / high);
-    }
-    r.x = r.each[0][0];
-    r.w = r.each[r.count - 1][1] - r.x;
-    return r;
-}
-
-static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind) {
-    const Program *p = use(g->s, pass, g->on.w_pt, g->on.h_pt, g->on.scale);
-    if (!p) return NULL;
-    Optics o = bloodcast_glass_of(&g->look, kind);
-    p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
-    p_glUniform4f(p->cast, o.cast_blur, 0.0f, 0.0f, 0.0f);
-    p_glUniform4f(p->wide, 0.0f, 0.0f, 0.0f, 0.0f);
-    p_glUniform1f(p->panel, 0.0f);
-    p_glUniform4f(p->run, 0.0f, 0.0f, 0.0f, 0.0f);
-    return p;
-}
-
-#define TOGETHER 16
-
 // What was drawn of a layer goes on the rest, and the next one begins.
-static void lay_down(BloodcastGpu *g, bool fades) {
+void bloodcast_gpu_lay_down(BloodcastGpu *g, bool fades) {
     if (!g->in_layer) return;
     g->in_layer = false;
-    const Program *p = use(g->s, P_LAYER, (float)g->scene.w, (float)g->scene.h, g->on.scale);
-    draw_into(&g->scene);
+    const Program *p = bloodcast_gpu_use(g->s, P_LAYER, (float)g->scene.w, (float)g->scene.h, g->on.scale);
+    bloodcast_gpu_draw_into(&g->scene);
     if (!p) return;
-    bind(0, g->layer.tex);
+    bloodcast_gpu_bind(0, g->layer.tex);
     const typeof(g->look.fade) *f = &g->look.fade;
     p_glUniform4f(p->part, f->head, f->top, f->gone, fades ? f->whole : 0.0f);
     p_glUniform4f(p->edge, f->wide, f->margin, fmaxf(g->look.panel_radius, 0.0f), 0.0f);
-    fill(p, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
+    bloodcast_gpu_fill(p, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
 }
 
 static void in_layer(BloodcastGpu *g) {
     if (g->in_layer) return;
     g->in_layer = true;
-    draw_into(&g->layer);
+    bloodcast_gpu_draw_into(&g->layer);
     p_glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     p_glClear(GL_COLOR_BUFFER_BIT);
-}
-
-#define AROUND_PT 64.0f // how much of the desktop beside the panel throws light on glass near its edge
-#define AROUND_BY 4.0f  // points per pixel of the picture for it
-
-static void say_run(const Program *p, const Run *r) {
-    if (!r) return;
-    p_glUniform4f(p->run, (float)r->count, r->x, r->w, 0.0f);
-    p_glUniform4fv(p->pieces, r->count, r->each[0]);
-}
-
-static void draw_shadow(BloodcastGpu *g, size_t at, uint32_t count, GlassKind kind, const Run *run, const Optics *o) {
-    const Program *p = o->cast > 0.0f || o->side != 0.0f ? use_glass(g, P_GLASS_SHADOW, kind) : NULL;
-    if (!p) return;
-    say_run(p, run);
-    draw(P_QUAD, at, count);
-}
-
-// Pieces of glass that don't lie on each other, or one that `run` makes of them. What is under them is drawn already:
-// they bend a copy of it.
-static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind, const Run *run) {
-    float scale = g->on.scale;
-    QuadInst all;
-    if (run) {
-        all = q[0];
-        all.rect.x = run->x;
-        all.rect.z = run->w;
-        q = &all;
-        count = 1;
-    }
-    lay_down(g, false);
-    Optics o = bloodcast_glass_of(&g->look, kind);
-    // A lens sees beyond its edge, where its own ring and shadow must not be yet.
-    const bool lens = o.bend < 0.0f;
-    if (!lens) draw_shadow(g, at, count, kind, run, &o);
-    if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
-    Box boxes[TOGETHER];
-    for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
-    float reach = 0.0f;
-    int level = 0;
-    if (o.soft > 0.0f) {
-        reach = 4.0f * o.soft * scale + 24.0f;
-        for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], reach));
-        level = soften(g->s, &g->soft, g->grab.tex, g->grab.w, g->grab.h, boxes, (int)count, o.soft * scale, &reach);
-    } else for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], 40.0f * scale));
-    const Program *p = use_glass(g, P_GLASS, kind);
-    draw_into(&g->scene);
-    if (p) {
-        say_run(p, run);
-        p_glDisable(GL_BLEND);
-        bind(0, g->grab.tex);
-        const Picture *soft = level ? &g->soft.level[level] : &g->grab;
-        bind(4, soft->tex);
-        p_glUniform4f(p->at, 0.0f, 0.0f, scale, scale);
-        p_glUniform4f(p->part, (float)g->grab.w, (float)g->grab.h, level ? 1.0f / (float)(1 << level) : 0.0f, 0.0f);
-        bool wide = kind == GLASS_REGULAR && g->near_level;
-        bind(5, wide ? g->near.level[g->near_level].tex : soft->tex);
-        p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, 0.0f, 0.0f);
-        draw(P_QUAD, at, count);
-    }
-    p_glEnable(GL_BLEND);
-    if (lens) draw_shadow(g, at, count, kind, run, &o);
 }
 
 static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count) {
@@ -778,13 +269,13 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         if (q[i].kind != QUAD_GLASS && q[i].kind != QUAD_GLASS_PILL) {
             while (n < count && q[n].kind != QUAD_GLASS && q[n].kind != QUAD_GLASS_PILL) n++;
             in_layer(g);
-            if (use(g->s, P_QUAD, w, h, scale)) draw(P_QUAD, at + i * sizeof *q, n - i);
+            if (bloodcast_gpu_use(g->s, P_QUAD, w, h, scale)) bloodcast_gpu_draw(P_QUAD, at + i * sizeof *q, n - i);
         } else {
             float kind = q[i].border.y;
             if (kind == GLASS_FLUID) {
-                while (++n < count && n - i < PIECES && (float)q[n].border.y == GLASS_FLUID && level_with(&q[i], &q[n])) {}
-                const Run run = run_of(&q[i], n - i);
-                draw_glass(g, &q[i], at + i * sizeof *q, n - i, GLASS_REGULAR, &run);
+                while (++n < count && n - i < PIECES && (float)q[n].border.y == GLASS_FLUID && bloodcast_gpu_level_with(&q[i], &q[n])) {}
+                const Run run = bloodcast_gpu_run_of(&q[i], n - i);
+                bloodcast_gpu_draw_glass(g, &q[i], at + i * sizeof *q, n - i, GLASS_REGULAR, &run);
                 i = n;
                 continue;
             }
@@ -793,7 +284,7 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
                 for (uint32_t k = i; k < n && apart; k++) apart = !touch(quad_box(&q[k], scale), quad_box(&q[n], scale));
                 if (!apart) break;
             }
-            draw_glass(g, &q[i], at + i * sizeof *q, n - i, kind >= 0.0f && kind < GLASS_KINDS ? (GlassKind)kind : GLASS_REGULAR, NULL);
+            bloodcast_gpu_draw_glass(g, &q[i], at + i * sizeof *q, n - i, kind >= 0.0f && kind < GLASS_KINDS ? (GlassKind)kind : GLASS_REGULAR, NULL);
         }
         i = n;
     }
@@ -808,112 +299,18 @@ static void draw_images(BloodcastGpu *g, const ImageInst *all, size_t at, uint32
     for (uint32_t i = 0, n; i < count; i = n) {
         for (n = i + 1; n < count && all[n].image == all[i].image; n++) {}
         const Image *image = find_image(g, all[i].image);
-        if (!image || !use(g->s, P_IMAGE, g->on.w_pt, g->on.h_pt, g->on.scale)) continue;
-        bind(0, image->tex);
-        draw(P_IMAGE, at + i * sizeof *all, n - i);
+        if (!image || !bloodcast_gpu_use(g->s, P_IMAGE, g->on.w_pt, g->on.h_pt, g->on.scale)) continue;
+        bloodcast_gpu_bind(0, image->tex);
+        bloodcast_gpu_draw(P_IMAGE, at + i * sizeof *all, n - i);
     }
-}
-
-// --- The panel's glass, kept until what lies behind the window changes
-
-// Light from what lies around gets into the glass on the panel, also from beside the window, as on a Mac.
-static void look_around(BloodcastGpu *g, const BehindPicture *b, const Picture *desktop, int level) {
-    g->near_level = 0;
-    int w = (int)ceilf((g->on.w_pt + 2.0f * AROUND_PT) / AROUND_BY), h = (int)ceilf((g->on.h_pt + 2.0f * AROUND_PT) / AROUND_BY);
-    if (!picture(&g->around, w, h, GL_RGBA8)) return;
-    const Program *p = use(g->s, P_SMALLER, (float)w, (float)h, 1.0f);
-    if (!p) return;
-    draw_into(&g->around);
-    float by = b->scale / (float)(1 << level), scale = g->on.scale, at = AROUND_PT / AROUND_BY;
-    bind(0, desktop->tex);
-    p_glUniform4f(p->part, (float)desktop->w, (float)desktop->h, (float)desktop->w, (float)desktop->h);
-    p_glUniform4f(p->at, b->x / (float)(1 << level) - AROUND_PT * by, b->y / (float)(1 << level) - AROUND_PT * by, AROUND_BY * by, AROUND_BY * by);
-    Box all = {0.0f, 0.0f, (float)w, (float)h};
-    fill(p, all);
-    bind(0, g->under.tex);
-    p_glUniform4f(p->part, (float)g->under.w, (float)g->under.h, (float)g->under.w, (float)g->under.h);
-    p_glUniform4f(p->at, -AROUND_PT * scale, -AROUND_PT * scale, AROUND_BY * scale, AROUND_BY * scale);
-    fill(p, (Box){at, at, at + g->on.w_pt / AROUND_BY, at + g->on.h_pt / AROUND_BY});
-    float reach;
-    g->near_level = soften(g->s, &g->near, g->around.tex, w, h, &all, 1, 16.0f / AROUND_BY, &reach);
-}
-
-// What is behind the window, blurred for `rect` of it. Returns the level that is in, or 0 when nothing can be seen.
-static int soften_behind(BloodcastGpu *g, const BloodcastLook *l, Box rect, Softened *soft) {
-    const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
-    if (!b || !g->desktop) return 0;
-    Box all = {b->x + rect.x0 * b->scale, b->y + rect.y0 * b->scale, b->x + rect.x1 * b->scale, b->y + rect.y1 * b->scale};
-    float reach;
-    all = grown(all, AROUND_PT * b->scale);
-    return soften(g->s, soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, bloodcast_pane_of(l).soft * b->scale, &reach);
-}
-
-// Draws the glass of a window that takes `rect`, in points of the frame, and has round corners of `r`. The picture begins
-// `aside` points before the frame on each side.
-static void draw_pane(BloodcastGpu *g, const BloodcastLook *l, const Picture *to, float aside, Box rect, float r, const Softened *soft, int level) {
-    float a = l->scrim[3], scale = g->on.scale;
-    GlassKind kind = l->clear ? GLASS_CLEAR : GLASS_REGULAR;
-    QuadInst q = {.rect = {rect.x0 + aside, rect.y0 + aside, rect.x1 - rect.x0, rect.y1 - rect.y0}, .kind = QUAD_GLASS};
-    q.radii = (H4){(_Float16)r, (_Float16)r, (_Float16)r, (_Float16)r};
-    q.border = (H4){1.0f, (_Float16)kind, 0.0f, 1.0f};
-    q.second_ink = (H4){(_Float16)l->clear_pt, (_Float16)l->scrim_low, 0.0f, 0.0f};
-    for (int i = 0; i < 3; i++) q.fill[i] = (_Float16)(linear((uint8_t)lroundf(fminf(fmaxf(l->scrim[i], 0.0f), 1.0f) * 255.0f)) * a);
-    q.fill.w = (_Float16)a;
-    const struct { uint8_t lead[LEAD]; QuadInst q; } sent = {.q = q};
-    p_glBufferData(GL_ARRAY_BUFFER, sizeof sent, &sent, GL_STREAM_DRAW);
-    Optics o = bloodcast_pane_of(l);
-    if (!level && l->blurs && !l->more_contrast) {
-        // The compositor lays this over what it blurred, which comes to nearly the same colours.
-        float through = (o.white - o.black) * o.ceiling_large * (1.0f - o.fill), flat = (o.black * (1.0f - o.fill) + o.fill) / (1.0f - through);
-        o.face[0] = o.face[1] = o.face[2] = fminf(flat, 1.0f);
-        o.face[3] = 1.0f - through;
-    }
-    p_glDisable(GL_BLEND);
-    const Program *p = use(g->s, level ? P_GLASS : P_GLASS_PLAIN, (float)to->w / scale, (float)to->h / scale, scale);
-    draw_into(to);
-    if (!p) return;
-    p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
-    p_glUniform4f(p->wide, 0.0f, 0.0f, 0.0f, 0.0f);
-    p_glUniform1f(p->panel, 1.0f);
-    if (level) {
-        const BehindPicture *b = bloodcast_behind_picture(g->behind);
-        bind(0, g->desktop);
-        bind(4, soft->level[level].tex);
-        bind(5, soft->level[level].tex);
-        p_glUniform4f(p->at, b->x - aside * b->scale, b->y - aside * b->scale, b->scale, b->scale);
-        p_glUniform4f(p->part, (float)g->desktop_w, (float)g->desktop_h, 1.0f / (float)(1 << level), 0.0f);
-    }
-    draw(P_QUAD, LEAD, 1);
-}
-
-static void drop_pane(BloodcastGpu *g) {
-    drop_soft(&g->pane);
-    g->pane_level = 0;
-}
-
-static void draw_under(BloodcastGpu *g) {
-    const BloodcastLook *l = &g->look;
-    const bool stale = g->under_stale || !g->under.fbo || g->under.w != g->scene.w || g->under.h != g->scene.h;
-    if ((!stale && g->swung == l->swing) || !picture(&g->under, g->scene.w, g->scene.h, GL_RGBA8)) return;
-    g->under_stale = false;
-    g->swung = l->swing;
-    Box all = {0.0f, 0.0f, g->on.w_pt, g->on.h_pt};
-    // While it swings only the bend is new, and what is behind it stays blurred as it is.
-    if (stale || !g->pane_level) g->pane_level = soften_behind(g, l, all, &g->pane);
-    draw_pane(g, l, &g->under, 0.0f, all, fmaxf(l->panel_radius, 0.0f), &g->pane, g->pane_level);
-    if (stale) {
-        g->near_level = 0;
-        if (g->pane_level && !l->more_contrast) look_around(g, bloodcast_behind_picture(g->behind), &g->pane.level[g->pane_level], g->pane_level);
-    }
-    if (l->swing == 0.0f) drop_pane(g);
 }
 
 // --- Frames
 
 static bool upload_clips(Shared *s, const BloodcastFrame *f) {
     uint32_t rows = (uint32_t)((f->clip_count + 255) / 256);
-    if (!s->clips) s->clips = texture(GL_NEAREST);
-    bind(1, s->clips);
+    if (!s->clips) s->clips = bloodcast_gpu_texture(GL_NEAREST);
+    bloodcast_gpu_bind(1, s->clips);
     p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     if (rows > s->clip_rows || !s->clip_rows) {
         uint32_t want = rows > 4 ? rows * 2 : 4;
@@ -932,11 +329,11 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     static uint32_t glyph_first[KEYS + 1];
     Shared *s = g->s;
     s->mixes = g->look.fades ? bloodcast_from_right() ? 3.0f : 2.0f : g->look.settings ? 1.0f : 0.0f;
-    if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), g->look.settings ? GL_RGBA8 : GL_SRGB8_ALPHA8)) return false;
+    if (!bloodcast_gpu_picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !bloodcast_gpu_picture(&g->layer, frame_w(g), frame_h(g), g->look.settings ? GL_RGBA8 : GL_SRGB8_ALPHA8)) return false;
     p_glBindVertexArray(s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, s->stream);
     upload_clips(s, f);
-    draw_under(g);
+    bloodcast_gpu_draw_under(g);
 
     stream.len = 0;
     if (!sort(&stream, &runs, f->runs, f->run_count, sizeof *f->runs, run_key)) return false;
@@ -946,49 +343,49 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
         letters.len = 0;
         for (uint32_t k = 0, i = 0; k < KEYS; k++) {
             glyph_first[k] = (uint32_t)(letters.len / sizeof(GlyphInst));
-            for (; i < runs.first[k + 1] && !pen.full; i++) put_run(&pen, (const TextRun *)(stream.bytes + runs.at) + i, f, g->on.scale);
+            for (; i < runs.first[k + 1] && !pen.full; i++) bloodcast_gpu_put_letters(&pen, (const TextRun *)(stream.bytes + runs.at) + i, f, g->on.scale);
         }
         glyph_first[KEYS] = (uint32_t)(letters.len / sizeof(GlyphInst));
         if (!pen.full) break;
-        if (s->glyph_count) forget_glyphs(s); // the table is full, not the atlas
+        if (s->glyph_count) bloodcast_gpu_forget_letters(s); // the table is full, not the atlas
     }
     stream.len = 0;
-    void *lead = more(&stream, LEAD);
+    void *lead = bloodcast_gpu_more(&stream, LEAD);
     if (!lead) return false;
     memset(lead, 0, LEAD);
     if (!sort(&stream, &quads, f->quads, f->quad_count, sizeof *f->quads, quad_key) || !sort(&stream, &tris, f->tris, f->tri_count, sizeof *f->tris, tri_key)
-        || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !(lead = more(&stream, sizeof(StrokeInst))) || !memset(lead, 0, sizeof(StrokeInst)) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
+        || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !(lead = bloodcast_gpu_more(&stream, sizeof(StrokeInst))) || !memset(lead, 0, sizeof(StrokeInst)) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
     quiet_rings(g, (QuadInst *)(stream.bytes + quads.at), f->quad_count);
     size_t letters_at = stream.len = (stream.len + 15) & ~(size_t)15;
     if (letters.len) {
-        void *to = more(&stream, letters.len);
+        void *to = bloodcast_gpu_more(&stream, letters.len);
         if (!to) return false;
         memcpy(to, letters.bytes, letters.len);
     }
     p_glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)stream.len, stream.bytes, GL_STREAM_DRAW);
 
-    copy(&g->under, &g->scene, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
-    draw_into(&g->scene);
+    bloodcast_gpu_copy(&g->under, &g->scene, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
+    bloodcast_gpu_draw_into(&g->scene);
     p_glEnable(GL_BLEND);
     p_glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    if (s->letters.tex) bind(2, s->letters.tex);
-    if (s->pictures.tex) bind(3, s->pictures.tex);
+    if (s->letters.tex) bloodcast_gpu_bind(2, s->letters.tex);
+    if (s->pictures.tex) bloodcast_gpu_bind(3, s->pictures.tex);
     float w = g->on.w_pt, h = g->on.h_pt, scale = g->on.scale;
     for (uint32_t k = 0; k < KEYS; k++) {
-        if (k == KEYS / 2) lay_down(g, true);
+        if (k == KEYS / 2) bloodcast_gpu_lay_down(g, true);
         uint32_t n = quads.first[k + 1] - quads.first[k], from = quads.first[k];
         if (n) draw_quads(g, (const QuadInst *)(stream.bytes + quads.at) + from, quads.at + from * sizeof(QuadInst), n);
         if (tris.first[k + 1] + images.first[k + 1] + strokes.first[k + 1] + glyph_first[k + 1] > tris.first[k] + images.first[k] + strokes.first[k] + glyph_first[k]) in_layer(g);
         n = tris.first[k + 1] - tris.first[k];
-        if (n && use(s, P_TRIANGLE, w, h, scale)) draw(P_TRIANGLE, tris.at + tris.first[k] * sizeof(TriInst), n);
+        if (n && bloodcast_gpu_use(s, P_TRIANGLE, w, h, scale)) bloodcast_gpu_draw(P_TRIANGLE, tris.at + tris.first[k] * sizeof(TriInst), n);
         n = images.first[k + 1] - (from = images.first[k]);
         if (n) draw_images(g, (const ImageInst *)(stream.bytes + images.at) + from, images.at + from * sizeof(ImageInst), n);
         n = strokes.first[k + 1] - strokes.first[k];
-        if (n && use(s, P_STROKE, w, h, scale)) draw(P_STROKE, strokes.at + strokes.first[k] * sizeof(StrokeInst), n);
+        if (n && bloodcast_gpu_use(s, P_STROKE, w, h, scale)) bloodcast_gpu_draw(P_STROKE, strokes.at + strokes.first[k] * sizeof(StrokeInst), n);
         n = glyph_first[k + 1] - glyph_first[k];
-        if (n && use(s, P_GLYPH, w, h, scale)) draw(P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
+        if (n && bloodcast_gpu_use(s, P_GLYPH, w, h, scale)) bloodcast_gpu_draw(P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
     }
-    lay_down(g, false);
+    bloodcast_gpu_lay_down(g, false);
     p_glDisable(GL_BLEND);
     return true;
 }
@@ -1013,18 +410,18 @@ static void draw_flow(BloodcastGpu *g, GLuint fbo, int w, int h, bool flip) {
         BloodcastLook *l = &g->flow.looks[i];
         if (!i) *l = g->look;
         l->blurs = g->look.blurs;
-        if (g->flow.level[i] < 0) g->flow.level[i] = soften_behind(g, l, grown((Box){fminf(0.0f, f->x), fminf(0.0f, f->y), fmaxf(g->on.w_pt, f->x + f->w), fmaxf(g->on.h_pt, f->y + f->h)}, 4.0f), &g->flow.soft[i]);
-        if (picture(&g->flow.pane[i], w, h, GL_RGBA8)) draw_pane(g, l, &g->flow.pane[i], aside, rect, f->radius, &g->flow.soft[i], g->flow.level[i]);
+        if (g->flow.level[i] < 0) g->flow.level[i] = bloodcast_gpu_soften_behind(g, l, grown((Box){fminf(0.0f, f->x), fminf(0.0f, f->y), fmaxf(g->on.w_pt, f->x + f->w), fmaxf(g->on.h_pt, f->y + f->h)}, 4.0f), &g->flow.soft[i]);
+        if (bloodcast_gpu_picture(&g->flow.pane[i], w, h, GL_RGBA8)) bloodcast_gpu_draw_pane(g, l, &g->flow.pane[i], aside, rect, f->radius, &g->flow.soft[i], g->flow.level[i]);
     }
-    const Program *p = use(g->s, P_FLOW, (float)w, (float)h, scale);
+    const Program *p = bloodcast_gpu_use(g->s, P_FLOW, (float)w, (float)h, scale);
     p_glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     p_glViewport(0, 0, w, h);
     if (!p) return;
     p_glDisable(GL_BLEND);
-    bind(0, g->scene.tex);
-    bind(4, g->under.tex);
-    bind(5, g->flow.pane[0].tex);
-    bind(6, g->flow.pane[1].tex);
+    bloodcast_gpu_bind(0, g->scene.tex);
+    bloodcast_gpu_bind(4, g->under.tex);
+    bloodcast_gpu_bind(5, g->flow.pane[0].tex);
+    bloodcast_gpu_bind(6, g->flow.pane[1].tex);
     float own[4], other[4];
     shade_of(&g->look, own);
     shade_of(&g->flow.looks[1], other);
@@ -1037,7 +434,7 @@ static void draw_flow(BloodcastGpu *g, GLuint fbo, int w, int h, bool flip) {
     p_glUniform4f(p->optics, f->side_x * scale, f->side_y * scale, f->page_x * scale, f->page_y * scale);
     p_glUniform4f(p->wide, f->side, f->page, f->split * scale, f->other);
     p_glUniform4f(p->at, 0.0f, 0.0f, f->seen, flip ? 1.0f : 0.0f);
-    fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
+    bloodcast_gpu_fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }
 
 // How far the window has gone from its last look to this one. As long as the Mac's own windows take.
@@ -1051,15 +448,15 @@ static float turned(const BloodcastGpu *g) {
 static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     int m = margin(g), w = frame_w(g) + 2 * m, h = frame_h(g) + 2 * m;
     if (g->flow.on) return draw_flow(g, fbo, w, h, flip);
-    const Program *p = use(g->s, P_WINDOW, (float)w, (float)h, g->on.scale);
+    const Program *p = bloodcast_gpu_use(g->s, P_WINDOW, (float)w, (float)h, g->on.scale);
     p_glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     p_glViewport(0, 0, w, h);
     if (!p) return;
     p_glDisable(GL_BLEND);
-    bind(0, g->scene.tex);
+    bloodcast_gpu_bind(0, g->scene.tex);
     const BehindPicture *b = g->desktop && !g->on.alpha ? bloodcast_behind_picture(g->behind) : NULL;
-    bind(4, b ? g->desktop : g->scene.tex);
-    bind(5, g->scene.tex);
+    bloodcast_gpu_bind(4, b ? g->desktop : g->scene.tex);
+    bloodcast_gpu_bind(5, g->scene.tex);
     float shade[4];
     shade_of(&g->look, shade);
     const float t = turned(g), left = 1.0f - t * t * (3.0f - 2.0f * t);
@@ -1069,13 +466,13 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
         l.light = g->turn.light;
         shade_of(&l, was);
         for (int i = 0; i < 4; i++) shade[i] += (was[i] - shade[i]) * left;
-        bind(5, g->turn.was.tex);
+        bloodcast_gpu_bind(5, g->turn.was.tex);
     }
     p_glUniform4f(p->wide, left, 0.0f, 0.0f, 0.0f);
     p_glUniform4fv(p->shade, 1, shade);
     p_glUniform4f(p->part, (float)g->scene.w, (float)g->scene.h, (float)m, g->look.panel_radius);
     p_glUniform4f(p->at, b ? b->x : 0.0f, b ? b->y : 0.0f, b ? b->scale / g->on.scale : 0.0f, flip ? 1.0f : 0.0f);
-    fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
+    bloodcast_gpu_fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }
 
 // Without the window: Mesa takes a buffer for that as soon as it is current, and keeps it when the window gets another
@@ -1086,8 +483,8 @@ static bool current(BloodcastGpu *g) {
 }
 
 void bloodcast_gpu_turn(BloodcastGpu *g) {
-    if (!g || !g->drew || !g->scene.fbo || !current(g) || !picture(&g->turn.was, g->scene.w, g->scene.h, GL_RGBA8)) return;
-    copy(&g->scene, &g->turn.was, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
+    if (!g || !g->drew || !g->scene.fbo || !current(g) || !bloodcast_gpu_picture(&g->turn.was, g->scene.w, g->scene.h, GL_RGBA8)) return;
+    bloodcast_gpu_copy(&g->scene, &g->turn.was, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
     g->turn.light = g->look.light;
     g->turn.began = 0;
 }
@@ -1137,7 +534,7 @@ BloodcastHaze bloodcast_gpu_haze(BloodcastGpu *g, float soft) {
     float reach;
     p_glBindVertexArray(g->s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, g->s->stream);
-    int level = soften(g->s, &g->soft, g->desktop, g->desktop_w, g->desktop_h, &(Box){0.0f, 0.0f, w, h}, 1, fmaxf(soft * b->scale, 1.0f), &reach);
+    int level = bloodcast_gpu_soften(g->s, &g->soft, g->desktop, g->desktop_w, g->desktop_h, &(Box){0.0f, 0.0f, w, h}, 1, fmaxf(soft * b->scale, 1.0f), &reach);
     // The smaller pictures end a little later than what they are made of.
     const float one = (float)(1 << level), all_w = (float)g->soft.level[level].w * one, all_h = (float)g->soft.level[level].h * one;
     return (BloodcastHaze){.sharp = g->desktop, .blurred = level ? g->soft.level[level].tex : 0,
@@ -1146,7 +543,7 @@ BloodcastHaze bloodcast_gpu_haze(BloodcastGpu *g, float soft) {
 
 static void drop_flow(BloodcastGpu *g) {
     for (int i = 0; i < 2; i++) {
-        drop_soft(&g->flow.soft[i]);
+        bloodcast_gpu_drop_soft(&g->flow.soft[i]);
         drop(&g->flow.pane[i]);
         g->flow.level[i] = -1;
     }
@@ -1170,7 +567,7 @@ uint64_t bloodcast_gpu_read(BloodcastGpu *g, uint8_t *out, uint64_t cap, uint32_
     uint64_t size = (uint64_t)pw * (uint64_t)ph * 4;
     *w = (uint32_t)pw;
     *h = (uint32_t)ph;
-    if (size > cap || !out || !picture(&g->shot, pw, ph, GL_RGBA8)) return 0;
+    if (size > cap || !out || !bloodcast_gpu_picture(&g->shot, pw, ph, GL_RGBA8)) return 0;
     p_glBindVertexArray(g->s->vao);
     draw_window(g, g->shot.fbo, false);
     p_glPixelStorei(GL_PACK_ALIGNMENT, 4);
@@ -1195,7 +592,7 @@ static const uint8_t *premultiplied(const uint8_t *rgba, uint64_t len) {
     if (!to) return NULL;
     for (uint64_t i = 0; i < len; i += 4) {
         float a = (float)rgba[i + 3] / 255.0f;
-        for (uint64_t c = 0; c < 3; c++) to[i + c] = rgba[i + 3] == 255 ? rgba[i + c] : back[(int)(linear(rgba[i + c]) * a * 4096.0f + 0.5f)];
+        for (uint64_t c = 0; c < 3; c++) to[i + c] = rgba[i + 3] == 255 ? rgba[i + c] : back[(int)(bloodcast_gpu_linear(rgba[i + c]) * a * 4096.0f + 0.5f)];
         to[i + 3] = rgba[i + 3];
     }
     return to;
@@ -1216,11 +613,11 @@ uint64_t bloodcast_gpu_image(BloodcastGpu *g, uint32_t id, const uint8_t *rgba, 
             g->image_cap = cap;
         }
         i = &g->images[g->image_count++];
-        *i = (Image){.id = id, .tex = texture(id & IMAGE_EXTERNAL ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR)};
+        *i = (Image){.id = id, .tex = bloodcast_gpu_texture(id & IMAGE_EXTERNAL ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR)};
     }
     const uint8_t *ready = premultiplied(rgba, len);
     if (!ready) return 0;
-    bind(0, i->tex);
+    bloodcast_gpu_bind(0, i->tex);
     p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     // The next picture of a film takes the place of the last one. It has the size that it is shown at.
     if (id & IMAGE_EXTERNAL && i->w == w && i->h == h) p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, ready);
@@ -1347,7 +744,7 @@ void bloodcast_gpu_prepare(BloodcastGpuKind kind, void *display) {
         look.backdrop = false;
         bloodcast_gpu_look(g, &look);
         // And in the order of a window's colors.
-        if (bloodcast_gpu_present(g, &f) && picture(&g->shot, 320, 240, GL_BGRA_EXT)) {
+        if (bloodcast_gpu_present(g, &f) && bloodcast_gpu_picture(&g->shot, 320, 240, GL_BGRA_EXT)) {
             draw_window(g, g->shot.fbo, true);
             const BloodcastFlow flow = {.w = 240.0f, .h = 160.0f, .radius = 20.0f, .other = 0.5f, .side = 1.0f, .page = 1.0f, .seen = 1.0f, .shade = 1.0f};
             bloodcast_gpu_flow(g, &flow, &look);
@@ -1365,11 +762,11 @@ static void drop_pictures(BloodcastGpu *g) {
     drop(&g->layer);
     drop(&g->under);
     drop(&g->grab);
-    drop_soft(&g->soft);
+    bloodcast_gpu_drop_soft(&g->soft);
     drop(&g->around);
     drop(&g->turn.was);
-    drop_soft(&g->near);
-    drop_pane(g);
+    bloodcast_gpu_drop_soft(&g->near);
+    bloodcast_gpu_drop_pane(g);
     drop_flow(g);
     g->near_level = 0;
     if (g->desktop) p_glDeleteTextures(1, &g->desktop);
@@ -1434,12 +831,12 @@ static void take_behind(BloodcastGpu *g) {
     if (!b || !b->pixels || !current(g)) return;
     if (!g->desktop || g->desktop_w != b->w || g->desktop_h != b->h) {
         if (g->desktop) p_glDeleteTextures(1, &g->desktop);
-        g->desktop = texture(GL_LINEAR);
+        g->desktop = bloodcast_gpu_texture(GL_LINEAR);
         p_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, b->w, b->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
         g->desktop_w = b->w;
         g->desktop_h = b->h;
     }
-    bind(0, g->desktop);
+    bloodcast_gpu_bind(0, g->desktop);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, b->bgr ? GL_BLUE : GL_RED);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, b->bgr ? GL_RED : GL_BLUE);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, bloodcast_gl_slow() ? GL_ALPHA : GL_ONE);
