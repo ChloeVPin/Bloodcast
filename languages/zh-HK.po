@@ -1178,6 +1178,15 @@ msgstr "角度以弧度計算。如要使用度數，請輸入 30°"
 msgid "This folder can’t be left out"
 msgstr "無法排除這個資料夾"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcast 沒有權限寫入 {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "磁碟已滿，因此沒有儲存任何內容"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2117,12 +2126,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "你的筆記和腳本是 {1} 中的一般檔案。"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "無法寫入匯出檔案"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "文字片段 {1} 無法讀取或太長"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "暫時沒有可匯出的項目"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "無法寫入匯出檔案"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3683,6 +3698,48 @@ msgid "Added to Favorites"
 msgstr "已加至喜好項目"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "登入時開啟"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "在選單列中顯示"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "貼到其他 App"
+
+#, fuzzy
+msgid "Language"
+msgstr "語言"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "外觀"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "網頁搜尋引擎"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "換算貨幣"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "預設設定"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "遇到問題？"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Bloodcast 設定"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "清空垃圾桶"
 
@@ -4610,11 +4667,6 @@ msgstr "無法讀取腳本資料夾"
 msgid "General"
 msgstr "一般"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "外觀"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4759,11 +4811,6 @@ msgstr "這裡暫時沒有內容"
 msgid "No settings found for “{1}”"
 msgstr "找不到與「{1}」相關的設定"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Bloodcast 設定"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4874,14 +4921,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "在任何 App 中顯示或隱藏。按一下按鍵即可更改"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "登入時開啟"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "在選單列中顯示"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "在系統匣中顯示"
 
@@ -4893,10 +4932,6 @@ msgstr "此桌面環境沒有系統匣。在 GNOME 上可安裝 AppIndicator 擴
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "閃電圖像，可開啟 Bloodcast、某個畫面或「設定」"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "貼到其他 App"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4926,10 +4961,6 @@ msgstr "與系統相同"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "英文"
-
-#, fuzzy
-msgid "Language"
-msgstr "語言"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5160,10 +5191,6 @@ msgstr "在主搜尋中顯示"
 msgid "After you edit a file in another app, press {1}."
 msgstr "在其他 App 中編輯檔案後，請按 {1}。"
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "網頁搜尋引擎"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5176,10 +5203,6 @@ msgstr "要清除最常用項目的記錄嗎？"
 #, fuzzy
 msgid "Calculator"
 msgstr "計數機"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "換算貨幣"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5209,10 +5232,6 @@ msgstr "已在搜尋中隱藏"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "你仍可透過別名或快捷鍵使用這些項目。"
-
-#, fuzzy
-msgid "Default settings"
-msgstr "預設設定"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5271,10 +5290,6 @@ msgstr "採用 MIT 授權條款"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "開啟 GitHub"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "遇到問題？"
 
 #, fuzzy
 msgid "Report It"
@@ -5498,12 +5513,6 @@ msgstr "{1}，還有 {2} 個問題"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "無法讀取文字片段資料夾"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "文字片段 {1} 無法讀取或太長"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

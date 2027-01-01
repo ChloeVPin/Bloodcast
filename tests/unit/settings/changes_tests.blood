@@ -276,3 +276,50 @@ test "Cmd+Z never reaches past what it can not take back" {
     update(mut s, .Pane(.Undo))
     assert s.prefs.appearance == "auto"
 }
+
+/// What is told when `name` cannot be saved because all changes to the disk are refused.
+priv fn told_full(what: str) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Clock, Native } {
+    let left = std.sync.Shared.new_atomic<i64>(0i64)
+    let s = State { home: "/home/tester", own_dir: tester(), now: 1000 }
+    provide { Failing(left, true, false) } {
+        match what {
+            "settings" => {
+                s.changed.push(("web", "bing"))
+                save_changes(mut s)
+            }
+            "timers" => {
+                s.timers_dirty = true
+                save_kinds(mut s, 1000)
+            }
+            "export" => if run_export("/home/tester/Downloads", Tongue {}, Vec.filled<u8>(32u64, 5u8)) is .Err(why) { s.status = why.clone() }
+            _ => save_note(mut s, "milk", "", true)
+        }
+    }
+    std.sync.Shared.release_atomic(move left)
+    s.status
+}
+
+test "a full disk is named when something cannot be saved" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let _ = try std.sys.Fs.make_dir_all("${tester()}/snippets")
+        let _ = try std.sys.write_text("${tester()}/snippets/Good.md", "hello")
+        for what in ["settings", "timers", "export", "note"] { assert "$what: ${told_full(what)}" == "$what: The disk is full, so nothing was saved" }
+    }
+}
+
+test "a file that cannot be read is named by what went wrong, and a saved one takes its notice away" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let _ = try std.sys.Fs.make_dir_all(tester())
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0u8]
+        let _ = try std.sys.Fs.write(own_path("settings.txt"), junk)
+        let s = State { home: "/home/tester", own_dir: tester() }
+        s.changed.push(("web", "bing"))
+        save_changes(mut s)
+        assert s.notice.starts_with("Could not write settings.txt. Check that file in ")
+        let _ = try std.sys.Fs.remove(own_path("settings.txt"))
+        save_changes(mut s)
+        assert s.notice == "" && (std.sys.Fs.list(tester()) ?? []).len() == 1u64
+    }
+}

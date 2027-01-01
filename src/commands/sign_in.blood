@@ -245,7 +245,7 @@ priv fn signed_in(mut s: State, visible: bool, t: Tokens) needs { Native, std.sy
     let g = s.delivery.signing.clone()
     leave_sign_in(mut s)
     s.dirty = true
-    if !keep_tokens(mut s, g.extension, g.account, .Some(t.clone())) { return errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+    if !keep_tokens(mut s, g.extension, g.account, .Some(t.clone())) { return errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
     if here {
         if !finish_extension_questions(mut s, "") {
             s.query = ""

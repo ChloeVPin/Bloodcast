@@ -1194,6 +1194,15 @@ msgstr "O ângulo está em radianos. Digite 30° para graus"
 msgid "This folder can’t be left out"
 msgstr "Esta pasta não pode ser excluída da busca"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "O Bloodcast não tem permissão para gravar em {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "O disco está cheio, então nada foi salvo"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2149,12 +2158,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "Suas notas e seus scripts são arquivos comuns em {1}."
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "Não foi possível gravar a exportação"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "O trecho {1} não pode ser lido ou é longo demais"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "Ainda não há nada para exportar"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Não foi possível gravar a exportação"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3716,6 +3731,48 @@ msgid "Added to Favorites"
 msgstr "Adicionado aos favoritos"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "Abrir ao iniciar sessão"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "Mostrar na barra de menus"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "Colar em outros apps"
+
+#, fuzzy
+msgid "Language"
+msgstr "Idioma"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Aparência"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "Buscar na web com"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "Converter moedas"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "Ajustes padrão"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "Algo não funciona?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Ajustes do Bloodcast"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "Esvaziar Lixo"
 
@@ -4645,11 +4702,6 @@ msgstr "Não foi possível ler a pasta de scripts"
 msgid "General"
 msgstr "Geral"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Aparência"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4794,11 +4846,6 @@ msgstr "Nada aqui ainda"
 msgid "No settings found for “{1}”"
 msgstr "Nenhum ajuste encontrado para “{1}”"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Ajustes do Bloodcast"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4914,14 +4961,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "Mostra e oculta em qualquer app. Clique nas teclas para mudar"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "Abrir ao iniciar sessão"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "Mostrar na barra de menus"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "Mostrar na bandeja do sistema"
 
@@ -4933,10 +4972,6 @@ msgstr "Este ambiente gráfico não tem uma. No GNOME, a extensão AppIndicator 
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Um raio que abre o Bloodcast, uma visualização ou os Ajustes"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "Colar em outros apps"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4966,10 +5001,6 @@ msgstr "Igual ao sistema"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "inglês"
-
-#, fuzzy
-msgid "Language"
-msgstr "Idioma"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5201,10 +5232,6 @@ msgstr "Mostrar na busca principal"
 msgid "After you edit a file in another app, press {1}."
 msgstr "Depois de editar um arquivo em outro app, pressione {1}."
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "Buscar na web com"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5217,10 +5244,6 @@ msgstr "Esquecer o que você mais usa?"
 #, fuzzy
 msgid "Calculator"
 msgstr "Calculadora"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "Converter moedas"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5250,10 +5273,6 @@ msgstr "Ocultos da busca"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "Um alias ou um atalho ainda os abre."
-
-#, fuzzy
-msgid "Default settings"
-msgstr "Ajustes padrão"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5312,10 +5331,6 @@ msgstr "Licença MIT"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "Abrir GitHub"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "Algo não funciona?"
 
 #, fuzzy
 msgid "Report It"
@@ -5539,12 +5554,6 @@ msgstr "{1}, e mais {2}"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Não foi possível ler a pasta de trechos"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "O trecho {1} não pode ser lido ou é longo demais"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

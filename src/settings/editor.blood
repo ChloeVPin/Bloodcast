@@ -720,7 +720,7 @@ priv fn Editor.save(mut e: Editor, over: bool) -> bool needs { std.sys.Fs } {
     e.asks = .Nothing
     let made = try std.sys.Fs.make_dir_all(parent_of(e.path))
     if made is .Err || (try std.sys.write_text(real_of(e.path), if e.mark { "\u{FEFF}${e.text}" } else { e.text.clone() })) is .Err {
-        e.said = NOT_SAVED
+        e.said = unsaved("", parent_of(e.path), NOT_SAVED)
         e.said_bad = true
         e.stay()
         return false

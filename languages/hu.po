@@ -1194,6 +1194,15 @@ msgstr "A szög radiánban van megadva. Fokhoz írja így: 30°"
 msgid "This folder can’t be left out"
 msgstr "Ez a mappa nem hagyható ki"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "A Bloodcastnak nincs írási joga itt: {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "A lemez megtelt, ezért semmi sem lett mentve"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2149,12 +2158,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "A jegyzetei és szkriptjei közönséges fájlok itt: {1}."
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "Az exportot nem sikerült kiírni"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "Nem olvasható vagy túl hosszú szövegrészlet: {1}"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "Még nincs mit exportálni"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Az exportot nem sikerült kiírni"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3716,6 +3731,48 @@ msgid "Added to Favorites"
 msgstr "Hozzáadva a kedvencekhez"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "Megnyitás bejelentkezéskor"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "Megjelenítés a menüsorban"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "Beillesztés más appokba"
+
+#, fuzzy
+msgid "Language"
+msgstr "Nyelv"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Megjelenés"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "Keresés a weben ezzel"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "Pénznemek átváltása"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "Alapbeállítások"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "Valami nem működik?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "A Bloodcast beállításai"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "Kuka ürítése"
 
@@ -4645,11 +4702,6 @@ msgstr "A szkriptek mappája nem olvasható"
 msgid "General"
 msgstr "Általános"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Megjelenés"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4794,11 +4846,6 @@ msgstr "Itt még nincs semmi"
 msgid "No settings found for “{1}”"
 msgstr "Nincs ilyen beállítás: „{1}”"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "A Bloodcast beállításai"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4914,14 +4961,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "Bármelyik appból megjeleníti és elrejti. A módosításhoz kattintson a billentyűkre"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "Megnyitás bejelentkezéskor"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "Megjelenítés a menüsorban"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "Megjelenítés a rendszertálcán"
 
@@ -4933,10 +4972,6 @@ msgstr "Ebben az asztali környezetben nincs. GNOME alatt az AppIndicator bőví
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Villám ikon, amely megnyitja a Bloodcastot, egy nézetet vagy a Beállításokat"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "Beillesztés más appokba"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4966,10 +5001,6 @@ msgstr "A rendszer nyelve"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "angol"
-
-#, fuzzy
-msgid "Language"
-msgstr "Nyelv"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5201,10 +5232,6 @@ msgstr "Megjelenítés a fő keresésben"
 msgid "After you edit a file in another app, press {1}."
 msgstr "Ha egy fájlt másik appban szerkesztett, utána nyomja meg: {1}."
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "Keresés a weben ezzel"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5217,10 +5244,6 @@ msgstr "Elfelejtse, mit használ a legtöbbet?"
 #, fuzzy
 msgid "Calculator"
 msgstr "Számológép"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "Pénznemek átváltása"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5250,10 +5273,6 @@ msgstr "Elrejtve a keresésből"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "Aliasszal vagy billentyűparanccsal továbbra is elérhetők."
-
-#, fuzzy
-msgid "Default settings"
-msgstr "Alapbeállítások"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5312,10 +5331,6 @@ msgstr "MIT-licenc"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "GitHub megnyitása"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "Valami nem működik?"
 
 #, fuzzy
 msgid "Report It"
@@ -5539,12 +5554,6 @@ msgstr "{1}, és még {2}"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "A szövegrészletek mappája nem olvasható"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "Nem olvasható vagy túl hosszú szövegrészlet: {1}"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

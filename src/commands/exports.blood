@@ -70,7 +70,8 @@ pub fn export_files(t: Taken, tongue: Tongue) -> Vec<(str, str)> {
 /// Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 pub fn run_export(into: str, tongue: Tongue, chance: [u8]) -> Result<str, str> needs { std.sys.Fs, std.sys.Env, Native } {
     let own = read_files()
-    if own.problem.len() > 0u64 || own.snippets.any(|o| o.text is .None) { return .Err("Could not write the export") }
+    if own.problem.len() > 0u64 { return .Err(own.problem) }
+    for o in own.snippets { if o.text is .None { return .Err("Snippet ${o.file} can’t be read or is too long") } }
     let t = taken_from(own)
     if t.snippets.len() + t.links.len() == 0u64 { return .Err("There is nothing to export yet") }
     if chance.len() != 32u64 { return .Err("Could not write the export") }
@@ -82,14 +83,15 @@ pub fn run_export(into: str, tongue: Tongue, chance: [u8]) -> Result<str, str> n
         if n > 999u64 { return .Err("Could not write the export") }
         folder = "$into/$EXPORT_NAME $n"
     }
-    if (try std.sys.Fs.make_dir_all(folder)) is .Err { return .Err("Could not write the export") }
+    if (try std.sys.Fs.make_dir_all(folder)) is .Err { return .Err(unsaved(home_dir(), into, "Could not write the export")) }
     let failed = for f in export_files(t, tongue) {
         if (try std.sys.write_text("$folder/${f.0}", f.1)) is .Err { break true }
     } else { false }
     if !failed && (try std.sys.Fs.write("$folder/$BOX_NAME", box)) is .Err { failed = true }
     if failed {
+        let why = unsaved(home_dir(), folder, "Could not write the export")
         match try std.sys.Fs.remove_tree(folder) { .Ok(_) => {}, .Err(_) => {} }
-        return .Err("Could not write the export")
+        return .Err(why)
     }
     .Ok(folder)
 }

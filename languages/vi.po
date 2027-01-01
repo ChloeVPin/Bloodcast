@@ -1178,6 +1178,15 @@ msgstr "Góc tính bằng radian. Gõ 30° nếu muốn dùng độ"
 msgid "This folder can’t be left out"
 msgstr "Không thể bỏ qua thư mục này"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcast không được phép ghi vào {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "Ổ đĩa đã đầy nên không lưu được gì"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2118,12 +2127,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "Ghi chú và tập lệnh của bạn là các tệp thông thường trong {1}."
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "Không ghi được tệp xuất"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "Văn bản mẫu {1} không đọc được hoặc quá dài"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "Chưa có gì để xuất"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Không ghi được tệp xuất"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3684,6 +3699,48 @@ msgid "Added to Favorites"
 msgstr "Đã thêm vào mục ưa thích"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "Mở khi đăng nhập"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "Hiện trên thanh menu"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "Dán vào ứng dụng khác"
+
+#, fuzzy
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Giao diện"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "Tìm trên web bằng"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "Chuyển đổi tiền tệ"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "Cài đặt mặc định"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "Có gì bị lỗi?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Cài đặt Bloodcast"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "Dọn sạch Thùng rác"
 
@@ -4611,11 +4668,6 @@ msgstr "Không đọc được thư mục tập lệnh"
 msgid "General"
 msgstr "Cài đặt chung"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Giao diện"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4760,11 +4812,6 @@ msgstr "Chưa có gì ở đây"
 msgid "No settings found for “{1}”"
 msgstr "Không tìm thấy cài đặt nào cho “{1}”"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Cài đặt Bloodcast"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4875,14 +4922,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "Hiện và ẩn Bloodcast từ mọi ứng dụng. Bấm vào các phím để đổi"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "Mở khi đăng nhập"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "Hiện trên thanh menu"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "Hiện trong khay hệ thống"
 
@@ -4894,10 +4933,6 @@ msgstr "Môi trường desktop này không có khay. Trên GNOME, phần mở r�
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Biểu tượng tia sét để mở Bloodcast, một chế độ xem hoặc Cài đặt"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "Dán vào ứng dụng khác"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4928,10 +4963,6 @@ msgstr "Giống hệ thống"
 #, fuzzy
 msgid "English"
 msgstr "tiếng Anh"
-
-#, fuzzy
-msgid "Language"
-msgstr "Ngôn ngữ"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5162,10 +5193,6 @@ msgstr "Hiện trong tìm kiếm chính"
 msgid "After you edit a file in another app, press {1}."
 msgstr "Sau khi sửa tệp trong ứng dụng khác, hãy nhấn {1}."
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "Tìm trên web bằng"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5178,10 +5205,6 @@ msgstr "Quên những gì bạn dùng nhiều nhất?"
 #, fuzzy
 msgid "Calculator"
 msgstr "Máy tính"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "Chuyển đổi tiền tệ"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5211,10 +5234,6 @@ msgstr "Đã ẩn khỏi tìm kiếm"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "Vẫn mở được bằng bí danh hoặc phím tắt."
-
-#, fuzzy
-msgid "Default settings"
-msgstr "Cài đặt mặc định"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5273,10 +5292,6 @@ msgstr "Giấy phép MIT"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "Mở GitHub"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "Có gì bị lỗi?"
 
 #, fuzzy
 msgid "Report It"
@@ -5500,12 +5515,6 @@ msgstr "{1}, và {2} lỗi nữa"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Không đọc được thư mục văn bản mẫu"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "Văn bản mẫu {1} không đọc được hoặc quá dài"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

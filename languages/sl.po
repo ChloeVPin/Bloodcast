@@ -1227,6 +1227,15 @@ msgstr "Kot je v radianih. Za stopinje vnesite 30°"
 msgid "This folder can’t be left out"
 msgstr "Te mape ni mogoče izpustiti"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcast nima dovoljenja za pisanje v {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "Disk je poln, zato ni bilo nič shranjeno"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2214,12 +2223,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "Vaši zapiski in skripti so običajne datoteke v {1}."
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "Izvoza ni bilo mogoče zapisati"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "Izrezka {1} ni mogoče prebrati ali pa je predolg"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "Ničesar še ni za izvoz"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Izvoza ni bilo mogoče zapisati"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3783,6 +3798,48 @@ msgid "Added to Favorites"
 msgstr "Dodano med priljubljene"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "Odpri ob prijavi"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "Prikaži v menijski vrstici"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "Lepljenje v druge aplikacije"
+
+#, fuzzy
+msgid "Language"
+msgstr "Jezik"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Videz"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "Spletni iskalnik"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "Pretvarjaj valute"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "Privzete nastavitve"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "Nekaj ne deluje?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Nastavitve Bloodcasta"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "Izprazni koš"
 
@@ -4716,11 +4773,6 @@ msgstr "Mape s skripti ni mogoče prebrati"
 msgid "General"
 msgstr "Splošno"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Videz"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4865,11 +4917,6 @@ msgstr "Tukaj še ni ničesar"
 msgid "No settings found for “{1}”"
 msgstr "Ni nastavitev za »{1}«"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Nastavitve Bloodcasta"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4995,14 +5042,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "Prikaže ali skrije Bloodcast iz katere koli aplikacije. Za spremembo kliknite tipke"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "Odpri ob prijavi"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "Prikaži v menijski vrstici"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "Prikaži v sistemski vrstici"
 
@@ -5014,10 +5053,6 @@ msgstr "To namizno okolje je nima. V okolju GNOME jo doda razširitev AppIndicat
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Strela, ki odpre Bloodcast, pogled ali nastavitve"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "Lepljenje v druge aplikacije"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -5047,10 +5082,6 @@ msgstr "Enako kot sistem"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "angleščina"
-
-#, fuzzy
-msgid "Language"
-msgstr "Jezik"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5284,10 +5315,6 @@ msgstr "Prikaži v glavnem iskanju"
 msgid "After you edit a file in another app, press {1}."
 msgstr "Ko datoteko uredite v drugi aplikaciji, pritisnite {1}."
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "Spletni iskalnik"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5300,10 +5327,6 @@ msgstr "Pozabim, kaj uporabljate najpogosteje?"
 #, fuzzy
 msgid "Calculator"
 msgstr "Kalkulator"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "Pretvarjaj valute"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5333,10 +5356,6 @@ msgstr "Skrito iz iskanja"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "Z aliasom ali bližnjico so še vedno dosegljivi."
-
-#, fuzzy
-msgid "Default settings"
-msgstr "Privzete nastavitve"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5395,10 +5414,6 @@ msgstr "Licenca MIT"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "Odpri GitHub"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "Nekaj ne deluje?"
 
 #, fuzzy
 msgid "Report It"
@@ -5622,12 +5637,6 @@ msgstr "{1} in še {2}"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Mape z izrezki ni mogoče prebrati"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "Izrezka {1} ni mogoče prebrati ali pa je predolg"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

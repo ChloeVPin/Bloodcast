@@ -76,7 +76,7 @@ fn poll_turning(mut s: State) needs { Native, std.sys.Fs } {
     let id = std.mem.replace(mut s.delivery.turns, "")
     let .Some(e) = extension_of(s, id) else { return }
     let on = !runs_itself(e)
-    if keep_allowed(mut s, id, RUNS_ITSELF, if on { alone_with(e) } else { "" }) { say(mut s, if on { "It runs in the background now" } else { "It runs only when you open it" }) } else { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+    if keep_allowed(mut s, id, RUNS_ITSELF, if on { alone_with(e) } else { "" }) { say(mut s, if on { "It runs in the background now" } else { "It runs only when you open it" }) } else { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
     s.dirty = true
 }
 

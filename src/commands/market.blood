@@ -550,7 +550,7 @@ fn start_install(mut s: State, index: u64, visible: bool) needs { Native, std.sy
     let update = s.extensions.any(|e| e.id == o.id)
     // Until its settings fit the new one, what the older one said is kept. Without room for that nothing is changed.
     if update && !write_private(s.own_dir, CHANGING, "${o.id}\n${load_text("${s.own_dir}/extensions/${o.id}/about.txt")}") {
-        errand_problem(mut s, "Could not save to ${own_folder(s)}")
+        errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}"))
         return
     }
     let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${terms_of(s.market.catalog, o)}"
@@ -617,7 +617,7 @@ priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, st
         stop_signing_in(mut s, id)
         if before is .Some(old) { done = settle_update(mut s, old) }
         if done && s.market.alone { if extension_of(s, id) is .Some(e) { done = keep_allowed(mut s, id, RUNS_ITSELF, alone_with(e)) } }
-        if !done { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+        if !done { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
         end_arriving(mut s, extension_of(s, id) is .Some(_), before is .Some(_), std.sys.Clock.now())
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }

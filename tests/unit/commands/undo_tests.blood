@@ -304,7 +304,7 @@ layer Failing(left: std.sync.Shared<std.sync.Atomic<i64>>, stays: bool, plain: b
     fn mmap_shm_ro_fd(fd: std.os.Fd) -> std.SharedReadMap fails { std.sys.IoError } { std.sys.Fs.mmap_shm_ro_fd(fd)? }
 }
 
-priv fn no_room(path: str) -> std.sys.IoError { std.sys.IoError { path: path.clone(), kind: .Denied } }
+priv fn no_room(path: str) -> std.sys.IoError { std.sys.IoError { path: path.clone(), kind: .Other { code: 28 } } }
 
 /// Everything in the folder but the undo file and what a refused write left hidden.
 priv fn users_files() -> str needs { std.sys.Fs } {

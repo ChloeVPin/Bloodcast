@@ -144,7 +144,7 @@ fn keep_allowed(mut s: State, id: str, name: str, value: str) -> bool needs { st
 fn poll_forgetting(mut s: State) needs { Native, std.sys.Fs } {
     if s.delivery.forgets.len() == 0u64 { return }
     let id = std.mem.replace(mut s.delivery.forgets, "")
-    if keep_allowed(mut s, id, "", "") { say(mut s, "Allowed addresses forgotten") } else { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+    if keep_allowed(mut s, id, "", "") { say(mut s, "Allowed addresses forgotten") } else { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
     s.dirty = true
 }
 
@@ -157,7 +157,7 @@ fn go_on_asking(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sy
     if asked is .Some(p) {
         if p.allowed == .Some(true) {
             if keep_allowed(mut s, p.extension, if p.key.len() > 0u64 { "@key.${p.host}" } else { "@host.${p.host}" }, if p.key.len() > 0u64 { p.key.clone() } else { "yes" }) { return send_wants(mut s, Thinking { asks: false, ..t.clone() }) }
-            errand_problem(mut s, "Could not save to ${own_folder(s)}")
+            errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}"))
         }
         if p.allowed != .Some(true) {
             s.extending.refused.push(p.host.clone())

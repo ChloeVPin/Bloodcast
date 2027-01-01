@@ -542,18 +542,18 @@ pub fn run_import(mut p: Importing) needs { std.sys.Fs, std.sys.Env, Native } {
     for b in bound_in(own.bindings) { if brought.contains(b.0) { bound.push(b.0.clone()) } }
     for k in FILED {
         if !files.any(|f| f.name.starts_with("${k.folder()}/")) { continue }
-        if (try std.sys.Fs.make_dir_all(own_path(k.folder()))) is .Err { return tell_import(mut p, "Could not write ${k.folder()}, so nothing was imported", true) }
+        if (try std.sys.Fs.make_dir_all(own_path(k.folder()))) is .Err { return tell_import(mut p, unsaved(home_dir(), own_path(k.folder()), "Could not write ${k.folder()}, so nothing was imported"), true) }
     }
     let all: Vec<ImportRecord> = [r.clone() for r in past]
     all.push(ImportRecord { what: what.clone(), files: [f.clone() for f in files], bound })
     // The way back comes first.
-    if !save_past(all) { return tell_import(mut p, "Could not save a way to undo, so nothing was imported", true) }
+    if !save_past(all) { return tell_import(mut p, unsaved(home_dir(), config_dir(), "Could not save a way to undo, so nothing was imported"), true) }
     match put_all(files) {
         .Done => {}
         .TakenBack(name) => {
             let _ = save_past(past)
             p.looked = false
-            return tell_import(mut p, "Could not write $name, so nothing was imported", true)
+            return tell_import(mut p, unsaved(home_dir(), parent_of(own_path(name)), "Could not write $name, so nothing was imported"), true)
         }
         .Stuck(name) => {
             p.looked = false

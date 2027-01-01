@@ -141,7 +141,7 @@ test "an export refuses rather than dropping a snippet it cannot read" {
         let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0u8]
         std.sys.Fs.write("$dir/Bad.md", junk)?
         let out = run_export("/home/tester", Tongue {}, Vec.filled<u8>(32u64, 5u8))
-        assert out is .Err(_) && !(std.sys.Fs.exists("/home/tester/Bloodcast Export") ?? true)
+        assert out is .Err(why) && why == "Snippet Bad.md can’t be read or is too long" && !(std.sys.Fs.exists("/home/tester/Bloodcast Export") ?? true)
     }
 }
 

@@ -1201,6 +1201,15 @@ msgstr "কোণটি রেডিয়ানে ধরা হয়েছে
 msgid "This folder can’t be left out"
 msgstr "এই ফোল্ডারটি বাদ দেওয়া যায় না"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcast-এর {1}-এ লেখার অনুমতি নেই"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "ডিস্ক ভর্তি, তাই কিছুই সেভ হয়নি"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2157,12 +2166,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "আপনার নোট ও স্ক্রিপ্ট {1}-এ সাধারণ ফাইল হিসেবে আছে।"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "এক্সপোর্ট লেখা যায়নি"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "স্নিপেট {1} পড়া যাচ্ছে না বা বেশি বড়"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "এখনও এক্সপোর্ট করার কিছু নেই"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "এক্সপোর্ট লেখা যায়নি"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3724,6 +3739,48 @@ msgid "Added to Favorites"
 msgstr "ফেভারিটে যোগ হয়েছে"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "লগইনের সময় খুলুন"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "মেনু বারে দেখান"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "অন্য অ্যাপে পেস্ট করুন"
+
+#, fuzzy
+msgid "Language"
+msgstr "ভাষা"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "অ্যাপিয়ারেন্স"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "ওয়েবে সার্চ করার মাধ্যম"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "মুদ্রা রূপান্তর করুন"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "ডিফল্ট সেটিংস"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "কিছু কাজ করছে না?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Bloodcast সেটিংস"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "ট্র্যাশ খালি করুন"
 
@@ -4653,11 +4710,6 @@ msgstr "স্ক্রিপ্ট ফোল্ডার পড়া যাচ
 msgid "General"
 msgstr "সাধারণ"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "অ্যাপিয়ারেন্স"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4802,11 +4854,6 @@ msgstr "এখানে এখনো কিছু নেই"
 msgid "No settings found for “{1}”"
 msgstr "“{1}”-এর জন্য কোনো সেটিং পাওয়া যায়নি"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Bloodcast সেটিংস"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4922,14 +4969,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "যেকোনো অ্যাপ থেকে এটি দেখায় ও লুকায়। বদলাতে কী-গুলোতে ক্লিক করুন"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "লগইনের সময় খুলুন"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "মেনু বারে দেখান"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "সিস্টেম ট্রেতে দেখান"
 
@@ -4941,10 +4980,6 @@ msgstr "এই ডেস্কটপে সিস্টেম ট্রে ন�
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "বজ্রচিহ্ন, যা Bloodcast, কোনো ভিউ বা সেটিংস খোলে"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "অন্য অ্যাপে পেস্ট করুন"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4974,10 +5009,6 @@ msgstr "সিস্টেমের মতোই"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "ইংরেজি"
-
-#, fuzzy
-msgid "Language"
-msgstr "ভাষা"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5209,10 +5240,6 @@ msgstr "মূল সার্চে দেখান"
 msgid "After you edit a file in another app, press {1}."
 msgstr "অন্য অ্যাপে কোনো ফাইল এডিট করার পর {1} চাপুন।"
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "ওয়েবে সার্চ করার মাধ্যম"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5225,10 +5252,6 @@ msgstr "যা সবচেয়ে বেশি ব্যবহার কর�
 #, fuzzy
 msgid "Calculator"
 msgstr "ক্যালকুলেটর"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "মুদ্রা রূপান্তর করুন"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5258,10 +5281,6 @@ msgstr "সার্চ থেকে লুকানো"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "উপনাম বা শর্টকাট দিয়ে এগুলো তবু খোলা যায়।"
-
-#, fuzzy
-msgid "Default settings"
-msgstr "ডিফল্ট সেটিংস"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5320,10 +5339,6 @@ msgstr "MIT লাইসেন্সের অধীনে"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "GitHub খুলুন"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "কিছু কাজ করছে না?"
 
 #, fuzzy
 msgid "Report It"
@@ -5547,12 +5562,6 @@ msgstr "{1}, এবং আরও {2}টি"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "স্নিপেট ফোল্ডার পড়া যাচ্ছে না"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "স্নিপেট {1} পড়া যাচ্ছে না বা বেশি বড়"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

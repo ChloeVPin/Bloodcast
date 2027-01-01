@@ -385,13 +385,13 @@ fn save_note(mut s: State, text: str, to: str, stay: bool) needs { Native, std.s
             file = "$base $n.md"
             n += 1u64
         }
-        if made is .Err || !make_file("notes/$file", if empty { "" } else { "${text.trim()}\n" }) { return complain(mut s, "Could not save it in ${own_folder(s)}/notes") }
+        if made is .Err || !make_file("notes/$file", if empty { "" } else { "${text.trim()}\n" }) { return complain(mut s, unsaved(s.home, own_path("notes"), "Could not save it in ${own_folder(s)}/notes")) }
     } else if !empty {
         let kept = match load_exact("notes/$file") {
             .Ready(old) => write_own("notes/$file", with_more(old, text.trim()))
             _ => false
         }
-        if !kept { return complain(mut s, "Could not write to $file in ${own_folder(s)}/notes") }
+        if !kept { return complain(mut s, unsaved(s.home, own_path("notes"), "Could not write to $file in ${own_folder(s)}/notes")) }
     }
     if empty {
         update(mut s, .SetMode(.All))

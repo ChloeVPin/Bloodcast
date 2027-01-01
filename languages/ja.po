@@ -1187,6 +1187,15 @@ msgstr "角度の単位はラジアンです。度の場合は30°のように�
 msgid "This folder can’t be left out"
 msgstr "このフォルダは除外できません"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcastには{1}に書き込む許可がありません"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "ディスクがいっぱいのため、何も保存されませんでした"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2139,12 +2148,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "メモとスクリプトは{1}にある通常のファイルです。"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "エクスポートを書き込めませんでした"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "スニペット{1}は読み取れないか、長すぎます"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "エクスポートするものがまだありません"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "エクスポートを書き込めませんでした"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3705,6 +3720,48 @@ msgid "Added to Favorites"
 msgstr "お気に入りに追加しました"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "ログイン時に開く"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "メニューバーに表示"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "ほかのアプリにペースト"
+
+#, fuzzy
+msgid "Language"
+msgstr "言語"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "外観"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "ウェブ検索に使うサイト"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "通貨を換算"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "初期設定"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "うまく動きませんか？"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Bloodcastの設定"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "ゴミ箱を空にする"
 
@@ -4632,11 +4689,6 @@ msgstr "スクリプトフォルダを読み取れません"
 msgid "General"
 msgstr "一般"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "外観"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4781,11 +4833,6 @@ msgstr "まだ何もありません"
 msgid "No settings found for “{1}”"
 msgstr "「{1}」に一致する設定はありません"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Bloodcastの設定"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4896,14 +4943,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "どのアプリからでも表示/非表示を切り替えます。変更するにはキーをクリック"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "ログイン時に開く"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "メニューバーに表示"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "システムトレイに表示"
 
@@ -4915,10 +4954,6 @@ msgstr "このデスクトップ環境にはありません。GNOMEではAppIndi
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Bloodcast、ビュー、設定を開ける稲妻のアイコン"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "ほかのアプリにペースト"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4948,10 +4983,6 @@ msgstr "システムと同じ"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "英語"
-
-#, fuzzy
-msgid "Language"
-msgstr "言語"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5182,10 +5213,6 @@ msgstr "メインの検索に表示"
 msgid "After you edit a file in another app, press {1}."
 msgstr "別のアプリでファイルを編集したら、{1}を押してください。"
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "ウェブ検索に使うサイト"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5198,10 +5225,6 @@ msgstr "よく使う項目の履歴を消去しますか？"
 #, fuzzy
 msgid "Calculator"
 msgstr "計算機"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "通貨を換算"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5231,10 +5254,6 @@ msgstr "検索に表示しない項目"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "エイリアスやショートカットでは引き続き使えます。"
-
-#, fuzzy
-msgid "Default settings"
-msgstr "初期設定"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5293,10 +5312,6 @@ msgstr "MITライセンス"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "GitHubを開く"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "うまく動きませんか？"
 
 #, fuzzy
 msgid "Report It"
@@ -5520,12 +5535,6 @@ msgstr "{1}、ほか{2}件"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "スニペットフォルダを読み取れません"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "スニペット{1}は読み取れないか、長すぎます"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

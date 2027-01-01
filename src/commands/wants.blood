@@ -143,7 +143,7 @@ fn poll_renewal(mut s: State) needs { Native, std.sys.Clock, std.sys.Fs } {
     if one_of(kept_secrets(s, r.extension), "${r.account}.renew") != r.old { return }
     if read_tokens(text, wall_seconds()) is .Some(t) {
         if t.renew.len() == 0u64 { t.renew = r.old.clone() }
-        if !keep_tokens(mut s, r.extension, r.account, .Some(t)) { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+        if !keep_tokens(mut s, r.extension, r.account, .Some(t)) { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
     } else if code == 400u64 || code == 401u64 {
         // The service took it back. Without internet or when it is out of order, all stays.
         let _ = keep_tokens(mut s, r.extension, r.account, .None)

@@ -301,7 +301,7 @@ fn save_snippet(mut s: State, wanted: str, text: str) needs { Native, std.sys.Fs
     }
     let file = "snippets/$name.md"
     if made is .Err || !(if is_blank_file(file) { write_own(file, text) } else { make_file(file, text) }) {
-        complain(mut s, "Could not save it in ${own_folder(s)}/snippets")
+        complain(mut s, unsaved(s.home, own_path("snippets"), "Could not save it in ${own_folder(s)}/snippets"))
         s.dirty = true
         return
     }
@@ -330,7 +330,7 @@ fn make_script(mut s: State, name: str) needs { Native, std.sys.Fs, std.sys.Env 
     let made = try std.sys.Fs.make_dir_all(own_path("scripts"))
     s.dirty = true
     if made is .Err || !make_file("scripts/$file", new_script(name)) {
-        complain(mut s, "Could not make it in ${own_folder(s)}/scripts")
+        complain(mut s, unsaved(s.home, own_path("scripts"), "Could not make it in ${own_folder(s)}/scripts"))
         return
     }
     let problems: Vec<str> = []
@@ -348,7 +348,7 @@ fn save_command(mut s: State, move made: CommandEntry) needs { std.sys.Fs, std.s
     }
     s.dirty = true
     if !saved {
-        complain(mut s, "Could not write commands.tsv. Check that file in ${own_folder(s)}")
+        complain(mut s, unsaved(s.home, config_dir(), "Could not write commands.tsv. Check that file in ${own_folder(s)}"))
         return
     }
     let problems: Vec<str> = []
@@ -386,7 +386,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 }
                 _ => false
             }
-            if !kept { complain(mut s, "Could not change $file in ${own_folder(s)}/notes") }
+            if !kept { complain(mut s, unsaved(s.home, own_path("notes"), "Could not change $file in ${own_folder(s)}/notes")) }
         }
         .SaveLink { name, link } => {
             let to = own_address(link)
@@ -446,7 +446,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             if is_own(s, what) {
                 s.edited = true
                 // It is made with the first note.
-                if what == "${s.own_dir}/notes" { if (try std.sys.Fs.make_dir_all(what)) is .Err { return complain(mut s, "Could not make it in ${own_folder(s)}") } }
+                if what == "${s.own_dir}/notes" { if (try std.sys.Fs.make_dir_all(what)) is .Err { return complain(mut s, unsaved(s.home, config_dir(), "Could not make it in ${own_folder(s)}")) } }
             }
             open_thing(mut s, what, false)
         }

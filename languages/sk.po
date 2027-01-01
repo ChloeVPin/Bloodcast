@@ -1210,6 +1210,15 @@ msgstr "Uhol je v radiánoch. Pre stupne napíšte 30°"
 msgid "This folder can’t be left out"
 msgstr "Tento priečinok sa nedá vynechať"
 
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+#. {1} is a name or a text of the user’s, left as it is: shown
+msgid "Bloodcast may not write to {1}"
+msgstr "Bloodcast nesmie zapisovať do {1}"
+
+#. What to say when something could not be written into `folder`: why, when the system tells it, or else `otherwise`.
+msgid "The disk is full, so nothing was saved"
+msgstr "Disk je plný, takže sa nič neuložilo"
+
 #. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2181,12 +2190,18 @@ msgid "Your notes and scripts are ordinary files in {1}."
 msgstr "Vaše poznámky a skripty sú obyčajné súbory v {1}."
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
-msgid "Could not write the export"
-msgstr "Export sa nepodarilo zapísať"
+#. {1} is a name or a text of the user’s, left as it is: o.file
+#, fuzzy
+msgid "Snippet {1} can’t be read or is too long"
+msgstr "Snippet {1} sa nedá prečítať alebo je príliš dlhý"
 
 #. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 msgid "There is nothing to export yet"
 msgstr "Zatiaľ nie je čo exportovať"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Export sa nepodarilo zapísať"
 
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
@@ -3749,6 +3764,48 @@ msgid "Added to Favorites"
 msgstr "Pridané k obľúbeným"
 
 #, fuzzy
+msgid "Open at login"
+msgstr "Otvoriť pri prihlásení"
+
+#, fuzzy
+msgid "Show in the menu bar"
+msgstr "Zobraziť v lište"
+
+#, fuzzy
+msgid "Paste into other apps"
+msgstr "Vkladať do iných apiek"
+
+#, fuzzy
+msgid "Language"
+msgstr "Jazyk"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Vzhľad"
+
+#, fuzzy
+msgid "Search the web with"
+msgstr "Na webe hľadať cez"
+
+#, fuzzy
+msgid "Convert currencies"
+msgstr "Prevádzať meny"
+
+#, fuzzy
+msgid "Default settings"
+msgstr "Predvolené nastavenia"
+
+#, fuzzy
+msgid "Something not working?"
+msgstr "Nefunguje niečo?"
+
+#. Add those that are called what is typed, or begin like that.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Nastavenia Bloodcastu"
+
+#, fuzzy
 msgid "Empty Trash"
 msgstr "Vysypať kôš"
 
@@ -4680,11 +4737,6 @@ msgstr "Priečinok scripts sa nedá prečítať"
 msgid "General"
 msgstr "Všeobecné"
 
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Vzhľad"
-
 #. A page of Settings
 #, fuzzy
 msgid "Clipboard"
@@ -4829,11 +4881,6 @@ msgstr "Zatiaľ tu nič nie je"
 msgid "No settings found for “{1}”"
 msgstr "Pre „{1}“ sa nenašli žiadne nastavenia"
 
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Nastavenia Bloodcastu"
-
 #, fuzzy
 msgid "{1} item"
 msgid_plural "{1} items"
@@ -4954,14 +5001,6 @@ msgid "Shows and hides it from any app. Click the keys to change them"
 msgstr "Zobrazí a skryje ho z každej apky. Klávesy zmeníte kliknutím"
 
 #, fuzzy
-msgid "Open at login"
-msgstr "Otvoriť pri prihlásení"
-
-#, fuzzy
-msgid "Show in the menu bar"
-msgstr "Zobraziť v lište"
-
-#, fuzzy
 msgid "Show in the system tray"
 msgstr "Zobraziť v systémovej lište"
 
@@ -4973,10 +5012,6 @@ msgstr "Toto prostredie ju nemá. V GNOME ju pridá rozšírenie AppIndicator"
 #, fuzzy
 msgid "A bolt that opens Bloodcast, a view or Settings"
 msgstr "Blesk, ktorý otvorí Bloodcast, zobrazenie alebo Nastavenia"
-
-#, fuzzy
-msgid "Paste into other apps"
-msgstr "Vkladať do iných apiek"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -5006,10 +5041,6 @@ msgstr "Podľa systému"
 #. The language, as in: translate good morning to english
 msgid "English"
 msgstr "angličtina"
-
-#, fuzzy
-msgid "Language"
-msgstr "Jazyk"
 
 #. A row in Settings, beside a button to help with the translation
 #, fuzzy
@@ -5242,10 +5273,6 @@ msgstr "Zobraziť v hlavnom vyhľadávaní"
 msgid "After you edit a file in another app, press {1}."
 msgstr "Keď upravíte súbor v inej apke, stlačte {1}."
 
-#, fuzzy
-msgid "Search the web with"
-msgstr "Na webe hľadať cez"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
@@ -5258,10 +5285,6 @@ msgstr "Zabudnúť, čo používate najčastejšie?"
 #, fuzzy
 msgid "Calculator"
 msgstr "Kalkulačka"
-
-#, fuzzy
-msgid "Convert currencies"
-msgstr "Prevádzať meny"
 
 #, fuzzy
 msgid "For information, not for payments: a bank or a card uses its own rates."
@@ -5291,10 +5314,6 @@ msgstr "Skryté z vyhľadávania"
 #, fuzzy
 msgid "An alias or a shortcut still reaches them."
 msgstr "Cez alias alebo skratku sú stále dostupné."
-
-#, fuzzy
-msgid "Default settings"
-msgstr "Predvolené nastavenia"
 
 #, fuzzy
 msgid "Your files, shortcuts and language stay as they are"
@@ -5353,10 +5372,6 @@ msgstr "Licencia MIT"
 #, fuzzy
 msgid "Open GitHub"
 msgstr "Otvoriť GitHub"
-
-#, fuzzy
-msgid "Something not working?"
-msgstr "Nefunguje niečo?"
 
 #, fuzzy
 msgid "Report It"
@@ -5580,12 +5595,6 @@ msgstr "{1} a ešte {2}"
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Priečinok snippets sa nedá prečítať"
-
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
-#. {1} is a name or a text of the user’s, left as it is: bad[0]
-#, fuzzy
-msgid "Snippet {1} can’t be read or is too long"
-msgstr "Snippet {1} sa nedá prečítať alebo je príliš dlhý"
 
 #. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
 #, fuzzy

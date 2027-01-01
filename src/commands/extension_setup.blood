@@ -136,7 +136,7 @@ fn keep_settings(mut s: State, id: str, answers: Vec<(str, str)>) needs { Native
     let kept = write_private(folder, "settings.txt", open)
     if hidden != old { kept = write_private(secrets, "$id.txt", hidden) && kept }
     read_settings(mut s.extensions[at], open, hidden)
-    if !kept { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
+    if !kept { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
 }
 
 /// Write a file that only the user can read. It is whole before it takes the place of the old one.
