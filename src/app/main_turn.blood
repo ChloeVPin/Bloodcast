@@ -216,8 +216,8 @@ priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Nat
         s.summon = false
         s.toggle = false
         stay(mut s)
+        setup_aside(mut s)
         if !p.visible {
-            setup_aside(mut s)
             open_palette(mut s, mut p)
         } else {
             if !s.headless { p.sh.set_visible(true) }

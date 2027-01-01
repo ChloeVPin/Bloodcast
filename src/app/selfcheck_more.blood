@@ -74,8 +74,15 @@ fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
         check_sounds(mut c, p, mut s)
         return
     }
-    if GUIDES { tell_forms(mut s) }
+    let came = !s.setup.on && s.mode is .Emoji
+    update(mut s, .SetMode(.All))
     begin_setup(mut s, false)
+    if c.step == 235u64 {
+        menu_chosen(mut s, .Emoji)
+        return
+    }
+    expect(mut c, "a view chosen from the icon comes in front of the setup", came)
+    if GUIDES { tell_forms(mut s) }
     s.setup.step = 1
     c.step = 122
 }
