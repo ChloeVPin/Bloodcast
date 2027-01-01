@@ -261,3 +261,8 @@ test "a part of one counts as one number before a percent sign and a large numbe
 test "the ends of a range can be parts of one" {
     assert wrong_replies([("1/2-2 km in miles", "0.311–1.24 mi"), ("1/4-3/4 cup in ml", "59.1–177 mL"), ("1/4 - 1/2 kg in lb", "0.551–1.1 lb"), ("1/2 to 2 h in min", "30–120 minutes"), ("5-10 km in miles", "3.11–6.21 mi")]) == ""
 }
+
+test "percentages are added to each other, and to anything else as a share of it" {
+    assert quick("20% + 30%") == .Some("50%") && quick("50%-20%") == .Some("30%") && quick("20% + 30% + 10%") == .Some("60%") && quick("10% - 25%") == .Some("-15%")
+    assert quick("100 + 20% + 30%") == .Some("156") && quick("20% + 5") == .Some("5.2")
+}

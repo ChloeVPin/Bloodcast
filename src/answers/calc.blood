@@ -139,13 +139,16 @@ pub fn settled(v: f64, size: f64) -> f64 {
 priv fn parse_expr(mut p: Parser) -> f64 fails { CalcError } {
     let v = parse_term(mut p)?
     let size = std.f64.abs(v)
+    // 20% + 30% are 50%.
+    let shares = p.percent
     loop {
         let b = peek(mut p)
         if b != 43u8 && b != 45u8 { break }
         p.pos += 1
         let r = parse_term(mut p)?
         // As on a pocket calculator, adding 10% adds a tenth of what is there.
-        if p.percent { r = v * r }
+        shares = shares && p.percent
+        if p.percent && !shares { r = v * r }
         if b == 43u8 { v += r } else { v -= r }
         size = std.f64.max(size, std.f64.max(std.f64.abs(r), std.f64.abs(v)))
         v = settled(v, size)
@@ -909,7 +912,7 @@ pub fn quick(query: str) -> Option<str> {
         if std.f64.abs(got.0) >= 1.0e15 { if exact(q) is .Some(whole) { text = whole } }
         if q.starts_with("0") && q.len() > 14u64 { if digits_in(q, base_of(q.byte(1u64)).to_u32()) is .Some(whole) { text = whole.to_str() } }
         if text == q { return .None }
-        return .Some(text)
+        return .Some(if all_shares(q) { "${format_value(got.0 * 100.0)}%" } else { text })
     }
     // An answer too: offering to search the web for a sum looks like it was not understood.
     if r is .Err(.DivideByZero) { return .Some("Undefined") }
@@ -975,6 +978,12 @@ pub fn angle_note(query: str) -> str {
 
 /// Whether `q` is nothing but a percentage.
 priv fn is_share(q: str) -> bool { q.ends_with("%") && all_digits(q.replace("%", "").replace(".", "").replace(",", "").trim()) }
+
+/// Whether `q` adds percentages to others: `20% + 30%`.
+priv fn all_shares(q: str) -> bool {
+    let parts = q.replace("-", "+").split("+")
+    parts.len() > 1u64 && parts.all(|p| is_share(p.trim()))
+}
 
 /// Whether a sum of `5k` or `1 & 2` is meant as one: it has another sign, or a number that only programmers write.
 priv fn has_reason(q: str) -> bool {
