@@ -209,5 +209,7 @@ uint64_t bloodcast_run_in_terminal(const uint8_t *command, size_t len) {
     if (![NSFileManager.defaultManager createFileAtPath:path contents:[script dataUsingEncoding:NSUTF8StringEncoding] attributes:@{ NSFilePosixPermissions: @0700 }]) return 0;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [NSFileManager.defaultManager removeItemAtPath:path error:nil]; });
     NSData *what = [path dataUsingEncoding:NSUTF8StringEncoding];
-    return bloodcast_open(0, what.bytes, what.length);
+    uint64_t run = bloodcast_open(0, what.bytes, what.length);
+    if (!run) [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+    return run;
 }

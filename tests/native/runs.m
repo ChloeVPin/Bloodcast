@@ -45,6 +45,21 @@ static uint64_t start(NSString *input, const char *program, ...) {
     return bloodcast_spawn_told(program, (char *const *)argv, [input dataUsingEncoding:NSUTF8StringEncoding], "/usr");
 }
 
+// A command file for a terminal that does not open must not stay in the temporary folder.
+static void check_terminal_file(void) {
+    NSString *dir = NSTemporaryDirectory();
+    NSSet *before = [NSSet setWithArray:[NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil]];
+    const char *command = "true";
+    uint64_t run = bloodcast_run_in_terminal((const uint8_t *)command, strlen(command));
+    NSMutableArray *left = [NSMutableArray array];
+    for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil]) {
+        if ([before containsObject:name] || ![name hasPrefix:@"Bloodcast "] || ![name hasSuffix:@".command"]) continue;
+        [left addObject:name];
+        [NSFileManager.defaultManager removeItemAtPath:[dir stringByAppendingPathComponent:name] error:nil];
+    }
+    check("a command for a terminal that does not open leaves no file behind", run == 0 && !left.count);
+}
+
 int main(void) {
     @autoreleasepool {
         // Nothing of this means anything to it, as it would to a shell.
@@ -61,6 +76,7 @@ int main(void) {
         run = start(@"", "/bin/sleep", "60", NULL);
         check("one that nobody waits for any more is stopped", run && bloodcast_run_stop(run, 1) == 1 && over() == run * 256 + 128 + SIGKILL && g_under_way == 0);
         check("what is not there does not start", !start(@"", "/no/such/program", NULL));
+        check_terminal_file();
     }
     return g_bad != 0;
 }
