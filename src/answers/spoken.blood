@@ -281,6 +281,7 @@ priv fn Spoken.reads(mut q: Spoken, s: Speech, kind: str) -> Option<Option<str>>
         "coming" => q.clock(s, true)
         "when" => q.when(s, false)
         "alarmed" => q.when(s, true)
+        "nth" => q.nth(s)
         "year" => q.year(s)
         _ => return .None
     })

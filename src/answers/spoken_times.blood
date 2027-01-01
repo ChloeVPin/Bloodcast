@@ -335,6 +335,21 @@ pub fn Spoken.date(mut q: Spoken, s: Speech) -> Option<str> {
     .None
 }
 
+/// Read a day of the month that comes next: am 15., le 1er, el 15.
+pub fn Spoken.nth(mut q: Spoken, s: Speech) -> Option<str> {
+    let start = q.at
+    let said = q.named(s, "ordinals") ?? q.number(s) ?? return .None
+    let n = plain_number(said) ?? 0
+    let _ = q.takes(s, "ordinal")
+    let next = q.next(if q.next(0u64) == "de" { 1u64 } else { 0u64 })
+    if all_digits(said) && n > 0 && n < 32 && next != "%" && english_of(s.list("spans"), next) is .None && english_of(s.list("months"), next) is .None {
+        let ending = if n / 10 == 1 { "th" } else { match n % 10 { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" } }
+        return .Some("on the $n$ending")
+    }
+    q.at = start
+    .None
+}
+
 /// Read any day: übermorgen, lundi prochain, el 1 de marzo, Ostern 2027.
 pub fn Spoken.day(mut q: Spoken, s: Speech) -> Option<str> {
     let start = q.at

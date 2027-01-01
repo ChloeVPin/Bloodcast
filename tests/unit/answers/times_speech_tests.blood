@@ -308,3 +308,12 @@ test "full hours with their zeros, and days that come every week" {
     assert timed_wrong("pt", [("alarme segunda às 8:00", "alarm monday at 8:00"), ("alarme às segundas às 8:00", "alarm at 8:00 every monday"), ("alarme aos sábados às 9:00", "alarm at 9:00 every saturday"), ("alarme todos os dias às 7:30", "alarm at 7:30 every day")]) == ""
     assert timed_wrong("nl", [("alarm maandag 8:00", "alarm monday at 8:00"), ("alarm elke dag 7:30", "alarm at 7:30 every day"), ("wekker op maandagen om 8:00", "alarm at 8:00 every monday")]) == ""
 }
+
+test "a reminder for a day of the month" {
+    assert timed_wrong("de", [("erinnere mich am 1. an die miete", "remind me on the 1st about miete"), ("erinnere mich am 15. um 9 uhr an die miete", "remind me on the 15th at 9 about miete")]) == ""
+    assert timed_wrong("fr", [("rappelle-moi le 1er de payer le loyer", "remind me on the 1st about payer le loyer"), ("rappelle-moi le 22 à 9h de payer", "remind me on the 22nd at 9 about payer")]) == ""
+    assert timed_wrong("es", [("recuérdame el 3 pagar el alquiler", "remind me on the 3rd about pagar el alquiler"), ("recuérdame el 5 de marzo pagar", "remind me march 5 about pagar")]) == ""
+    assert timed_wrong("it", [("ricordami il 11 di pagare", "remind me on the 11th about pagare")]) == ""
+    assert timed_wrong("pt", [("me lembre dia 1 de pagar", "remind me on the 1st about pagar")]) == ""
+    assert timed_wrong("nl", [("herinner me de 1e aan de huur", "remind me on the 1st about huur")]) == ""
+}
