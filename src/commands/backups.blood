@@ -162,7 +162,7 @@ pub fn script_from(item: std.json.Cursor) -> Exported {
     Exported { name, body: out, bad: if asks > 3u64 { "It can’t be read" } else { "" }, off: true, why: if off { TURNED_OFF } else { "" } }
 }
 
-/// What a script does, without the heading that it gets here. A first line of its own is shown, for it can hold a command.
+/// What a script does, without the heading that it gets here. A `#!` line of its own can hold a command.
 pub fn script_shown(body: str) -> str {
     let lines: Vec<str> = []
     for l in body.lines() { if l != "#!/bin/zsh -l" && l != "#!/bin/zsh -il" && !l.starts_with("# @bloodcast.") && l.trim().len() > 0u64 { lines.push(l.trim()) } }

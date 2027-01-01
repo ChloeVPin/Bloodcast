@@ -696,8 +696,7 @@ static bool is_desktop_file(const char *path) {
     return path[0] == '/' && len > 8 && !strcmp(path + len - 8, ".desktop");
 }
 
-// Whether opening this one may start what it names. Its icon and name can be those of a letter, so one that was only downloaded is
-// shown as the text that it is. Installed ones start, and those that were marked as a program, as the desktops have it.
+// A downloaded one can carry the name and icon of a letter, so like the desktops this starts only installed ones and marked programs.
 static bool is_trusted(const char *path) {
     struct stat st;
     if (access(path, X_OK) == 0 || (stat(path, &st) == 0 && st.st_uid == 0)) return true;
