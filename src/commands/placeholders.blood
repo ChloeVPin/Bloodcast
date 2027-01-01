@@ -237,6 +237,13 @@ pub fn read_pieces(text: str) -> Vec<Piece> {
     out
 }
 
+/// Which of `names` a snippet is asked for by: the very one, or else one with other accents.
+priv fn named_at(names: Vec<str>, asked: str) -> Option<u64> {
+    let name = file_name_of(asked)
+    if names.find_index(|n| eq_ci(n, name)) is .Some(i) { return .Some(i) }
+    names.find_index(|n| same_alias(n, name))
+}
+
 /// Take `text` apart. Each `{snippet name="…"}` gives way to that snippet, whose own ones stay as they are
 /// written: two snippets could name each other.
 pub fn pieces_of(text: str, snippets: Vec<SnippetEntry>) -> Vec<Piece> {
@@ -248,7 +255,7 @@ pub fn pieces_of(text: str, snippets: Vec<SnippetEntry>) -> Vec<Piece> {
                     out.push(p.clone())
                     continue
                 }
-                let .Some(at) = snippets.find_index(|s| same_alias(s.name, file_name_of(m.name))) else {
+                let .Some(at) = named_at([s.name.clone() for s in snippets], m.name) else {
                     out.push(.Plain(m.text.clone()))
                     continue
                 }
@@ -282,7 +289,7 @@ pub fn with_snippets(text: str, moved: Vec<(str, str)>) -> str {
         let .Some(m) = mark_at(text, open) else { continue }
         at = open + m.text.len()
         if m.word != "snippet" || (open > 0u64 && text.byte(open - 1u64) == 92u8) { continue }
-        let .Some(i) = moved.find_index(|p| same_alias(p.0, file_name_of(m.name))) else { continue }
+        let .Some(i) = named_at([p.0.clone() for p in moved], m.name) else { continue }
         out.push("${text[from..open]}{snippet name=\"${moved[i].1}\"}")
         from = at
     }

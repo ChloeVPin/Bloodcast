@@ -102,6 +102,14 @@ test "another snippet can be put in, but not one inside that" {
     assert fill_in(pieces, g, .Text).text == "Hi. Yours, Ann{snippet name=\"Loop\"} {snippet name=\"None\"} {snippet name=\"Loop\"}"
 }
 
+test "of two snippets that only an accent sets apart the one that is written is put in" {
+    let all: Vec<SnippetEntry> = [SnippetEntry { name: "resume", body: "go on", preview: "" }, SnippetEntry { name: "résumé", body: "my life", preview: "" }]
+    for (text, body) in [("{snippet name=\"résumé\"}", "my life"), ("{snippet name=\"resume\"}", "go on"), ("{snippet name=\"Résumé\"}", "my life"), ("{snippet name=\"RESUME\"}", "go on")] {
+        assert fill_in(pieces_of(text, all), given(), .Text).text == body
+    }
+    assert with_snippets("{snippet name=\"résumé\"}", [("resume", "resume 2"), ("résumé", "résumé 2")]) == "{snippet name=\"résumé 2\"}"
+}
+
 test "a link gets its values encoded, unless it is one or says so" {
     let g = given()
     g.copies = ["https://a.example/?q=1 2"]
