@@ -323,23 +323,30 @@ pub fn color_in(text: str) -> Option<u32> {
     let t = std.text.lower(text.trim())
     if t.len() == 9u64 && t.starts_with("#") && t.ends_with("ff") { return hex_color(t[0u64..7u64]) }
     let hsl = t.starts_with("hsl")
+    let hwb = t.starts_with("hwb")
+    let hue = hsl || hwb
     let open = t.find("(") ?? 0u64
-    if t.len() > 40u64 || !["rgb", "rgba", "hsl", "hsla"].any(|x| x == t[0u64..open]) || !t.ends_with(")") { return .None }
+    if t.len() > 40u64 || !["rgb", "rgba", "hsl", "hsla", "hwb"].any(|x| x == t[0u64..open]) || !t.ends_with(")") { return .None }
     let parts: Vec<f64> = []
     let inside = t[open + 1u64..t.len() - 1u64].clone().replace(",", " ").replace("/", " ")
     for word in inside.split(" ") {
         if word.len() == 0u64 { continue }
-        let n = without_end(without_end(word, "%"), "deg")
-        let .Some(v) = (try std.num.parse_f64(n)).ok() else { return .None }
-        if !std.f64.is_finite(v) || v < 0.0 { return .None }
         if parts.len() == 3u64 {
+            let n = without_end(word, "%")
+            let .Some(v) = (try std.num.parse_f64(n)).ok() else { return .None }
             if v != (if word.ends_with("%") { 100.0 } else { 1.0 }) { return .None }
             break
         }
-        parts.push(if !hsl && word.ends_with("%") { v * 255.0 / 100.0 } else { v })
+        if hwb && parts.len() > 0u64 && !word.ends_with("%") { return .None }
+        let angle = hue && parts.len() == 0u64
+        let unit = if angle && word.ends_with("turn") { 360.0 } else if angle && word.ends_with("grad") { 0.9 } else if angle && word.ends_with("rad") { 180.0 / std.f64.PI } else { 1.0 }
+        let n = if angle && word.ends_with("turn") { without_end(word, "turn") } else if angle && word.ends_with("grad") { without_end(word, "grad") } else if angle && word.ends_with("rad") { without_end(word, "rad") } else { without_end(without_end(word, "%"), "deg") }
+        let .Some(v) = (try std.num.parse_f64(n)).ok() else { return .None }
+        if !std.f64.is_finite(v) || v < 0.0 { return .None }
+        parts.push(if !hue && word.ends_with("%") { v * 255.0 / 100.0 } else { v * unit })
     }
     if parts.len() != 3u64 { return .None }
-    if !hsl {
+    if !hue {
         let out: u32 = 0
         for v in parts {
             if v > 255.001 { return .None }
@@ -348,6 +355,22 @@ pub fn color_in(text: str) -> Option<u32> {
         return .Some(out)
     }
     if parts[0] > 360.0 || parts[1] > 100.0 || parts[2] > 100.0 { return .None }
+    if hwb {
+        let white = parts[1] / 100.0
+        let black = parts[2] / 100.0
+        if white + black >= 1.0 {
+            let gray = (white / (white + black) * 255.0 + 0.5).to_u32()
+            return .Some(gray * 65536u32 + gray * 256u32 + gray)
+        }
+        let out: u32 = 0
+        for n in [0.0f64, 8.0, 4.0] {
+            let k = n + parts[0] / 30.0
+            while k >= 12.0 { k -= 12.0 }
+            let slope = std.f64.max(-1.0, std.f64.min(std.f64.min(k - 3.0, 9.0 - k), 1.0))
+            out = out * 256u32 + (((0.5 - 0.5 * slope) * (1.0 - white - black) + white) * 255.0 + 0.5).to_u32()
+        }
+        return .Some(out)
+    }
     let light = parts[2] / 100.0
     let reach = parts[1] / 100.0 * (if light < 0.5 { light } else { 1.0 - light })
     let out: u32 = 0
@@ -411,7 +434,7 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
     // 255, 0, 0 to hex, and 0xff8800 to rgb
     if into is .Some(_) && three_shades(text) { text = "rgb($text)" }
     if into is .Some(_) && text.len() == 8u64 && text.starts_with("0x") { text = "#${text[2u64..]}" }
-    if text.starts_with("rgb ") || text.starts_with("hsl ") { text = "${text[0u64..3u64]}(${text[4u64..]})" }
+    if text.starts_with("rgb ") || text.starts_with("hsl ") || text.starts_with("hwb ") { text = "${text[0u64..3u64]}(${text[4u64..]})" }
     // Nobody types the last parenthesis before looking.
     if text.contains("(") && !text.contains(")") { text.push(")") }
     // Many tools copy a color without its sign. Words such as `facade` and numbers are something else.
@@ -428,7 +451,7 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
     }
     if seen_through(text) is .Some((c, clear)) { return clear_row(c, clear, text.starts_with("#"), into, score) }
     let .Some(c) = color_in(hsv_as_hex(text) ?? text) else { return .None }
-    let from = if text.starts_with("#") { Recast.Hex } else if text.starts_with("hsl") { Recast.Hsl } else { Recast.Rgb }
+    let from = if text.starts_with("#") { Recast.Hex } else if text.starts_with("hsl") || text.starts_with("hwb") { Recast.Hsl } else { Recast.Rgb }
     let to = into ?? (if from is .Hex { Recast.Rgb } else { Recast.Hex })
     let title = Recast.of(to, hex_text(c)) ?? hex_text(c)
     // The way that is neither typed nor in the title.

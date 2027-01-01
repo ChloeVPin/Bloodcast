@@ -63,7 +63,9 @@ test "colours" {
         assert recast_to(.Hex, rgb) == hex && recast_to(.Hex, hex) == "-"
     }
     assert recast_to(.Hex, "hsl(0, 100%, 50%)") == "#ff0000" && recast_to(.Hex, "HSL(240deg 100% 50%)") == "#0000ff" && recast_to(.Hex, "hsl(0 0% 50%)") == "#808080"
-    for bad in ["rgb(1, 2)", "rgb(1, 2, 256)", "rgb(a, b, c)", "rgb(1, 2, 3", "rgba(1, 2, 3, 0.5)", "hsl(361, 1%, 1%)", "rgb(nan, 1, 1)", "rgb(-1, 1, 1)"] { assert recast_to(.Hex, bad) == "-" }
+    assert recast_to(.Hex, "hsl(0.5turn 100% 50%)") == "#00ffff" && recast_to(.Hex, "hsl(200grad 100% 50%)") == "#00ffff" && recast_to(.Hex, "hwb(120 20% 30%)") == "#33b333" && recast_to(.Hex, "hwb(0 60% 40%)") == "#999999"
+    assert recast_to(.Hex, "hwb(0.5turn 0% 0%)") == "#00ffff"
+    for bad in ["rgb(1, 2)", "rgb(1, 2, 256)", "rgb(a, b, c)", "rgb(1, 2, 3", "rgba(1, 2, 3, 0.5)", "hsl(361, 1%, 1%)", "rgb(nan, 1, 1)", "rgb(-1, 1, 1)", "hwb(120 20 30)", "hwb(120 120% 0%)", "hwb(120 20% 30)"] { assert recast_to(.Hex, bad) == "-" }
     // Whole degrees and percents are coarser than a colour, but not by much.
     for c in 0..64u32 {
         let color = c * 262143u32
@@ -134,6 +136,7 @@ test "a color that is typed is written another way" {
         ("#ff8800FF", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)"), ("ff8800", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)")
         ("#ff8800 to", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)"), ("#ff8800 to hs", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)"), ("#ff8800 into hsl", "hsl(32, 100%, 50%)", "rgb(255, 136, 0)"), ("#f80 to hex", "#ff8800", "rgb(255, 136, 0)")
         ("color #ff8800", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)"), ("hex to rgb #ff8800", "rgb(255, 136, 0)", "hsl(32, 100%, 50%)"), ("rgb to hex 255 136 0", "#ff8800", "hsl(32, 100%, 50%)"), ("hsl #ff8800", "hsl(32, 100%, 50%)", "rgb(255, 136, 0)"), ("hex rgb(255, 136, 0)", "#ff8800", "hsl(32, 100%, 50%)")
+        ("hwb(120 20% 30%)", "#33b333", "rgb(51, 179, 51)"), ("hwb 120 20% 30%", "#33b333", "rgb(51, 179, 51)")
     ] {
         let .Some(r) = color_row(q, 5) else {
             assert false
@@ -142,6 +145,10 @@ test "a color that is typed is written another way" {
         assert r.title == title && r.note == note && r.action == Action.Copy(title.clone())
     }
     for q in ["", "#", "#12", "#ggg", "rgb(1, 2)", "rgb(300, 0, 0)", "red", "red tomato", "to hsl", "5 in rgb", "#ff8800 to eur", "rgb(101%, 0%, 0%)", "facade", "123456", "rgb", "rgb 1 2", "hex to rgb", "color", "color redwood", "hex ff"] { assert color_row(q, 5) is .None }
+    let .Some(clear) = color_row("hwb(120 20% 30% / 50%)", 5) else { assert false; return }
+    assert clear.title == "#33b33380" && clear.note == "50%"
+    let .Some(clear_rgb) = color_row("rgb(0 0 0 / 50%)", 5) else { assert false; return }
+    assert clear_rgb.title == "#00000080" && clear_rgb.note == "50%"
     for (q, title, note) in [("color red", "#ff0000", "rgb(255, 0, 0) · hsl(0, 100%, 50%)"), ("red in hex", "#ff0000", "rgb(255, 0, 0)"), ("what color is crimson", "#dc143c", "rgb(220, 20, 60) · hsl(348, 83%, 47%)"), ("what color is #ff0000", "rgb(255, 0, 0)", "hsl(0, 100%, 50%)"), ("hex for red", "#ff0000", "rgb(255, 0, 0)"), ("red to hsl", "hsl(0, 100%, 50%)", "rgb(255, 0, 0)"), ("colour navy", "#000080", "rgb(0, 0, 128) · hsl(240, 100%, 25%)")] {
         let .Some(r) = color_row(q, 5) else { assert false; return }
         assert r.title == title && r.note == note
