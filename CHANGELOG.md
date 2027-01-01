@@ -10,6 +10,7 @@
 - German, French and Spanish take numbers over a hundred, halves and the first of a month in words, such as `minuteur cent vingt minutes` and `ein halber Liter`
 - Everyday orders in Italian, Portuguese, Dutch and Japanese too, such as `svuota il cestino`, `modo escuro` and `画面をロック`
 - On a Mac in another language, the pages of System Settings and the folders have the names that macOS gives them, and Japanese names are found in Latin letters, such as `tokei`
+- Names and files in Arabic, Hindi and Thai are found without their marks, such as `الرسايل`
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly

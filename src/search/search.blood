@@ -85,6 +85,9 @@ priv fn other_letter(c: u32) -> u32 {
     }
 }
 
+/// Accents that stand apart from their letter: those of Arabic and Thai, and the dot below that all scripts of India have at the same place.
+priv fn stands_apart(c: u32) -> bool { (c >= 0x300u32 && c <= 0x36Fu32) || (c >= 0x64Bu32 && c <= 0x655u32) || (c >= 0xE47u32 && c <= 0xE4Cu32) || (c >= 0x900u32 && c < 0xD00u32 && c % 128u32 == 0x3Cu32) }
+
 /// `text` with Korean syllables and Japanese voiced signs in one piece. Names from the file system can have them in parts.
 priv fn in_one_piece(text: str) -> str {
     let whole = for c in text.chars() { if (c >= 0x1100u32 && c <= 0x11FFu32) || c == 0x3099u32 || c == 0x309Au32 { break false } } else { true }
@@ -116,9 +119,9 @@ pub fn plain(text: str) -> str {
     let out = ""
     for c in in_one_piece(text).chars() {
         // Combining marks follow their letter in names that come from the file system.
-        if (c >= 0x300u32 && c <= 0x36Fu32) || c == 0x93Cu32 || c == 0x9BCu32 || c == 0xA3Cu32 || c == 0xABCu32 || c == 0xB3Cu32 || c == 0xCBCu32 || c == 0x1C37u32 || (c >= 0xE47u32 && c <= 0xE4Cu32) { continue }
+        if stands_apart(c) { continue }
         // Soft hyphens, direction marks, joiners and what picks the look of an emoji.
-        if c == 0xADu32 || (c >= 0x200Bu32 && c <= 0x200Fu32) || (c >= 0x202Au32 && c <= 0x202Eu32) || (c >= 0x2060u32 && c <= 0x2069u32) || c == 0xFE0Fu32 || c == 0xFEFFu32 || c == 0x640u32 || (c >= 0x64Bu32 && c <= 0x652u32) { continue }
+        if c == 0xADu32 || (c >= 0x200Bu32 && c <= 0x200Fu32) || (c >= 0x202Au32 && c <= 0x202Eu32) || (c >= 0x2060u32 && c <= 0x2069u32) || c == 0xFE0Fu32 || c == 0xFEFFu32 || c == 0x640u32 { continue }
         if c == 0xA0u32 || c == 0x202Fu32 {
             std.text.push_scalar(mut out, 32u32)
             continue
