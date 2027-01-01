@@ -13,7 +13,10 @@ typedef struct { int file; int64_t stamp; uint8_t *png; size_t len; } Late;
 // Unless something else was copied in between, it is offered as a PNG from now on too. That is no new copy.
 static void png_came(void *data) {
     Late *l = data;
-    if (ours && changes == l->stamp && l->png) add_part(PNG, l->png, l->len), changes -= own();
+    if (ours && changes == l->stamp && l->png) {
+        add_part(PNG, l->png, l->len);
+        if (own()) changes--;
+    }
     close(l->file);
     free(l->png);
     free(l);
