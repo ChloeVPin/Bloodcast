@@ -128,4 +128,7 @@ test "a moment is read as programs write it" {
     assert programs_say("2026-12-30T14:00:00Z") == "December 30, 2026, 9:00 AM" && programs_say("2026-12-30T14:00:00.123+02:00") == "December 30, 2026, 7:00 AM"
     assert programs_say("2026-12-30T14:00-0500") == "December 30, 2026, 2:00 PM" && programs_say("2026-12-30T14:00:00") == "December 30, 2026, 2:00 PM"
     assert programs_say("2026-12-30T01:00Z") == "December 29, 2026, 8:00 PM" && programs_say("2026-12-30T25:00Z") == "none" && programs_say("2026-12-30T14:00+x") == "none"
+    assert programs_say("PT1H30M") == "1 hour 30 minutes" && programs_say("P1DT2H") == "1 day 2 hours" && programs_say("P2W") == "14 days" && programs_say("P1Y2M3DT4H5M6S") == "1 year 2 months 3 days 4 hours 5 minutes 6 seconds" && programs_say("P0D") == "0 minutes"
+    for bad in ["P", "P1DT", "P1H", "P1D5M", "PT1D", "PT5M1H", "P1X", "P-1D"] { assert "$bad ${programs_say(bad)}" == "$bad none" }
+    assert programs_say("PT") == "6:42 AM"
 }

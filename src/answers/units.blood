@@ -717,6 +717,7 @@ pub fn aside(typed: str, m: Moment) -> Option<Answer> {
     let query = said_numbers(typed, m.style)
     let r = read(query)
     if r.tokens.len() == 0u64 { return .None }
+    if duration_text(query) is .Some(said) { return .Some(Answer { text: said }) }
     if tell_dates(mut r, m) is .Some(d) { return .Some(with_feast(query, move d, m)) }
     let p = paper_size(query, false)
     if p is .Some(_) { return p }

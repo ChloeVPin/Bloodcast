@@ -188,6 +188,30 @@ priv fn is_month(word: str) -> bool {
     r.one_of(MONTHS) is .Some(_) && r.done()
 }
 
+/// How long something takes as programs write it: `PT1H30M`, `P1DT2H`.
+pub fn duration_text(typed: str) -> Option<str> {
+    let text = std.text.ascii_upper_str(typed.trim())
+    if text.len() < 3u64 || !text.starts_with("P") || text.ends_with("T") { return .None }
+    let signs = "YMWDTHMS"
+    let counts: Vec<i64> = [0, 0, 0, 0, 0, 0, 0, 0]
+    let from: u64 = 0
+    let at: u64 = 1
+    while at < text.len() {
+        let end = at
+        while end < text.len() && is_digit(text.byte(end)) { end += 1 }
+        if end == text.len() || end - at > 9u64 { return .None }
+        let place = from + (signs[from..].find(text[end..end + 1u64]) ?? return .None)
+        if (end == at) != (place == 4u64) || (from < 5u64 && place > 4u64) { return .None }
+        if end > at { counts[place] = std.num.parse_i64(text[at..end].clone()) ?? 0 }
+        from = place + 1u64
+        at = end + 1u64
+    }
+    let months = counts[0] * 12 + counts[1]
+    let secs = counts[5] * 3600 + counts[6] * 60 + counts[7]
+    let said = joined([(months / 12, "year"), (months % 12, "month"), (counts[2] * 7 + counts[3], "day"), (secs / 3600, "hour"), (secs / 60 % 60, "minute"), (secs % 60, "second")], 6u64)
+    .Some(if said.len() == 0u64 { "0 minutes" } else { said })
+}
+
 /// A moment as programs write it: `2026-12-30T14:00:00Z`, `2026-12-30T14:00:00.123+02:00`.
 fn written_moment(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.peek(0u64).len() != 4u64 || r.peek(1u64) != "-" { return .None }
