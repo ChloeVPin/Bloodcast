@@ -219,7 +219,7 @@ test "milli and mega differ even when only the case tells them apart" {
 }
 
 test "a unit whose name differs from another by its case alone is its own" {
-    for (q, want) in [("5 mN in N", "0.005 N"), ("5 MN in N", "5,000,000 N"), ("5 mn in N", "5,000,000 N"), ("500 mNm in Nm", "0.5 Nm"), ("2 MNm in kNm", "2000 kNm"), ("72 mN/m in N/m", "0.072 N/m"), ("5 mN/m2 in Pa", "0.005 Pa"), ("5 mn/m2 in Pa", "5,000,000 Pa"), ("1 Mg in kg", "1000 kg"), ("500 mg in g", "0.5 g"), ("500 MG in g", "0.5 g"), ("10 NM in km", "18.52 km"), ("10 nm in mm", "0.00001 mm"), ("800 Kbps in kB/s", "100 kB/s"), ("800 KB/s in MB/s", "0.8 MB/s"), ("500 mwh in kwh", "500,000 kWh"), ("1 mhz in hz", "1,000,000 Hz"), ("5 mW * 2 h", "10 mWh"), ("500 mW * 20 h", "10,000 mWh"), ("5 MW * 2 h", "10 MWh"), ("5 mN * 2 m", "10 mNm")] {
+    for (q, want) in [("5 mN in N", "0.005 N"), ("5 MN in N", "5,000,000 N"), ("5 mn in N", "5,000,000 N"), ("500 mNm in Nm", "0.5 Nm"), ("2 MNm in kNm", "2000 kNm"), ("72 mN/m in N/m", "0.072 N/m"), ("5 mN/m2 in Pa", "0.005 Pa"), ("5 mn/m2 in Pa", "5,000,000 Pa"), ("1 megagram in kg", "1000 kg"), ("500 Mg in g", "0.5 g"), ("500 mg in g", "0.5 g"), ("500 MG in g", "0.5 g"), ("10 NM in km", "18.52 km"), ("10 nm in mm", "0.00001 mm"), ("800 Kbps in kB/s", "100 kB/s"), ("800 KB/s in MB/s", "0.8 MB/s"), ("500 mwh in kwh", "500,000 kWh"), ("1 mhz in hz", "1,000,000 Hz"), ("5 mW * 2 h", "10 mWh"), ("500 mW * 20 h", "10,000 mWh"), ("5 MW * 2 h", "10 MWh"), ("5 mN * 2 m", "10 mNm")] {
         assert "$q ${right(q)}" == "$q $want"
     }
 }
