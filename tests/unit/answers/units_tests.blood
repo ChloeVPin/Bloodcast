@@ -229,3 +229,7 @@ test "one second, one cup and one hour less are not several" {
         assert "$q ${right(q)}" == "$q $want"
     }
 }
+
+test "a space behind the degree sign, minus as a word, and cubic centimeters as cc" {
+    assert right("180° c in f") == "356 °F" && right("200° C in F") == "392 °F" && right("minus 5 c in f") == "23 °F" && right("1 cc in ml") == "1 mL" && right("50 cc in ml") == "50 mL"
+}
