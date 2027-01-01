@@ -199,6 +199,39 @@ test "a word in settings.txt that Bloodcast reads in its own way does not have i
     }
 }
 
+@tag("mac")
+test "every switch turned a hundred times ends as it began, is saved as it shows, and leaves the other lines of settings.txt alone" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let wrong: Vec<str> = []
+        let kept = "# mine\nglass = 30\nglass = 70\nfuture = yes\nclipboard_hours = 99999999999999999999\nbubbles = clipboard, telepathy\nhotkey = banana\nnonsense\n"
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            let _ = try std.sys.write_text(own_path("settings.txt"), kept)
+            let s = changing()
+            s.pane.rights = 2u64
+            let bad: Vec<str> = []
+            s.prefs = parse_prefs(kept, mut bad)
+            let first = settings_lines(s.prefs)
+            for w in SWITCHES {
+                for i in 0..100u64 {
+                    update(mut s, .Pane(pane_event(s, "switch:${w.name()}", "") ?? .Close))
+                    if i == 50u64 || i == 99u64 {
+                        save_changes(mut s)
+                        if setting(read_own("settings.txt", mut bad), w.name()) != (if s.prefs.is_on(w) { "on" } else { "off" }) { wrong.push(w.name()) }
+                    }
+                }
+            }
+            if settings_lines(s.prefs) != first { wrong.push("not as it began") }
+            if !read_own("settings.txt", mut bad).starts_with(kept) { wrong.push("a line was lost") }
+        }
+        tmp.close_quiet()
+        assert wrong.len() == 0u64
+    }
+}
+
 test "what was changed by hand since then stays when a change is taken back" {
     let s = changing()
     update(mut s, .Pane(.SearchWith("bing")))
