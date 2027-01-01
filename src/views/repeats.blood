@@ -141,7 +141,7 @@ priv fn days_alone(words: Vec<str>, i: u64, before: str) -> DaysSaid {
         return out
     }
     let out = days_said(words, i)
-    if out.names > 1u64 && parts_at(words, i + out.took) { out } else { DaysSaid {} }
+    if out.names > 1u64 && (parts_at(words, i + out.took) || among(before, "alarm|on|from|between") || has_digit(before)) { out } else { DaysSaid {} }
 }
 
 priv fn said_again(asked: Vec<str>) -> Again {
