@@ -1,0 +1,61 @@
+namespace bloodcast
+
+priv fn old_own(name: str) -> str { "${own_in("/home/tester")}/$name" }
+
+/// A folder as 0.1.5 wrote it, each setting away from what it is at first.
+priv fn leave_old() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    for dir in ["snippets", "scripts", "notes", "extensions/tester", "secrets"] { std.sys.Fs.make_dir_all(old_own(dir))? }
+    for f in [
+        ("settings.txt", "# mine\nhotkey = ctrl+shift+b\nclipboard = off\nclipboard_hours = 72\nclipboard_keep = pinned\nclipboard_images = off\nclipboard_skip = Notes\ncommands = off\nsnippets = off\napple_shortcuts = off\nnotes = off\nsystem_settings = off\nsystem_actions = off\nfiles = off\nextension_offers = on\nfiles_in = documents\nfiles_skip = ~/Developer:~/Old, things\nscreenshot_text = off\nweb = ecosia\npaste = off\nmenu_bar = off\ninput_source = latin\nskin_tone = 3\nupdates = off\ncurrency = on\ncalendar = on\nappearance = light\nsearch_bar = bubbles\nbubbles = emoji, files\nlanguage = de\nposition = 40 -30\nopening = shown\nglass = 60\n"),
+        ("commands.tsv", "# mine\nRouter\turl\thttp://192.168.1.1\nÜber mich\tshell confirm\techo hi\n"),
+        ("bindings.tsv", "cmd:Router\tr\tctrl+shift+f9\nsnip:Grüße\tgg\t\n"),
+        ("favorites.txt", "cmd:Router\nsnip:Grüße"),
+        ("hidden.txt", "sys:Sleep"),
+        ("habits.tsv", "cmd:Router\t12.5\t1700000000\nnews:0.1.5\t1.001\t1700000000\n"),
+        ("timers.txt", "stopwatch 1700000000 120\n1900000000 300 tea\n1900000001 0*31*27000 wake up\n"),
+        ("snippets/Grüße.md", "Liebe {argument name=\"wer\"} 🎉"),
+        ("scripts/hello.sh", "#!/bin/sh\necho hello\n"),
+        ("notes/Einkauf.md", "- [ ] Milch\n"),
+        ("extensions/tester/about.txt", "name Tester\nversion 0.1.0\nsetting city City\nsetting key API Key\nkind secret\ncommand show Show Things\n"),
+        ("extensions/tester/recipe.txt", "[show]\nrow hello\n"),
+        ("extensions/tester/settings.txt", "city Köln\n"),
+        ("secrets/tester.txt", "key made-up\n")
+    ] { assert write_own(f.0, f.1) }
+}
+
+test "all that 0.1.5 left in its folder arrives, and nobody is told of a mistake" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        leave_old()?
+        let bad: Vec<str> = []
+        let p = load_prefs(Prefs {}, mut bad)
+        let now = settings_lines(p)
+        let same = [l.0.clone() for l in settings_lines(Prefs {}) if now.any(|n| n.0 == l.0 && n.1 == l.1)]
+        // Newer than 0.1.5.
+        assert std.text.join(same, " ") == "files_by"
+        assert p.hotkey == "ctrl+shift+b" && p.skin_tone == 3u64 && p.opening == "shown" && p.keep_copies == "pinned" && p.moved == (parse_moved("40 -30") ?? Away {})
+        assert p.leave_out == ["~/Developer", "~/Old, things"]
+        let commands = load_commands(mut bad)
+        assert commands.len() == 2u64 && commands.any(|c| c.name == "Über mich")
+        let keys = load_bindings(p.hotkey, mut bad)
+        assert keys.len() == 2u64 && keys[0].alias == "r" && keys[0].shortcut == "ctrl+shift+f9" && keys[1].target == "snip:Grüße"
+        assert load_favorites(mut bad) == ["cmd:Router", "snip:Grüße"] && load_hidden(mut bad) == ["sys:Sleep"]
+        assert heat_of(load_habits(mut bad), "cmd:Router", 1700000000) == 12.5
+        let timers = load_timers(mut bad)
+        assert timers.len() == 2u64 && timers[0].name == "tea" && timers[1].days == 31 && timers[1].at == 27000 && load_watch() is .Some(_)
+        let snippets = load_snippets(mut bad)
+        assert snippets.len() == 1u64 && snippets[0].name == "Grüße" && snippets[0].body.ends_with("🎉")
+        assert load_scripts(mut bad).len() == 1u64
+        let notes = read_notes(own_in("/home/tester"))
+        assert notes.len() == 1u64
+        let s = State { own_dir: own_in("/home/tester"), reading: begin_reading() }
+        read_all(mut s)
+        assert s.extensions.len() == 1u64 && s.problems.len() == 0u64
+        assert s.extensions[0].settings[0].value == "Köln" 
+        // Of a secret only that it is there.
+        assert s.extensions[0].settings[1].value == "yes"
+        assert bad.len() == 0u64
+        // Only reading changed nothing.
+        assert std.sys.Fs.read_text(old_own("settings.txt"))?.starts_with("# mine\nhotkey") && std.sys.Fs.read_text(old_own("secrets/tester.txt"))? == "key made-up\n"
+    }
+}
