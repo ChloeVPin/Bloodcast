@@ -210,3 +210,19 @@ test "clearing the history by its command says that pinned copies stay" {
     update(mut s, .ActivateSelected)
     assert s.menu.asks && s.menu.title == "Clear all but pinned copies?"
 }
+
+test "what is done with a file names the one of them that is gone" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Fixed, std.sys.Random.Fixed, Native, ui.WindowHost } {
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        let nowhere = "/nowhere/bloodcast"
+        for (act, says) in [
+            (Action.Trash("$nowhere/Plan.pdf"), "Plan.pdf is not there any more")
+            (Action.OpenWith { path: "$nowhere/Plan.pdf", app: "$nowhere/Viewer.app" }, "Plan.pdf is not there any more")
+            (Action.OpenWith { path: "/etc/hosts", app: "$nowhere/Viewer.app" }, "Viewer is not there any more")
+        ] {
+            let s = State {}
+            execute_action(mut s, mut sh, act.clone())
+            assert s.status_bad && s.status == says
+        }
+    }
+}

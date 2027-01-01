@@ -127,6 +127,9 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
 
 /// Something chosen that has to wait: for a text from another app, selected or copied there, which has yet to hand it over, or for
 /// the disk of a file.
+/// Whether `path` is that of a file, and nothing is there.
+priv fn is_gone(path: str) -> bool needs { Native } { path.starts_with("/") && Native.file_ready(PATH_CHOSEN, path) == 2u64 }
+
 pub struct Waiting {
     pub act: Action
     /// What `State` had for after it.
@@ -393,7 +396,7 @@ priv fn move_to_trash(mut s: State, path: str) needs { Native, std.sys.Clock, st
         rebuild(mut s)
         say(mut s, "Moved to the Trash")
     } else {
-        complain(mut s, s.os.pick("macOS did not let Bloodcast move it to the Trash. Try it in Finder", "It could not be moved to the Trash. Try it in your file manager"))
+        complain(mut s, if is_gone(path) { gone(path) } else { s.os.pick("macOS did not let Bloodcast move it to the Trash. Try it in Finder", "It could not be moved to the Trash. Try it in your file manager") })
     }
     s.dirty = true
 }
@@ -444,7 +447,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 if s.copied.len() == 0u64 { Native.tell(s.tongue.say("Reading the text…")) }
             }
         }
-        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(if path.starts_with("/") { path } else { app })),
+        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(if is_gone(path) { path } else { app })),
         .Trash(path) => move_to_trash(mut s, path),
         .AllowPaste => want_rights(mut s)
         .Allow(what) => if !s.sandbox { if what == ALLOW_CALENDAR { Native.events_ask() } else { Native.allow(what) } }
