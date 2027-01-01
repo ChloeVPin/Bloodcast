@@ -200,6 +200,12 @@
 - On Linux, Toggle Dark Mode works on GNOME 40 and 41, windows can be moved on Hyprland before 0.40, wallpapers are set where swww is called awww, and Sleep Displays ends on KDE 5.27
 - A view chosen from the icon or a link comes up during the setup too, Return there answers a question with Cancel, and Escape on the preview of an import cancels it
 - A very long text pasted into a field of Settings is cut instead of lost
+- Words are found in macro workbooks, templates, slide shows and documents from Word on the web too, and so are names of sheets, comments and texts made by formulas
+- `kind:` with an ending finds all files with that ending and no others, and a folder that is left out stays out however its accents are written
+- A path copied from a terminal opens its file, and a second copy of a file gets the next number
+- Scripts hide a password while you type it, and those without a first line run with the program for their ending
+- Bookmarks that Chrome keeps in your account are found, and calls whose link a mail program has wrapped can be joined
+- `today` and `yesterday` find screenshots in your language, remarks in the SSH settings are no longer computers, and notes from Windows have the right title
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 
