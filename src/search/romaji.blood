@@ -1,7 +1,7 @@
 /// Japanese names by how they are read in Latin letters: 時計 by `tokei`, システム設定 by `shisutemu settei`.
 namespace bloodcast
 
-/// What `languages/romaji` holds, made from the readings of macOS and the kana.
+/// What is in `languages/romaji`: the names that macOS and Bloodcast have, and every sign of the kana.
 pub struct Romaji {
     readings: Map<str, str> = Map.new<str, str>()
 }
@@ -9,19 +9,28 @@ pub struct Romaji {
 pub fn romaji_of(text: str) -> Romaji {
     let r = Romaji {}
     for line in text.lines() {
-        let at = line.find("\t") ?? continue
-        let key = plain(line[0u64..at].clone())
-        let said = line[at + 1u64..].clone()
-        if key.len() > 0u64 && said.len() > 0u64 { r.readings.insert(key, said) }
+        let parts = line.split("\t")
+        if parts.len() == 2u64 { r.readings.insert(plain(parts[0]), short_vowels(parts[1])) }
     }
     r
 }
 
 pub fn Romaji.is_known(r: Romaji) -> bool { r.readings.len() > 0u64 }
 
+/// Whether `text` has hiragana or katakana, which no other language has.
 pub fn has_kana(text: str) -> bool {
-    for c in text.chars() { if (c >= 0x3040u32 && c <= 0x30FFu32) || (c >= 0x31F0u32 && c <= 0x31FFu32) { return true } }
+    for c in text.chars() { if c >= 0x3040u32 && c <= 0x30FFu32 { return true } }
     false
+}
+
+/// How long a vowel is said is written in many ways: daakumoodo, dākumōdo and dakumodo are one.
+priv fn short_vowels(text: str) -> str {
+    let out = ""
+    for c in std.text.ascii_lower_str(plain(text)).chars() {
+        if among(char_text(c), "a|e|i|o|u") && out.ends_with(char_text(c)) { continue }
+        std.text.push_scalar(mut out, c)
+    }
+    out.replace("ou", "o")
 }
 
 priv fn char_text(c: u32) -> str {
@@ -30,86 +39,36 @@ priv fn char_text(c: u32) -> str {
     out
 }
 
-/// The reading of `name`, from the file or letter by letter when it has only kana.
-priv fn reading_of(r: Romaji, name: str) -> str {
-    let known = r.readings.lookup_str(plain(name)) ?? ""
-    if known.len() > 0u64 { return plain(known) }
-    let any = false
-    let chars: Vec<u32> = []
-    for c in name.chars() {
-        chars.push(c + 0u32)
-        if (c >= 0x3040u32 && c <= 0x30FFu32) || (c >= 0x31F0u32 && c <= 0x31FFu32) { any = true }
-    }
-    if !any { return "" }
+/// How `name` is read, sign by sign, or `""` when it has others than kana and Latin letters.
+priv fn spelled(r: Romaji, name: str) -> str {
+    if !has_kana(name) || has_chinese(name) { return "" }
+    let signs = [char_text(c) for c in name.chars()]
     let out = ""
-    let i = 0
-    while i < chars.len() {
-        let c = chars[i]
-        if c == 0x3063u32 || c == 0x30C3u32 {
-            if i + 1u64 < chars.len() {
-                let next = r.readings.lookup_str(char_text(chars[i + 1u64])) ?? ""
-                if next.len() > 0u64 { out.push(next[0u64..1u64].clone()) }
-            }
-            i += 1u64
+    let i: u64 = 0
+    while i < signs.len() {
+        let next = signs.get_cloned(i + 1u64) ?? ""
+        if next.len() > 0u64 { if r.readings.lookup_str("${signs[i]}$next") is .Some(both) {
+            out.push(both)
+            i += 2u64
             continue
+        } }
+        let said = r.readings.lookup_str(signs[i]) ?? if signs[i].len() == 1u64 { signs[i].clone() } else { "" }
+        // A small tsu doubles what comes after it.
+        if among(signs[i], "っ|ッ") {
+            said = r.readings.lookup_str(next) ?? ""
+            if said.len() > 1u64 { said = said[0u64..1u64].clone() }
         }
-        if c == 0x30FCu32 || c == 0x30FBu32 { i += 1u64; continue }
-        if i + 1u64 < chars.len() {
-            let pair = "${char_text(c)}${char_text(chars[i + 1u64])}"
-            let read = r.readings.lookup_str(pair) ?? ""
-            if read.len() > 0u64 { out.push(read); i += 2u64; continue }
-        }
-        let one = r.readings.lookup_str(char_text(c)) ?? ""
-        if one.len() > 0u64 { out.push(one); i += 1u64; continue }
-        if (c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) {
-            let b: u32 = if c >= 65u32 && c <= 90u32 { c + 32u32 } else { c }
-            std.text.push_scalar(mut out, b)
-            i += 1u64
-            continue
-        }
-        if c >= 0x4E00u32 && c <= 0x9FFFu32 { return "" }
+        out.push(said)
         i += 1u64
     }
-    out
+    short_vowels(out)
 }
 
-/// Latin letters only, with long vowels gathered into one: daakumoodo and dākumōdo are both dakumodo.
-priv fn fold(text: str) -> str {
-    let letters = ""
-    for c in plain(text).chars() {
-        let n: u32 = c + 0u32
-        let b: u32 = if n >= 65u32 && n <= 90u32 { n + 32u32 } else { n }
-        if (b >= 97u32 && b <= 122u32) || (b >= 48u32 && b <= 57u32) { std.text.push_scalar(mut letters, b) }
-    }
-    let one = ""
-    let last = 0u32
-    for c in letters.chars() {
-        let n: u32 = c + 0u32
-        let vowel = n == 97u32 || n == 101u32 || n == 105u32 || n == 111u32 || n == 117u32
-        if vowel && n == last { continue }
-        std.text.push_scalar(mut one, n)
-        last = n
-    }
-    one.replace("ou", "o")
-}
-
-/// How well `query` fits the Japanese reading of `name`, or -1.
+/// Score `query` as the reading of `name`, or `-1`.
 pub fn romaji_score(r: Romaji, query: str, name: str) -> i64 {
-    if !r.is_known() || query.len() < 2u64 { return -1 }
-    let q = fold(query)
-    if q.len() < 2u64 { return -1 }
-    let reading = reading_of(r, name)
-    if reading.len() == 0u64 { return -1 }
-    let flat = fold(reading)
-    let spaced = ""
-    for word in reading.split(" ") {
-        let w = fold(word)
-        if w.len() == 0u64 { continue }
-        if spaced.len() > 0u64 { spaced.push(" ") }
-        spaced.push(w)
-    }
-    if flat.len() == 0u64 { return -1 }
-    let a = text_score(q, spaced)
-    let b = text_score(q, flat)
-    if a > b { a } else { b }
+    if !r.is_known() || query.len() < 2u64 || !(has_chinese(name) || has_kana(name)) { return -1 }
+    let said = r.readings.lookup_str(plain(name)) ?? spelled(r, name)
+    if said.len() == 0u64 { return -1 }
+    let q = short_vowels(query)
+    std.num.max<i64>(text_score(q, said), text_score(q.replace(" ", ""), short_vowels(said.replace(" ", ""))))
 }

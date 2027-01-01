@@ -74,6 +74,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
 | `states.blood` | What is to be on or off, such as `wifi off` |
 | `pinyin.blood` | Chinese names by how they are read |
+| `romaji.blood` | Japanese names by how they are read |
 
 ### src/answers
 
