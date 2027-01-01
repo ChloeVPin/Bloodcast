@@ -7,6 +7,7 @@
 - Inside files, a word in curly quotation marks is found, and Chinese, Japanese and Thai words anywhere in a sentence
 - **One window at a time.** The search turns into Settings, Settings into What’s New, and Back leads the same way home. Hold the back arrow, or right-click it, to see the whole way and go straight to any place on it
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents: timers, alarms and reminders, days and times, sums, units and money, and what your computer is to do. The examples are in your language too
+- German, French and Spanish take numbers over a hundred, halves and the first of a month in words, such as `minuteur cent vingt minutes` and `ein halber Liter`
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
@@ -29,6 +30,7 @@
 - What you type as a password for an extension is kept from other apps, as in every password field
 - VoiceOver says the short messages at the bottom of the screen
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
+- `timer 30 hours`, or any longer than a day, becomes an alarm
 - `remind me to pay rent on the 1st` rings on the next 1st, and `remind me at 5 gym` is a reminder for the gym
 - Days between two weekdays are counted right, and working days say that both ends count
 - `2 weeks before 1 july` means the next July
@@ -48,6 +50,8 @@
 - When an extension could not be installed while Bloodcast was hidden, you are told
 - **Long texts are used whole.** `count words`, `uppercase`, `base64` and saving as a note or snippet take everything you paste, line breaks included, up to 20,000 letters, and Bloodcast tells you when it was more
 - `new snippet Greeting`, `create link Wiki` and `make a script` start one with that name
+- Notes and snippets may be in folders, as scripts may
+- Files says when it shows only the first 90, and when long texts were not read to the end
 - Snippets are found by any word in them, and a snippet, note or script you make never writes over another one of that name
 - Notes show lists with `-`, `*` and `+`, take several lines at once, and open however long they are. Of two boxes with the same text, the one you click is ticked
 - `ssh root@example.com:2222` and `ssh me@host -p 2222 -i ~/.ssh/key` connect
