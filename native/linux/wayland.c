@@ -1,61 +1,17 @@
 // Windows, keys and the pointer on Wayland. The palette is a surface of the layer shell, which KDE, the wlroots
 // desktops, Hyprland, COSMIC and niri have and GNOME does not.
 #include "settings.h"
-#include "window.h"
-#include "wayland-protocols.h"
+#include "wayland.h"
 #include <math.h>
-#include <poll.h>
 #include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-cursor.h>
 #include <xkbcommon/xkbcommon.h>
 
-typedef enum { AWAY, MEASURED, ASKED, READY } Stage;
-
-typedef struct {
-    struct wl_surface *surface;
-    struct zwlr_layer_surface_v1 *layer;
-    struct xdg_surface *xdg;
-    struct xdg_toplevel *top;
-    struct zxdg_toplevel_decoration_v1 *frame_by;
-    struct wp_viewport *viewport;
-    struct wp_fractional_scale_v1 *fraction;
-    struct org_kde_kwin_blur *kde_blur;
-    struct ext_background_effect_surface_v1 *effect;
-    struct wl_callback *frame;
-    struct wl_callback *landing; // the compositor is about to move the palette from `was` to `at`
-    float was_x, was_y, at_x, at_y;
-    float held_x, held_y, from_x, from_y; // where on it the left button was pressed, and where it was then
-    bool lands; // that is in what gets committed next
-    struct wl_output *output; // the display it opened on, where that is known
-    Stage stage;
-    float room_w, room_h; // the size of the display
-    float sharp;  // how many pixels the desktop has for one of its points
-    float shrink; // how many of those points are one of ours, which is 1 where there is room
-    int32_t told_w, told_h;
-    bool panel;
-    bool in_front; // the desktop counts it as the window in use, which only one that is no panel is told
-} WlWindow;
-
 // What the seat has is only said once, so whoever asks for the seat first has it listened to.
 static const struct wl_seat_listener seat_events;
 
-typedef struct { uint32_t name, version; char *interface; } Global;
-typedef struct {
-    uint32_t name;
-    struct wl_output *output;
-    struct zxdg_output_v1 *place; // tells the next four
-    char *title;
-    int32_t x, y, w, h; // where it is among the others, in points
-    int32_t px_w, px_h; // its pixels, before it is turned
-    int32_t scale;      // in whole numbers
-} Output;
-
 static struct wl_display *display;
-static struct wl_registry *registry;
-static Global globals[128];
-static Output outputs[16];
-static int global_count, output_count;
 
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
@@ -134,11 +90,11 @@ static const struct zwlr_layer_surface_v1_listener catcher_events = { on_catcher
 static void open_catchers(void) {
     caught = typed_in;
     if (catcher_count || !viewporter) return;
-    for (int i = 0; i < output_count; i++) {
+    for (int i = 0; i < bloodcast_wl_output_count; i++) {
         Catcher *c = &catchers[catcher_count++];
         c->surface = wl_compositor_create_surface(compositor);
         c->viewport = wp_viewporter_get_viewport(viewporter, c->surface);
-        c->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, c->surface, outputs[i].output, insists ? ZWLR_LAYER_SHELL_V1_LAYER_TOP : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "bloodcast-around");
+        c->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, c->surface, bloodcast_wl_outputs[i].output, insists ? ZWLR_LAYER_SHELL_V1_LAYER_TOP : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "bloodcast-around");
         zwlr_layer_surface_v1_add_listener(c->layer, &catcher_events, c);
         zwlr_layer_surface_v1_set_anchor(c->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
         zwlr_layer_surface_v1_set_exclusive_zone(c->layer, -1);
@@ -365,10 +321,10 @@ static float hand_x, hand_y; // where the pointer is on the palette's display, i
 // The pointer stops where the displays end, whatever the hand does.
 static void stop_hand(const WlWindow *own) {
     const Output *on = NULL;
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == own->output) on = &outputs[i];
+    for (int i = 0; i < bloodcast_wl_output_count; i++) if (bloodcast_wl_outputs[i].output == own->output) on = &bloodcast_wl_outputs[i];
     float left = 0, top = 0, right = own->room_w, bottom = own->room_h;
-    for (int i = 0; on && i < output_count; i++) {
-        const Output *o = &outputs[i];
+    for (int i = 0; on && i < bloodcast_wl_output_count; i++) {
+        const Output *o = &bloodcast_wl_outputs[i];
         left = fminf(left, (float)(o->x - on->x) / own->shrink);
         top = fminf(top, (float)(o->y - on->y) / own->shrink);
         right = fmaxf(right, (float)(o->x + o->w - on->x) / own->shrink);
@@ -527,171 +483,18 @@ static void on_capabilities(void *data, struct wl_seat *s, uint32_t can) {
 static void on_seat_name(void *data, struct wl_seat *s, const char *name) { (void)data, (void)s, (void)name; }
 static const struct wl_seat_listener seat_events = { on_capabilities, on_seat_name };
 
-// --- Displays
-
-static void on_geometry(void *data, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t sub, const char *make, const char *model, int32_t turn) {
-    (void)data, (void)o, (void)x, (void)y, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
-}
-static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) {
-    (void)data, (void)rate;
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == o && flags & WL_OUTPUT_MODE_CURRENT) outputs[i].px_w = w, outputs[i].px_h = h;
-}
-static void on_done(void *data, struct wl_output *o) { (void)data, (void)o; }
-static void on_scale(void *data, struct wl_output *o, int32_t scale) {
-    (void)data;
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == o) outputs[i].scale = scale;
-}
-static void on_name(void *data, struct wl_output *o, const char *name) {
-    (void)data;
-    for (int i = 0; i < output_count; i++) {
-        if (outputs[i].output != o) continue;
-        free(outputs[i].title);
-        outputs[i].title = strdup(name);
-    }
-}
-static void on_words(void *data, struct wl_output *o, const char *words) { (void)data, (void)o, (void)words; }
-static const struct wl_output_listener output_events = { on_geometry, on_mode, on_done, on_scale, on_name, on_words };
-
-static void on_place(void *data, struct zxdg_output_v1 *place, int32_t x, int32_t y) {
-    (void)data;
-    for (int i = 0; i < output_count; i++) if (outputs[i].place == place) outputs[i].x = x, outputs[i].y = y;
-}
-static void on_logical_size(void *data, struct zxdg_output_v1 *place, int32_t w, int32_t h) {
-    (void)data;
-    for (int i = 0; i < output_count; i++) if (outputs[i].place == place) outputs[i].w = w, outputs[i].h = h;
-}
-static void on_place_done(void *data, struct zxdg_output_v1 *place) { (void)data, (void)place; }
-static void on_place_words(void *data, struct zxdg_output_v1 *place, const char *words) { (void)data, (void)place, (void)words; }
-static const struct zxdg_output_v1_listener place_events = { on_place, on_logical_size, on_place_done, on_place_words, on_place_words };
-
-static void ask_places(void) {
-    static struct zxdg_output_manager_v1 *places;
-    if (!places) places = bloodcast_wl_bind(&zxdg_output_manager_v1_interface, 2);
-    for (int i = 0; places && i < output_count; i++) {
-        if (!outputs[i].place) zxdg_output_v1_add_listener(outputs[i].place = zxdg_output_manager_v1_get_xdg_output(places, outputs[i].output), &place_events, NULL);
-    }
-}
-
-void bloodcast_wl_origin(const Window *w, float *x, float *y) {
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
-}
-
-// --- The server
-
 static void on_ping(void *data, struct xdg_wm_base *base, uint32_t at) {
     (void)data;
     xdg_wm_base_pong(base, at);
 }
 static const struct xdg_wm_base_listener base_events = { on_ping };
 
-static void on_global(void *data, struct wl_registry *r, uint32_t name, const char *interface, uint32_t version) {
-    (void)data;
-    if (global_count < 128) globals[global_count++] = (Global){ name, version, strdup(interface) };
-    if (strcmp(interface, wl_output_interface.name) || output_count == 16) return;
-    struct wl_output *o = wl_registry_bind(r, name, &wl_output_interface, version < 4 ? version : 4);
-    outputs[output_count++] = (Output){ .name = name, .output = o, .scale = 1 };
-    wl_output_add_listener(o, &output_events, NULL);
-}
-
-static void on_global_gone(void *data, struct wl_registry *r, uint32_t name) {
-    (void)data, (void)r;
-    for (int i = 0; i < global_count; i++) {
-        if (globals[i].name != name) continue;
-        free(globals[i].interface);
-        globals[i] = globals[--global_count];
-        break;
-    }
-    for (int i = 0; i < output_count; i++) {
-        if (outputs[i].name != name) continue;
-        for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->output == outputs[i].output) ((WlWindow *)(*w)->own)->output = NULL;
-        if (outputs[i].place) zxdg_output_v1_destroy(outputs[i].place);
-        if (wl_output_get_version(outputs[i].output) >= WL_OUTPUT_RELEASE_SINCE_VERSION) wl_output_release(outputs[i].output);
-        else wl_output_destroy(outputs[i].output);
-        free(outputs[i].title);
-        outputs[i] = outputs[--output_count];
-        break;
-    }
-}
-static const struct wl_registry_listener registry_events = { on_global, on_global_gone };
-
-void *bloodcast_wl_bind_as(const char *name, const struct wl_interface *interface, uint32_t version) {
-    if (!bloodcast_wl()) return NULL;
-    for (int i = 0; i < global_count; i++) {
-        if (strcmp(globals[i].interface, name)) continue;
-        if (globals[i].version < version) version = globals[i].version;
-        return wl_proxy_marshal_flags((struct wl_proxy *)registry, WL_REGISTRY_BIND, interface, version, 0, globals[i].name, name, version, NULL);
-    }
-    return NULL;
-}
-
-void *bloodcast_wl_bind(const struct wl_interface *interface, uint32_t version) { return bloodcast_wl_bind_as(interface->name, interface, version); }
-
-static void over(void) {
-    // The session has ended, or the compositor found fault with us.
-    const struct wl_interface *in = NULL;
-    uint32_t id, code = wl_display_get_protocol_error(display, &in, &id);
-    if (in) fprintf(stderr, "bloodcast: Wayland says no: %s, error %u\n", in->name, code);
-    exit(in ? 1 : 0);
-}
-
-static bool turn(void) {
-    int n = wl_display_dispatch_pending(display);
-    if (n < 0 || (wl_display_flush(display) < 0 && wl_display_get_error(display))) over();
-    return n > 0;
-}
-
-static void readable(void *unused) {
-    (void)unused;
-    while (wl_display_prepare_read(display)) if (wl_display_dispatch_pending(display) < 0) over();
-    if (wl_display_read_events(display) < 0) over();
-    turn();
-}
-
-// Waits until `done` says so, for a compositor that answers in a moment or not at all.
-static bool wait_for(const Stage *at, Stage stage, uint64_t ms) {
-    uint64_t until = bloodcast_now_ns() + ms * 1000000;
-    while (*at < stage) {
-        while (wl_display_prepare_read(display)) if (wl_display_dispatch_pending(display) < 0) over();
-        if (*at >= stage) {
-            wl_display_cancel_read(display);
-            break;
-        }
-        wl_display_flush(display);
-        uint64_t now = bloodcast_now_ns();
-        struct pollfd on = { wl_display_get_fd(display), POLLIN, 0 };
-        if (now >= until || poll(&on, 1, (int)((until - now) / 1000000) + 1) <= 0) {
-            wl_display_cancel_read(display);
-            return false;
-        }
-        if (wl_display_read_events(display) < 0) over();
-        turn();
-    }
-    return true;
-}
-
-struct wl_display *bloodcast_wl(void) {
-    static bool tried;
-    if (tried) return display;
-    tried = true;
-    const char *name = getenv("WAYLAND_DISPLAY");
-    if ((!name || !*name) && !getenv("WAYLAND_SOCKET")) return NULL;
-    struct wl_display *made = wl_display_connect(NULL);
-    if (!made) return NULL;
-    display = made;
-    registry = wl_display_get_registry(display);
-    wl_registry_add_listener(registry, &registry_events, NULL);
-    wl_display_roundtrip(display);
-    bloodcast_watch(wl_display_get_fd(display), readable, NULL);
-    bloodcast_each_turn(turn);
-    return display;
-}
-
 // Whether windows can be opened here and put where they belong.
 bool bloodcast_wl_places(void) {
     static int can = -1;
     if (can >= 0) return can;
     can = 0;
-    if (!bloodcast_wl()) return false;
+    if (!(display = bloodcast_wl())) return false;
     layer_shell = bloodcast_wl_bind(&zwlr_layer_shell_v1_interface, 4);
     // Without it a desktop is asked through Xwayland, which knows how to do all but the scaling.
     if (!layer_shell && bloodcast_x()) return false;
@@ -702,7 +505,7 @@ bool bloodcast_wl_places(void) {
     fractions = bloodcast_wl_bind(&wp_fractional_scale_manager_v1_interface, 1);
     if (!compositor || !shm || !wm_base || !bloodcast_wl_seat()) return false;
     xdg_wm_base_add_listener(wm_base, &base_events, NULL);
-    ask_places();
+    bloodcast_wl_ask_places();
     // The seat tells of its keyboard, and that of its keys.
     wl_display_roundtrip(display);
     wl_display_roundtrip(display);
@@ -789,11 +592,6 @@ static void on_top_can(void *window, struct xdg_toplevel *top, struct wl_array *
 }
 static const struct xdg_toplevel_listener top_events = { on_top_configure, on_top_close, on_top_bounds, on_top_can };
 
-static Output *output_of(const struct wl_output *o) {
-    for (int i = 0; o && i < output_count; i++) if (outputs[i].output == o) return &outputs[i];
-    return NULL;
-}
-
 static void on_fraction(void *window, struct wp_fractional_scale_v1 *f, uint32_t scale) {
     (void)f;
     rescale(window, (float)scale / 120.0f);
@@ -802,7 +600,7 @@ static const struct wp_fractional_scale_v1_listener fraction_events = { on_fract
 
 static void on_surface_enter(void *window, struct wl_surface *s, struct wl_output *o) {
     (void)s;
-    Output *on = output_of(o);
+    Output *on = bloodcast_wl_output_of(o);
     if (on && !((WlWindow *)((Window *)window)->own)->fraction) rescale(window, (float)on->scale);
 }
 static void on_surface_leave(void *window, struct wl_surface *s, struct wl_output *o) { (void)window, (void)s, (void)o; }
@@ -821,8 +619,8 @@ static const struct wl_surface_listener probe_events = { .enter = on_probe_enter
 // displays a clear one of a single point goes ahead.
 static void find_output(Window *w) {
     WlWindow *own = w->own;
-    own->output = output_count == 1 ? outputs[0].output : NULL;
-    if (output_count > 1 && layer_shell) {
+    own->output = bloodcast_wl_output_count == 1 ? bloodcast_wl_outputs[0].output : NULL;
+    if (bloodcast_wl_output_count > 1 && layer_shell) {
         Catcher probe = { .surface = wl_compositor_create_surface(compositor) };
         probe_stage = AWAY;
         wl_surface_add_listener(probe.surface, &probe_events, NULL);
@@ -830,14 +628,14 @@ static void find_output(Window *w) {
         zwlr_layer_surface_v1_add_listener(probe.layer, &catcher_events, &probe);
         zwlr_layer_surface_v1_set_size(probe.layer, 1, 1);
         wl_surface_commit(probe.surface);
-        if (wait_for(&probe_stage, READY, 60)) own->output = entered;
+        if (bloodcast_wl_wait_for(&probe_stage, READY, 60)) own->output = entered;
         zwlr_layer_surface_v1_destroy(probe.layer);
         wl_surface_destroy(probe.surface);
     }
     // Drawn as sharp as that one is from the first picture on. KWin tells how sharp that is once the window is there, and
     // Sway not at all when it was on another display before.
-    Output *on = output_of(own->output);
-    ask_places();
+    Output *on = bloodcast_wl_output_of(own->output);
+    bloodcast_wl_ask_places();
     if (on && on->place && !on->w) wl_display_roundtrip(display);
     float points = on ? fmaxf((float)on->w, (float)on->h) : 0, pixels = on ? fmaxf((float)on->px_w, (float)on->px_h) : 0;
     if (on && !own->fraction) rescale(w, (float)on->scale);
@@ -863,7 +661,7 @@ static bool measure(Window *w) {
     zwlr_layer_surface_v1_set_size(own->layer, 0, 0);
     zwlr_layer_surface_v1_set_anchor(own->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
     wl_surface_commit(own->surface);
-    return wait_for(&own->stage, MEASURED, 400);
+    return bloodcast_wl_wait_for(&own->stage, MEASURED, 400);
 }
 
 static bool wl_display_of(Window *w, bool at_pointer, DisplayMetrics *out) {
@@ -949,7 +747,7 @@ static void blur(Window *w, struct wl_region *region) {
 void bloodcast_wl_place(Window *w) {
     const WlWindow *own = w->own;
     // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
-    const Output *on = output_of(own->output);
+    const Output *on = bloodcast_wl_output_of(own->output);
     if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer || w->told ? w->x : UNTOLD, own->layer || w->told ? w->y : UNTOLD, own->shrink);
 }
 
@@ -1001,7 +799,7 @@ static bool wl_open(Window *w) {
     w->on.surface = own->surface;
     w->on.alpha = true;
     w->margin_pt = w->kind & WINDOW_STAGE ? 0 : (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL ? PANEL_SHADOW_PT : SHADOW_PT;
-    w->scale = own->sharp = output_count ? (float)outputs[0].scale : 1.0f;
+    w->scale = own->sharp = bloodcast_wl_output_count ? (float)bloodcast_wl_outputs[0].scale : 1.0f;
     own->shrink = 1;
     return true;
 }
@@ -1051,7 +849,7 @@ static void show_panel(Window *w) {
     zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
     own->stage = ASKED;
     wl_surface_commit(own->surface);
-    wait_for(&own->stage, READY, 400);
+    bloodcast_wl_wait_for(&own->stage, READY, 400);
 }
 
 static void show_top(Window *w) {
@@ -1059,7 +857,7 @@ static void show_top(Window *w) {
     if (own->top) return bloodcast_own_to_front();
     find_output(w);
     // Not every desktop says by itself how large a window may be.
-    Output *on = output_of(own->output);
+    Output *on = bloodcast_wl_output_of(own->output);
     if (on && on->w > 0 && on->h > 0) make_room(w, (float)on->w, (float)on->h);
     own->xdg = xdg_wm_base_get_xdg_surface(wm_base, own->surface);
     xdg_surface_add_listener(own->xdg, &xdg_events, w);
@@ -1070,7 +868,7 @@ static void show_top(Window *w) {
     fit(w);
     if (w->gpu) bloodcast_gpu_before_show(w->gpu);
     wl_surface_commit(own->surface);
-    wait_for(&own->stage, READY, 400);
+    bloodcast_wl_wait_for(&own->stage, READY, 400);
 }
 
 static void wl_show(Window *w) {
