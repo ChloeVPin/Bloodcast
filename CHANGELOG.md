@@ -190,6 +190,13 @@
 - On Linux, an extension can't change who may read a file that it was never given, copying a large picture no longer holds the window up, and installing keeps the older Bloodcast until the new one is whole
 - Copying or moving something to another disk works on macOS 15 too
 - Words inside files are found in a moment without Spotlight too, also among hundreds of thousands of files. Only the first search reads them all
+- `8h00` is understood in French, and `alarma los lunes a las 8` rings every Monday, also in Portuguese and Dutch
+- `alarm` with a day in Dutch, German, Polish, Turkish and nine other languages rings on that day, and the day is no longer its name
+- `days in this month` counts all its days, and `1:30:00 - 0:45:00` is one length less the other
+- Words in Excel cells and in the headers, footers and comments of Word documents are found, and words right behind an emoji or an Arabic comma too
+- `kind:pdf` no longer shows `annual.pdf.zip`
+- Snippets that use each other still do after an import that kept both, and an empty value in a dropdown reaches the script empty
+- When a file, an app or a command does not open, you are told at once, and what is said when a timer starts is in your language
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 
