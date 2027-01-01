@@ -3,6 +3,7 @@
 ## Next
 
 - **Files without Spotlight.** Settings, Files, Find files with Bloodcast: it keeps its own list of the names in your folders and searches that, also when Spotlight is off or broken. Spotlight stays the choice from the start
+- It finds files in Documents or Pictures that you moved to another disk, with a link left at home
 - **Words inside files without Spotlight**, too: in plain texts, PDFs, e-books and documents of Word, Excel, PowerPoint and OpenDocument. On Linux, PDFs and documents are new
 - Inside files, a word in curly quotation marks is found, and Chinese, Japanese and Thai words anywhere in a sentence
 - **One window at a time.** The search turns into Settings, Settings into What’s New, and Back leads the same way home. Hold the back arrow, or right-click it, to see the whole way and go straight to any place on it
