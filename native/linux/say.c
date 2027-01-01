@@ -137,7 +137,12 @@ static int rows_at(const char *text, uint32_t size, float scale, Row rows[MOST_L
             if (w > LARGE_ACROSS * scale) break;
             whole = to = next, width = w;
         }
-        if ((line && !whole) || n == MOST_LINES) return 0;
+        if (n == MOST_LINES) {
+            while (*at == '\n') at++;
+            if (*at) return 0;
+            break;
+        }
+        if (line && !whole) return 0;
         rows[n++] = (Row){ at, (uint32_t)whole, width };
         at += whole;
         at += *at == '\n' ? 1 : strspn(at, " ");
