@@ -90,6 +90,8 @@
 - Two bookmarks with the same address and different names each keep their own row
 - A setting or shortcut that could not be saved is saved by itself half a minute later
 - Changing a setting of an extension keeps the empty lines in its files, and a note that is a link to a file shows with the others
+- Every colour name of CSS and `hwb()`, durations such as `PT1H30M`, `2027-W12-3`, `[::1]:8080` and mail addresses such as `o'brien@example.ie` are understood
+- Bookmarks, backups and JSON saved with a byte order mark are read, an ssh `Include` inside a `Host` block counts for that host, and `1.5 hours` is said right in Hindi, Bangla, Gujarati, Kannada, Punjabi and Hebrew
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
