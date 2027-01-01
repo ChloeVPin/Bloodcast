@@ -10,7 +10,7 @@ priv fn request_for(q: str, mode: Mode, only: str) -> str {
 test "a kind that is typed is asked for as the filter is, or as an ending" {
     let wrong = ""
     for c in [
-        ("kind:pdf", "- .pdf .pdf"), ("taxes kind:pdf", "- .pdf taxes .pdf"), ("kind:PDF taxes", "- .pdf .pdf taxes"), ("kind: pdf", "- .pdf .pdf"), ("taxes Kind: folder", "d taxes"), ("kind:jpg", "- .jpg .jpeg .jp"), ("kind:doc", "- .doc .docx .docm .doc"), ("kind:js", "- .js .js"), ("kind:folder taxes", "d taxes"), ("kind:folder", "d "), ("taxes kind:images", "i taxes"), ("kind:movie", "v ")
+        ("kind:pdf", "- .pdf .pdf"), ("taxes kind:pdf", "- .pdf taxes .pdf"), ("kind:PDF taxes", "- .pdf .pdf taxes"), ("kind: pdf", "- .pdf .pdf"), ("kind:.pdf", "- .pdf .pdf"), ("kind:.", "- kind:."), ("taxes Kind: folder", "d taxes"), ("kind:jpg", "- .jpg .jpeg .jp"), ("kind:doc", "- .doc .docx .docm .doc"), ("kind:js", "- .js .js"), ("kind:folder taxes", "d taxes"), ("kind:folder", "d "), ("taxes kind:images", "i taxes"), ("kind:movie", "v ")
         ("kind:", "- kind:"), ("kind:a", "- kind:a"), ("mankind:pdf", "- mankind:pdf"), ("folder taxes", "- folder taxes"), ("taxes", "- taxes")
     ] { for mode in [Mode.All, Mode.Files] { if request_for(c.0, mode, "") != c.1 { wrong.push("${c.0}: ${request_for(c.0, mode, "")}; ") } } }
     assert wrong == ""

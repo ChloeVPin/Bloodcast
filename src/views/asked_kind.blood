@@ -27,6 +27,7 @@ pub fn sought(typed: str) -> Sought {
         let kind = std.text.ascii_lower_str(w)
         // People also put a space behind it.
         apart = kind == "kind:"
+        if kind.starts_with("kind:.") { kind = "kind:${kind[6u64..]}" }
         if !kind.starts_with("kind:") || kind.len() < 7u64 {
             words.push(w.clone())
             continue
