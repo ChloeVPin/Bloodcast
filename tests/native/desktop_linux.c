@@ -98,8 +98,8 @@ int main(int count, char **args) {
     lay("applications/org.telegram.desktop.desktop", "[Desktop Entry]\nType=Application\nName=Telegram\nExec=Telegram -- %u\n");
     lay("applications/Suite 2.0/draw.desktop", "[Desktop Entry]\nType=Application\nName=Draw\nExec=\"/opt/Suite 2.0/suite draw\" %U\n");
     lay("applications/wine/Programs/Maker/Suite/Tools/paint.desktop", "[Desktop Entry]\nType=Application\nName=Paint\nExec=env A=\"b c\" paint\n");
-    lay("applications/one.desktop", "[Desktop Entry]\nType=Application\nName=One\nExec=one\nMimeType=image/x-made-up;\n");
-    lay("applications/two.desktop", "[Desktop Entry]\nType=Application\nName=Two\nExec=two\nMimeType=image/x-made-up;\n");
+    lay("applications/one.desktop", "[Desktop Entry]\nType=Application\nName=One\nExec=sh one\nMimeType=image/x-made-up;\n");
+    lay("applications/two.desktop", "[Desktop Entry]\nType=Application\nName=Two\nExec=sh two\nMimeType=image/x-made-up;\n");
     lay("applications/mimeinfo.cache", "[MIME Cache]\nimage/x-made-up=one.desktop;two.desktop;\n");
     lay("applications/made-mimeapps.list", "[Default Applications]\nimage/x-made-up=gone.desktop;two.desktop\n");
     char loop[2048];
@@ -112,6 +112,20 @@ int main(int count, char **args) {
     char *apps[4];
     size_t n = bloodcast_apps_for("image/x-made-up", apps, 4);
     is("the usual app of the desktop", n == 2 ? strrchr(apps[0], '/') + 1 : NULL, "two.desktop");
+
+    // What was deleted by hand leaves its desktop file behind, and the next one opens the file.
+    lay("bin/there", "");
+    char *there = bloodcast_format("%s/bin/there", home);
+    assert(!chmod(there, 0755));
+    lay("applications/left.desktop", "[Desktop Entry]\nType=Application\nName=Left\nExec=/opt/left/left.AppImage %U\n");
+    lay("applications/left2.desktop", "[Desktop Entry]\nType=Application\nName=Left\nExec=\"left behind\" %U\n");
+    lay("applications/bus.desktop", "[Desktop Entry]\nType=Application\nName=Bus\nDBusActivatable=true\n");
+    char *game = bloodcast_format("[Desktop Entry]\nType=Application\nName=Game\nPath=%s/bin\nExec=./there\n", home), *quoted = bloodcast_format("[Desktop Entry]\nType=Application\nName=Quoted\nExec=\"%s\" %%U\n", there);
+    lay("applications/game.desktop", game), lay("applications/quoted.desktop", quoted);
+    lay("applications/made-mimeapps.list", "[Default Applications]\nx-scheme-handler/left=left.desktop;left2.desktop;quoted.desktop;game.desktop;bus.desktop\n");
+    Text able = {};
+    for (size_t i = 0, count = bloodcast_apps_for("x-scheme-handler/left", apps, 4); i < count; i++) bloodcast_add(&able, strrchr(apps[i], '/'));
+    is("apps whose program is gone open nothing", able.data, "/quoted.desktop/game.desktop/bus.desktop");
 
     // A letter from the web can be called so, and would start what it likes.
     lay("Downloads/Invoice.desktop", "[Desktop Entry]\nType=Application\nName=Invoice\nExec=draw\n");

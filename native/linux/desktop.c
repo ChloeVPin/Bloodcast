@@ -320,6 +320,18 @@ void bloodcast_kind_icons(const char *kind, char *own, char *general, size_t cap
 
 typedef struct { char **out; size_t n, most; char *not[32]; size_t not_count; } Apps;
 
+// Whether the program of a desktop file is there, as `entries` in sources_linux.blood asks it. One that somebody deleted by hand leaves its file behind.
+static bool can_start(const char *text) {
+    char *exec = bloodcast_entry(text, "Desktop Entry", "Exec", false), *folder = bloodcast_entry(text, "Desktop Entry", "Path", false);
+    const char *line = exec ?: "", *from = line + strspn(line, " \t\"'");
+    size_t len = from > line && strchr("\"'", from[-1]) ? strcspn(from, (char[]){ from[-1], 0 }) : strcspn(from, " \t");
+    bool inside = *from != '/' && memchr(from, '/', len);
+    char *program = bloodcast_format("%s%s%.*s", inside && folder ? folder : "", inside ? "/" : "", (int)len, from);
+    bool can = !len || memchr(from, '\\', len) || bloodcast_in_path(program);
+    free(exec), free(folder), free(program);
+    return can;
+}
+
 static void add_apps(Apps *a, const char *ids) {
     char *copy = ids ? strdup(ids) : NULL, *rest = copy;
     for (char *id; (id = strsep(&rest, ";")) && a->n < a->most;) {
@@ -332,7 +344,7 @@ static void add_apps(Apps *a, const char *ids) {
             path = NULL;
         }
         char *text = path ? bloodcast_read_file(path, NULL) : NULL, *hidden = text ? bloodcast_entry(text, "Desktop Entry", "Hidden", false) : NULL;
-        if (text && (!hidden || strcmp(hidden, "true"))) a->out[a->n++] = path;
+        if (text && (!hidden || strcmp(hidden, "true")) && can_start(text)) a->out[a->n++] = path;
         else free(path);
         free(text);
         free(hidden);
