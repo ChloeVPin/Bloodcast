@@ -171,3 +171,8 @@ test "the day before something is that day, and days before it are counted" {
         assert "$q: ${(answer(q, m) ?? Answer { text: "none" }).text}" == "$q: $want"
     }
 }
+
+test "a time in milliseconds alone is a date, and a barcode is none" {
+    let m = Moment { now: 1798642000, offset: 3600, style: .Some(DateStyle { month_first: false, twelve: false }) }
+    for (q, want) in [("1700000000000", "14 November 2023, 23:13:20"), ("4006381333931", "none"), ("1234567890123", "none")] { assert "$q: ${(aside(q, m) ?? Answer { text: "none" }).text}" == "$q: $want" }
+}

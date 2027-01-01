@@ -765,8 +765,8 @@ priv fn lone_moment(mut r: Reader, m: Moment) -> Option<Answer> {
         return which_week(mut which, m)
     }
     r.at = 0
-    if r.digits(0u64) is .Some(n) { if r.tokens.len() == 1u64 && r.peek(0u64).len() == 10u64 && n < 4102444800 {
-        // From 2001 to 2099
+    if r.digits(0u64) is .Some(n) { if r.tokens.len() == 1u64 && ((r.peek(0u64).len() == 10u64 && n < 4102444800) || (n >= 1400000000000 && n < 2000000000000)) {
+        // From 2001 to 2099, or in milliseconds to 2033: no barcode begins like these
         let asked = read("unix $n")
         return unix_time(mut asked, m)
     } }
