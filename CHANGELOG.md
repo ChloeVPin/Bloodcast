@@ -30,6 +30,9 @@
 - Pasting and window commands go to the app you came from, even with a message of macOS in the way. When Bloodcast can't paste, it says so, and which keys do
 - Holding Return or a shortcut a little too long no longer chooses what comes up next as well, such as a copy in the clipboard history
 - After Copy Path in the clipboard history the selection stays on the same copy
+- Turning the clipboard history off asks first when copies are pinned, and a paused one goes on with Resume in Settings
+- Quit, Hide and Restart reach only the copy of an app that you chose, a menu item is pressed only while it has the name you saw, and Open With says so when the app did not open the file
+- Every setting of Bloodcast is found in the search. System actions and Quick Notes that are turned off stay away, also for `mute` or `note buy milk`
 - The clipboard history takes links and web content that come without plain text, pictures up to 64 MB, and thousands of files at once
 - Something copied on your iPhone is no longer said to come from the app in front
 - Alarms that repeat ring at the same hour after you travel to another time zone
@@ -138,6 +141,7 @@
 - Letters beyond English before `roman to hex`, or several spaces between two currencies, no longer end Bloodcast
 - A file that an extension saves under a very long name is kept, with a shorter name
 - An extension that you write says what is wrong with it: the line of `about.txt`, the permission it lacks, or a program that can't start
+- Several extensions can be installed one right after another, and a copy that an extension makes late no longer closes the search
 - Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
 - That guide no longer stands still after you moved it, or after its display was unplugged
 - Turning off kept copies no longer freezes Bloodcast while the keyring asks for its password
