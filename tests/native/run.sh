@@ -118,6 +118,7 @@ build naughty -Wall -Wextra tests/native/naughty.c
 build altered $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/altered.m native/mac/altered.m
 build talk $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/talk.m native/mac/talk.m native/mac/upload.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
+build sounds $hangs -framework AudioToolbox -framework CoreAudio tests/native/sounds.m native/mac/system.m
 mkdir -p "$tmp/One.app/Contents/MacOS" "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
 plutil -create xml1 "$tmp/Look.app/Contents/Info.plist"
@@ -150,7 +151,7 @@ run one "$tmp/One.app/Contents/MacOS/one" "$tmp/one-test"
 run market "$tmp/market" "$tmp/market-test"
 mkdir "$tmp/texts-home"
 run texts env CFFIXED_USER_HOME="$tmp/texts-home" "$tmp/texts" texts
-for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system allow app parts; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system sounds allow app parts; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"

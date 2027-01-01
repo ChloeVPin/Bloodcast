@@ -75,6 +75,17 @@ static const double kSound = 0.1, kStale = 2;
 @implementation BloodcastSound
 @end
 
+static BloodcastSound *sound_at(double now) {
+    static BloodcastSound *sound;
+    double since = sound ? sound->since : 0;
+    // One that hangs in macOS is left behind, or nothing would ever change the sound again.
+    if (!sound || (since > 0 && now - since > kStale)) {
+        sound = [BloodcastSound new];
+        sound->queue = dispatch_queue_create("bloodcast.sound", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+    }
+    return sound;
+}
+
 // A change that took longer than anyone waited. It belongs to its queue until it is `done`.
 @interface BloodcastLoud : NSObject {
 @public
@@ -93,16 +104,10 @@ static BloodcastLoud *g_late;
 // `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
 // that with the microphone: with 1 as the `amount` to mute, with 2 to go on, and with 0 the other way round than it is.
 int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
-    static BloodcastSound *sound;
-    double now = CFAbsoluteTimeGetCurrent(), since = sound ? sound->since : 0;
-    // One that hangs in macOS is left behind, or nothing would ever change the sound again.
-    if (!sound || (since > 0 && now - since > kStale)) {
-        sound = [BloodcastSound new];
-        sound->queue = dispatch_queue_create("bloodcast.sound", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
-    }
+    double now = CFAbsoluteTimeGetCurrent();
     dispatch_semaphore_t done = dispatch_semaphore_create(0);
     BloodcastLoud *c = [BloodcastLoud new];
-    BloodcastSound *on = sound;
+    BloodcastSound *on = sound_at(now);
     c->what = what;
     c->asked = now;
     c->level = -4;
@@ -128,6 +133,114 @@ uint64_t bloodcast_volume_told(uint8_t *out, size_t cap) {
     if (!c || (!c->done && CFAbsoluteTimeGetCurrent() - c->asked < kStale)) return 0;
     g_late = nil;
     return bloodcast_put_text([NSString stringWithFormat:@"%llu\t%lld", c->what, c->done ? c->level : -4], out, cap);
+}
+
+static uint32_t number_of(AudioObjectID device, AudioObjectPropertySelector which, AudioObjectPropertyScope scope) {
+    AudioObjectPropertyAddress at = {which, scope, kAudioObjectPropertyElementMain};
+    UInt32 is = 0, size = sizeof is;
+    return AudioObjectGetPropertyData(device, &at, 0, NULL, &size, &is) == noErr ? is : 0;
+}
+
+static NSString *text_of_device(AudioObjectID device, AudioObjectPropertySelector which) {
+    AudioObjectPropertyAddress at = {which, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    CFStringRef text = NULL;
+    UInt32 size = sizeof text;
+    return AudioObjectGetPropertyData(device, &at, 0, NULL, &size, &text) == noErr && text ? CFBridgingRelease(text) : @"";
+}
+
+// Whether the sound can go through the device, or come from it.
+static bool may_be_used(AudioObjectID device, AudioObjectPropertyScope scope) {
+    AudioObjectPropertyAddress streams = {kAudioDevicePropertyStreams, scope, kAudioObjectPropertyElementMain};
+    UInt32 size = 0;
+    return AudioObjectGetPropertyDataSize(device, &streams, 0, NULL, &size) == noErr && size && number_of(device, kAudioDevicePropertyDeviceCanBeDefaultDevice, scope)
+        && !number_of(device, kAudioDevicePropertyIsHidden, kAudioObjectPropertyScopeGlobal);
+}
+
+static NSArray<NSNumber *> *all_devices(void) {
+    AudioObjectPropertyAddress at = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    UInt32 size = 0;
+    if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &at, 0, NULL, &size) != noErr) return nil;
+    NSMutableData *ids = [NSMutableData dataWithLength:size];
+    if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &at, 0, NULL, &size, ids.mutableBytes) != noErr) return nil;
+    NSMutableArray<NSNumber *> *all = [NSMutableArray array];
+    for (UInt32 i = 0; i < size / sizeof(AudioObjectID); i++) [all addObject:@(((const AudioObjectID *)ids.bytes)[i])];
+    return all;
+}
+
+static NSString *on_one_line(NSString *text) { return [[text componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet] componentsJoinedByString:@" "]; }
+
+// See `read_sounds` in sounds.blood.
+static NSString *list_sounds(void) {
+    NSArray<NSNumber *> *devices = all_devices();
+    if (!devices) return nil;
+    NSMutableString *all = [NSMutableString stringWithString:@"here\n"];
+    for (int in = 0; in < 2; in++) {
+        AudioObjectID used = device_for(in ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice);
+        for (NSNumber *n in devices) {
+            AudioObjectID device = n.unsignedIntValue;
+            if (!may_be_used(device, in ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput)) continue;
+            [all appendFormat:@"%s\t%d\t%@\t%@\n", in ? "in" : "out", device == used, on_one_line(text_of_device(device, kAudioDevicePropertyDeviceUID)), on_one_line(text_of_device(device, kAudioObjectPropertyName))];
+        }
+    }
+    return all;
+}
+
+static bool use_device(AudioObjectPropertySelector which, AudioObjectID device) {
+    AudioObjectPropertyAddress at = {which, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+    return AudioObjectSetPropertyData(kAudioObjectSystemObject, &at, 0, NULL, sizeof device, &device) == noErr;
+}
+
+// Uses the device that is known by `uid`, unless it is later than `until`.
+static NSString *choose_sound(NSString *uid, bool in, double until) {
+    for (NSNumber *n in all_devices()) {
+        AudioObjectID device = n.unsignedIntValue;
+        if (![on_one_line(text_of_device(device, kAudioDevicePropertyDeviceUID)) isEqual:uid]) continue;
+        if (!may_be_used(device, in ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput)) break;
+        AudioObjectID before = in ? kAudioObjectUnknown : device_for(kAudioHardwarePropertyDefaultOutputDevice);
+        // Alerts go where the rest goes, unless they were given a device of their own in System Settings.
+        bool alerts = !in && device_for(kAudioHardwarePropertyDefaultSystemOutputDevice) == before && number_of(device, kAudioDevicePropertyDeviceCanBeDefaultSystemDevice, kAudioObjectPropertyScopeOutput);
+        if (CFAbsoluteTimeGetCurrent() > until || !use_device(in ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice, device)) return nil;
+        if (alerts) use_device(kAudioHardwarePropertyDefaultSystemOutputDevice, device);
+        return @"done";
+    }
+    return @"gone";
+}
+
+// What was asked about the devices last. `said` belongs to its queue until it is `done`.
+@interface BloodcastHeard : NSObject {
+@public
+    double asked;
+    NSString *said;
+    _Atomic bool done;
+}
+@end
+@implementation BloodcastHeard
+@end
+static BloodcastHeard *g_heard;
+
+// Looks for the sound devices, or with 1 plays through the one that is known by `id`, and with 2 listens with it.
+void bloodcast_sounds_ask(uint64_t what, const uint8_t *id, size_t len) {
+    double now = CFAbsoluteTimeGetCurrent();
+    NSString *uid = what ? bloodcast_text_of(id, len) : nil;
+    BloodcastHeard *h = [BloodcastHeard new];
+    BloodcastSound *on = sound_at(now);
+    h->asked = now;
+    g_heard = h;
+    dispatch_async(on->queue, ^{
+        on->since = CFAbsoluteTimeGetCurrent();
+        if (on->since - now < kStale) h->said = what ? choose_sound(uid, what == 2, now + kStale) : list_sounds();
+        on->since = 0;
+        h->done = true;
+        dispatch_async(dispatch_get_main_queue(), ^{ if (g_heard == h) bloodcast_wake_loop(); });
+    });
+}
+
+// How that ended, once, or nothing while the devices have not answered: `here` and a line for each, or `done`, `gone` or `late`.
+uint64_t bloodcast_sounds_told(uint8_t *out, size_t cap) {
+    BloodcastHeard *h = g_heard;
+    if (!h || (!h->done && CFAbsoluteTimeGetCurrent() - h->asked < kStale)) return 0;
+    g_heard = nil;
+    return bloodcast_put_text(h->done && h->said ? h->said : @"late", out, cap);
 }
 
 // Presses a media key, which macOS gives to the app that plays: 0 play or pause, 1 next, 2 previous.
