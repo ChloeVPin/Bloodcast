@@ -138,6 +138,13 @@ test "a command line takes a value as text wherever it stands" {
     assert shell_quoted("") == "''" && shell_quoted("a'b") == "'a'\\''b'"
 }
 
+test "a command takes a copied text that has a zero byte in it" {
+    let g = given()
+    g.copies = ["a\0b"]
+    assert fill_in(pieces_of("echo {clipboard}", []), g, .Shell).text == "bc1='ab'; echo \"$${bc1}\""
+    assert fill_in(pieces_of("{clipboard}", []), g, .Text).text == "a\0b"
+}
+
 test "what the system says about dates is taken only when it is whole" {
     let text = "a\tb\tc\td\te\tf\tg\th\ti\tj\tk\tl\n1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\nSun\tMon\tTue\tWed\tThu\tFri\tSat\nS\tM\tT\tW\tT\tF\tS\nam\tpm\nM/d/yy\nh:mm\u{202F}a\nM/d/yy 'at' h:mm a"
     let .Some(w) = date_words(text) else { return assert false }

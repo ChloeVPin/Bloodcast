@@ -634,7 +634,8 @@ pub fn fill_in(pieces: Vec<Piece>, g: Given, into: Into) -> Filled {
                     .Link => out.push(if out.len() == 0u64 || m.changes.contains("raw") || m.changes.contains("percent-encode") { done } else { url_encode(done) })
                     .Shell => {
                         names += 1u64
-                        first.push("bc$names=${shell_quoted(done)}; ")
+                        // No command line can hold a zero byte.
+                        first.push("bc$names=${shell_quoted(done.replace("\0", ""))}; ")
                         out.push(if quotes == 34u8 { "$${bc$names}" } else if quotes == 39u8 { "'\"$${bc$names}\"'" } else { "\"$${bc$names}\"" })
                     }
                 }
