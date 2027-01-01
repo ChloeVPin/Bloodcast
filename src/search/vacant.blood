@@ -76,6 +76,18 @@ fn press_empty(mut s: State) -> bool {
 /// Whether what is searched for may be in a screenshot that is not read yet.
 fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0u64 && s.query.trim().len() > 0u64 }
 
+/// Whether the view has nothing at all, so that it makes no difference what is typed.
+priv fn has_none(s: State) -> bool {
+    match s.mode {
+        .Clipboard => s.clipboard.len() == 0u64
+        .Snippets => s.snippets.len() == 0u64
+        .Bookmarks => s.bookmarks.all.len() == 0u64
+        .Events => s.events.all.len() == 0u64
+        .Projects => s.projects.all.len() == 0u64
+        _ => false
+    }
+}
+
 fn empty_title(s: State) -> str {
     if is_extending(s) && is_asking(s) { return s.asking.what.name.clone() }
     if is_extending(s) { return extension_empty(s).0 }
@@ -84,9 +96,9 @@ fn empty_title(s: State) -> str {
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
     if is_typing_line(s) { return "Run a Command" }
     if looks_inside(s) && s.query.trim().len() < 2u64 { return "Look Inside Files" }
-    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
+    if s.query.trim().len() > 0u64 && !has_none(s) { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
     match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else if s.clipboard.len() > 0u64 { "No results" } else { "Nothing copied yet" }
+        .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else if s.clipboard.len() > 0u64 { "No results" } else if s.pane.denied { "macOS keeps the clipboard from Bloodcast" } else { "Nothing copied yet" }
         .Files => "No recent files"
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
@@ -116,7 +128,7 @@ pub fn empty_subtitle(s: State) -> str {
     if looks_inside(s) { return if s.query.trim().len() < 2u64 { "Type a word that is in a document or another text" } else { "No file has “${head_of(s.query.trim(), 30u64)}” in it. Press ${s.os.press("⌘P")} to look by name" } }
     // An empty history has nothing to narrow down. What helps then is why it is empty.
     if s.only.len() > 0u64 && !(s.mode is .Processes || (s.mode is .Clipboard && s.clipboard.len() == 0u64)) { return "Showing ${filter_name(s)} only. Press ${s.os.press("⌘P")} to change that" }
-    let q = s.query.trim()
+    let q = if has_none(s) { "" } else { s.query.trim() }
     if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
     if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
     if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
@@ -128,7 +140,7 @@ pub fn empty_subtitle(s: State) -> str {
     if s.mode is .Files && q.len() > 0u64 && (s.prefs.files_in != "mac" || s.prefs.leave_out.len() > 0u64) { return "Nothing matches “${head_of(q, 30u64)}” where Bloodcast looks. Settings, Files says where" }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
-        .Clipboard => if !s.prefs.clipboard || (s.paused && !s.prefs.menu_bar) { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }
+        .Clipboard => if !s.prefs.clipboard || (s.paused && !s.prefs.menu_bar) { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.pane.denied { "Allow it in System Settings, Privacy & Security, Paste from Other Apps" } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Emoji => "Install one, such as Noto Color Emoji"

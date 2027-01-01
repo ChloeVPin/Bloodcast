@@ -232,6 +232,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         poll_around(mut s)
         // This view is empty without the permission, and says so in its first picture.
         if s.mode is .Windows { s.windows.powers = Native.window_powers() }
+        s.pane.denied = Native.clipboard_denied() == 1u64
     }
     expire_clips(mut s)
     rebuild(mut s)

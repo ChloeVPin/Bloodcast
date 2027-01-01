@@ -107,6 +107,22 @@ test "a history without one kind is not an empty history" {
     assert s.results.len() == 0u64 && empty_title(s) == "No results" && empty_subtitle(s).starts_with("Showing Links only")
 }
 
+test "a view without anything in it says why, whatever is typed" {
+    let s = State {}
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .SetQuery("invoice"))
+    assert empty_title(s) == "Nothing copied yet" && empty_subtitle(s).starts_with("What you copy")
+    s.pane.denied = true
+    assert empty_title(s) == "macOS keeps the clipboard from Bloodcast" && empty_subtitle(s).contains("Paste from Other Apps")
+    s.prefs.clipboard = false
+    assert empty_title(s) == "Clipboard history is off" && empty_subtitle(s).contains("to turn it on in Settings")
+    for (mode, said) in [(Mode.Snippets, "No snippets yet"), (Mode.Projects, "No projects yet"), (Mode.Bookmarks, "No bookmarks found")] {
+        update(mut s, .SetMode(mode))
+        update(mut s, .SetQuery("invoice"))
+        assert empty_title(s) == said && !empty_subtitle(s).contains("invoice")
+    }
+}
+
 test "Return makes the first snippet" {
     let s = State {}
     update(mut s, .SetMode(.Snippets))
