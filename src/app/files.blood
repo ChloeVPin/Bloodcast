@@ -65,7 +65,7 @@ pub fn refusal_in(folder: str) -> Option<std.sys.IoKind> needs { std.sys.Fs } {
         .Ok(fd) => {
             let wrote = try std.sys.Fs.write_all(fd, "\n".repeat(65536u64))
             let closed = try std.sys.Fs.close(move fd)
-            match try std.sys.Fs.remove_os(std.path.OsPath.from_str(some)) { .Ok(_) => {}, .Err(_) => {} }
+            let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(some))
             if wrote is .Err(e) { .Some(e.kind) } else if closed is .Err(e) { .Some(e.kind) } else { .None }
         }
     }

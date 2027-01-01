@@ -227,7 +227,8 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
         if (!own.count) self.bad_line = field(p, 3).integerValue;
         // Each language has its own colon.
         NSString *say = field(p, 1);
-        [own addObject:[[say substringFromIndex:NSMaxRange([say rangeOfString:name])] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \u00A0\u202F:：\u200F"]]];
+        NSRange named = [say rangeOfString:name];
+        [own addObject:[[say substringFromIndex:named.length ? NSMaxRange(named) : 0] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \u00A0\u202F:：\u200F"]]];
     }
     self.problems = own;
     if (self.asks != AskNothing || self.dirty) return;

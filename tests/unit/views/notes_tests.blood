@@ -352,7 +352,7 @@ test "a note that is a link to a text file is shown" {
 }
 
 test "a folder of notes that is gone or shut is not taken for one without notes" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.Clock.Test } {
         let tmp = std.r#test.TempDir.new()?
         let dir = tmp.path().clone()
         let s = State { own_dir: dir.clone() }
