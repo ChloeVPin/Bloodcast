@@ -64,6 +64,18 @@ test "a settings file that is not text is reported and never overwritten" {
     }
 }
 
+test "settings stay a link when they are changed" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        std.sys.write_text("/home/tester/shared.txt", "hotkey = cmd+k\n")?
+        std.sys.Fs.symlink("/home/tester/shared.txt", "${tester()}/settings.txt")?
+        assert save_settings([("clipboard", "off")])
+        assert (std.sys.Fs.stat("${tester()}/settings.txt")?).kind is .Symlink
+        assert std.sys.Fs.read_text("/home/tester/shared.txt")? == "hotkey = cmd+k\nclipboard = off\n"
+    }
+}
+
 test "settings can be saved to a file that does not exist yet" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

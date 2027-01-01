@@ -139,6 +139,7 @@ test "percentages work as on a pocket calculator" {
 test "very large and small results do not pretend to be exact" {
     assert format_value(999999999999999.0) == "999999999999999"
     assert format_value(1.0e15) == "1e15" && format_value(-2.5e20) == "-2.5e20"
+    assert format_value(9.99999999999e20) == "1e21" && format_value(-9.99999999999e20) == "-1e21"
     assert format_value(0.0000001) == "1e-7"
     assert (quick("2^1000") ?? "").len() < 20u64 && (quick("9999999999999.5*99999999999") ?? "").ends_with("e23")
     assert quick("10^400") is .None

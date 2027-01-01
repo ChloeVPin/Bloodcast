@@ -46,6 +46,15 @@ test "a found process stays chosen while the list moves" {
     assert !s.menu.open && s.status == "b is not running any more"
 }
 
+test "a list that the user scrolled away stays there when it is read again" {
+    let told = std.text.join(["${10u64 + i}\t1\t0\t${90u64 - i}000000\t/bin/p$i" for i in 0..40u64], "\n")
+    let s = looked(.Mac, told)
+    update(mut s, .Move(1))
+    scroll_to(mut s, 600.0)
+    take_processes(mut s, told, 2000000000u64)
+    assert s.sel == 1u64 && s.scroll == 600.0
+}
+
 test "an app is asked to quit, by name, and can be made to" {
     let s = looked(.Mac, MADE_UP_PROCESSES)
     s.running = ["/Applications/Browser.app"]

@@ -16,6 +16,10 @@ priv fn open_trees(mut s: State, query: str) {
     assert s.mode is .Extension && is_extending(s) && s.query == ""
 }
 
+test "more than one space may stand between a word and its text" {
+    assert word_and_text(" title   Two words ") == ("title", "Two words") && word_and_text("live") == ("live", "")
+}
+
 test "an extension says what it adds" {
     let e = read_extension("trees", ABOUT) ?? Extension { id: "", name: "" }
     assert e.name == "Trees" && e.by == "Ann" && e.version == "0.1.0" && e.needs.len() == 1u64 && e.commands.len() == 2u64

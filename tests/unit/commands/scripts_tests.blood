@@ -130,6 +130,9 @@ test "what a script printed is told in its own words" {
     assert said_status(s) == s.tongue.say("Done")
     s.status_printed = true
     assert said_status(s) == "Done" && spoken(s).starts_with("Done")
+    say(mut s, "Done")
+    assert said_status(s) != "Done"
+    s.status_printed = true
     complain(mut s, "Done")
     assert said_status(s) != "Done"
 }

@@ -98,6 +98,10 @@ test "an address is a web address, another link or a path" {
     assert own_address("https://a.example/{browser-tab}").bad == "Bloodcast can’t fill in {browser-tab}"
 }
 
+test "only what an address can't hold is encoded" {
+    assert url_encode("a-b_c.d~e") == "a-b_c.d~e" && url_encode("a b&c/é") == "a%20b%26c%2F%C3%A9"
+}
+
 test "a new link gets a line of its own, whatever the file ends with" {
     let a = CommandEntry { name: "A", kind: "url", value: "a.example" }
     assert with_command("", a) == "A\turl\ta.example\n"

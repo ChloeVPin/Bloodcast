@@ -980,6 +980,19 @@ test "a success after a problem is not shown as one" {
     assert s.status == "Added to Favorites" && !s.status_bad
 }
 
+test "a message goes with the next letter" {
+    let s = fixture()
+    complain(mut s, "Could not open the link")
+    update(mut s, .SetQuery("s"))
+    assert s.status == ""
+}
+
+test "what stays open pastes nothing later" {
+    let s = State { want_hide: true, want_paste: true }
+    stay(mut s)
+    assert !s.want_hide && !s.want_paste
+}
+
 test "only the app that runs is marked, not another with its name" {
     assert is_running(["/Applications/Safari.app"], "/Applications/Safari.app", true)
     assert !is_running(["/Users/a/Applications/Safari.app"], "/Applications/Safari.app", true)

@@ -144,3 +144,9 @@ test "tom before a time is tomorrow, and a name otherwise" {
     assert dated("tom 7am") == dated("tmrw 7am") && dated("tom 19:00") == dated("tmrw 19:00") && dated("tom 7am") != "none"
     for q in ["tom", "tom 7", "tom 2 doc", "tom hanks"] { assert "$q ${dated(q)}" == "$q none" }
 }
+
+test "a long text is no question, and nothing is no number" {
+    let long = "1 "
+    while long.len() <= MAX_ASKED { long.push("1 ") }
+    assert read(long).done() && !read("1 1").done() && !all_digits("") && all_digits("09")
+}

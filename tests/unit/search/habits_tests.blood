@@ -76,3 +76,10 @@ test "what did not work is no habit" {
     not_used(mut s)
     assert heat_of(s.habits, "sys:Pick Color", 1000) == 0.0 && heat_of(s.habits, "sys:Keep Awake", 1000) > 1.9
 }
+
+test "what did not work is no habit, and keeps the search open" {
+    let s = State { now: 1800000000, used: "app:a" }
+    note_use(mut s.habits, "app:a", s.now)
+    finish(mut s, false, "It is gone")
+    assert heat_of(s.habits, "app:a", s.now) == 0.0 && !s.want_hide && s.status == "It is gone" && s.status_bad
+}
