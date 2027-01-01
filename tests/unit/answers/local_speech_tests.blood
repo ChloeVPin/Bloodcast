@@ -158,6 +158,27 @@ test "questions about the Mac and sums in Dutch" {
     ]) == ""
 }
 
+test "questions about the Mac and orders in Japanese" {
+    assert local_speech_wrong("ja", [
+        ("ダークモードをオンにする", "turn on dark mode"),
+        ("ダークモードをオフにする", "turn off dark mode"),
+        ("バッテリー残量", "battery level"),
+        ("空き容量", "disk space"),
+        ("メモリ使用量", "memory usage"),
+        ("macosのバージョン", "macos version"),
+        ("ipアドレス", "my ip"),
+        ("このmacについて", "which mac do i have"),
+        ("今日", "today"),
+        ("明日", "tomorrow"),
+        ("クリスマス", "christmas"),
+        ("今何時", "time now"),
+        ("クリスマスは何日", "what day is christmas"),
+        ("クリスマスまであと何日", "days until christmas"),
+        ("タイマー", "timer"),
+        ("ストップウォッチ", "stopwatch"),
+    ]) == ""
+}
+
 test "English words that are also Italian, Portuguese, Dutch or Japanese stay English" {
     for code in ["it", "pt", "nl", "ja"] {
         let app = State { tongue: Tongue { code: code.clone() } }
