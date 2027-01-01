@@ -434,11 +434,10 @@ static void hear_events(void *unused) {
 static void listen_for_reload(void) {
     if (events >= 0) return;
     bool sway = bloodcast_desktop() == DESKTOP_SWAY;
-    const char *run = getenv("XDG_RUNTIME_DIR"), *which = getenv(sway ? "SWAYSOCK" : "HYPRLAND_INSTANCE_SIGNATURE");
-    if (!run || !which) return;
+    const char *ours = getenv("SWAYSOCK");
     struct sockaddr_un at = { .sun_family = AF_UNIX };
-    int len = sway ? snprintf(at.sun_path, sizeof at.sun_path, "%s", which) : snprintf(at.sun_path, sizeof at.sun_path, "%s/hypr/%s/.socket2.sock", run, which);
-    if (len >= (int)sizeof at.sun_path || (events = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0)) < 0) return;
+    bool known = sway ? ours && (size_t)snprintf(at.sun_path, sizeof at.sun_path, "%s", ours) < sizeof at.sun_path : hyprland_socket(".socket2.sock", at.sun_path, sizeof at.sun_path);
+    if (!known || (events = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0)) < 0) return;
     // sway wants to be asked: a word, the length, the number for "subscribe", and to what.
     static const char ask[] = "i3-ipc\x0d\0\0\0\x02\0\0\0[\"workspace\"]";
     if (connect(events, (struct sockaddr *)&at, sizeof at) || (sway && send(events, ask, sizeof ask - 1, MSG_NOSIGNAL) < 0)) {

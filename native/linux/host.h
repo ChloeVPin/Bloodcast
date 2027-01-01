@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <dbus/dbus.h>
 #include <xcb/xcb.h>
 
@@ -130,6 +131,13 @@ uint64_t bloodcast_desktop_colors(void);
 
 typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI, DESKTOP_XFCE } Desktop;
 Desktop bloodcast_desktop(void);
+// The path of a socket of the Hyprland we run in. Before 0.40 they were in /tmp.
+static inline bool hyprland_socket(const char *name, char *out, size_t cap) {
+    const char *run = getenv("XDG_RUNTIME_DIR"), *which = getenv("HYPRLAND_INSTANCE_SIGNATURE");
+    if (!which || !*which) return false;
+    if ((size_t)snprintf(out, cap, "%s/hypr/%s/%s", run ? run : "", which, name) < cap && !access(out, F_OK)) return true;
+    return (size_t)snprintf(out, cap, "/tmp/hypr/%s/%s", which, name) < cap;
+}
 
 // Whether the user can choose a color from the screen, and is doing so now.
 bool bloodcast_can_pick(void);

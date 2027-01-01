@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks how Sway, i3 and Hyprland window names are cut into the buffers of the list. It needs no desktop.
+# Checks how Sway, i3 and Hyprland window names are cut into the buffers of the list, and that Hyprland is found. It needs no desktop.
 set -eu
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)

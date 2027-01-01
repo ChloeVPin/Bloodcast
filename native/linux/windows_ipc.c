@@ -249,9 +249,7 @@ const struct desktop bloodcast_on_sway = {1 | 2 | 16, sway_look, sway_move, sway
 
 static char *hyprland(const char *what) {
     char path[200];
-    const char *run = getenv("XDG_RUNTIME_DIR"), *which = getenv("HYPRLAND_INSTANCE_SIGNATURE");
-    if (!which || !*which) return NULL;
-    snprintf(path, sizeof path, "%s/hypr/%s/.socket.sock", run ? run : "", which);
+    if (!hyprland_socket(".socket.sock", path, sizeof path)) return NULL;
     int fd = call(path);
     if (fd < 0) return NULL;
     char *out = give(fd, what, strlen(what)) ? take(fd, 0) : NULL;
