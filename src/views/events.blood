@@ -56,6 +56,12 @@ priv const NEXT_WORDS: str = "next event|next meeting|next appointment|next call
 /// Sites where people meet: where a link to one of their calls starts, without the scheme and what comes before the site.
 priv const CALLS: str = "zoom.us/j/|zoom.us/my/|zoom.us/w/|zoom.us/s/|zoomgov.com/j/|meet.google.com/|teams.microsoft.com/l/meetup-join/|teams.microsoft.com/meet/|teams.live.com/meet/|webex.com/|facetime.apple.com/join|whereby.com/|meet.jit.si/|gotomeeting.com/join/|meet.goto.com/|chime.aws/|bluejeans.com/|skype.com/|slack.com/huddle/|discord.gg/|discord.com/channels/|v.ringcentral.com/join/|meet.proton.me/|vc.larksuite.com/j/|meeting.tencent.com/"
 
+/// Whether there is nothing in `text` that ends the name of a site for a browser, such as `#` or a backslash.
+priv fn only_site(text: str) -> bool {
+    for i in 0..text.len() { if !is_letter_or_digit(text.byte(i)) && text.byte(i) != 45u8 && text.byte(i) != 46u8 { return false } }
+    true
+}
+
 /// Whether `link` leads to a call.
 priv fn is_call(link: str) -> bool {
     let bare = std.text.ascii_lower_str(std.text.strip_prefix(link, "https://") ?? "")
@@ -64,7 +70,7 @@ priv fn is_call(link: str) -> bool {
         let at = bare.find(c) ?? continue
         // Only its site may stand before it: us02web.zoom.us, and not a page that has it somewhere.
         let before = bare[0u64..at]
-        if at == 0u64 || (before.ends_with(".") && !before.contains("/") && !before.contains("?") && !before.contains("@")) { return bare.len() > c.len() || c.ends_with("join") }
+        if at == 0u64 || (before.ends_with(".") && only_site(before)) { return bare.len() > c.len() || c.ends_with("join") }
     }
     false
 }

@@ -34,6 +34,9 @@ test "links to calls, and no others" {
         ("Join <https://eur03.safelinks.protection.outlook.com/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19%253ameeting_X%2540thread.v2%2F0%3Fcontext%3D%257b%257d&data=05%7C01%7Cann&reserved=0>", "https://teams.microsoft.com/l/meetup-join/19%3ameeting_X%40thread.v2/0?context=%7b%7d")
         ("https://www.google.com/url?q=https%3A%2F%2Fzoom.us%2Fj%2F5%3Fpwd%3Da&sa=D", "https://zoom.us/j/5?pwd=a")
         ("https://a.example/?url=https%3A%2F%2Fb.example%2Fj and https://a.example/?u=https%3A%2F%2F%zz", "")
+        ("https://evil.example#.zoom.us/j/1", "")
+        ("https://a.example/?url=https%3A%2F%2Fevil.example%5C.zoom.us%2Fj%2F1", "")
+        ("https://a.example/?url=https%3A%2F%2Fus02web.zoom.us%2Fj%2F1", "https://us02web.zoom.us/j/1")
         ("", "")
     ] { assert call_in(words) == link }
 }
