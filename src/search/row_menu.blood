@@ -107,7 +107,7 @@ fn close_menu(mut s: State) {
     s.pointer = Pointer {}
 }
 
-priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
+fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
     let title = item.title.clone()
     s.pointer = Pointer {}
     s.menu = Menu {
@@ -217,7 +217,7 @@ fn place_menu(mut s: State, from: Option<(f32, f32)>) {
 
 /// Letters typed while a menu is open select an action by its name and never reach the search: `text` is
 /// what the field would hold. What fits no action is ignored.
-priv fn type_in_menu(mut s: State, text: str) {
+fn type_in_menu(mut s: State, text: str) {
     if s.menu.asks { return }
     if s.menu.drops {
         type_in_drop(mut s, text)
@@ -244,7 +244,7 @@ priv fn type_in_menu(mut s: State, text: str) {
 
 /// Close the menu of a row for a shortcut that is meant for the row. Returns false when there is nothing to do
 /// it to: another kind of menu is open, which stays, or the row is gone.
-priv fn leave_menu(mut s: State) -> bool {
+fn leave_menu(mut s: State) -> bool {
     if !s.menu.open { return true }
     if s.menu.asks { return false }
     let .Some(item) = s.menu.about.clone() else { return false }
@@ -385,6 +385,6 @@ priv fn choose_row(mut s: State, index: u64) {
 }
 
 /// The same in a menu, which is short and goes round.
-priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
+fn step(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
 }

@@ -91,7 +91,7 @@ pub fn stay_copied(mut s: State, row: Option<ResultItem>, note: str) {
 }
 
 /// Return with no menu open.
-priv fn press_return(mut s: State) {
+fn press_return(mut s: State) {
     if extension_page(s) { press_page(mut s); return }
     if press_empty(mut s) { return }
     if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {

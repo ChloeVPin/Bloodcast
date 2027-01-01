@@ -2,12 +2,12 @@
 namespace bloodcast
 
 /// What Return does with `item`, for a question: a command that asks for more first is still run in the end.
-priv fn plain_label(s: State, item: ResultItem) -> str {
+fn plain_label(s: State, item: ResultItem) -> str {
     if asks_first(s, item) { "Run" } else { primary_label(s, item) }
 }
 
 /// Whether Return on `item` asks for something before anything happens.
-priv fn asks_first(s: State, item: ResultItem) -> bool {
+fn asks_first(s: State, item: ResultItem) -> bool {
     match item.kind {
         .Command => item.action is .Ask(_) | .AllowPaste | .Allow(_)
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { n.asks } else { false }
@@ -16,7 +16,7 @@ priv fn asks_first(s: State, item: ResultItem) -> bool {
 }
 
 /// What Cmd+Enter does with `item`: the action people want next.
-priv fn second_action(s: State, item: ResultItem) -> Action {
+fn second_action(s: State, item: ResultItem) -> Action {
     if item.kind is .File { return .Reveal(item.payload.clone()) }
     if item.kind is .Printed { return .Copy(all_printed(s)) }
     if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
@@ -38,7 +38,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
 }
 
 /// Add rows to a menu, set off from the ones before.
-priv fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
+fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
     if more.len() > 0u64 && items.len() > 0u64 { more[0u64].apart = true }
     for m in more { items.push(m.clone()) }
 }

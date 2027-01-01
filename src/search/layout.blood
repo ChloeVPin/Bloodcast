@@ -124,7 +124,7 @@ pub fn reveal_selection(mut s: State) {
 }
 
 /// Whether any of row `i` can be seen above the footer, and so clicked.
-priv fn row_in_view(s: State, i: u64) -> bool {
+fn row_in_view(s: State, i: u64) -> bool {
     let top = item_top(s, i) + section_height(s, i)
     top + cell_height(s, i) - ROW_GAP > s.scroll && top < s.scroll + LIST_H - foot_h(s)
 }
