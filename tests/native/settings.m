@@ -390,7 +390,9 @@ static void editor_wide(void) {
         NSTextField *t = (NSTextField *)v;
         if (![t.stringValue isEqualToString:title] && ![t.stringValue isEqualToString:name]) continue;
         NSRect r = [t convertRect:t.bounds toView:sheet];
-        fine &= NSMaxX(r) <= NSMinX(save) - 8 && NSMinX(r) >= 0 && NSMinY(r) >= 0 && NSMaxY(r) <= sheet.bounds.size.height;
+        BOOL clear = NSMaxX(r) <= NSMinX(save) - 8 && NSMinX(r) >= 0 && NSMinY(r) >= 0 && NSMaxY(r) <= sheet.bounds.size.height;
+        if (!clear) printf("      %s, save at %s, sheet %s\n", NSStringFromRect(r).UTF8String, NSStringFromRect(save).UTF8String, NSStringFromRect(sheet.bounds).UTF8String);
+        fine &= clear;
     }
     check(fine, @"a long title and file name stay clear of the buttons of the editor");
     NSString *draft = g_editor.draft;
