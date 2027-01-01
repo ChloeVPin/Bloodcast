@@ -426,7 +426,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         let typed = if !s.headless && asks_layout(s.os, ev[i]) { Native.typed_with_cmd(ev[i].b.to_u64()) } else { 0u64 }
         let e = as_it_points(s, p.w, p.hand.heard(s.os, with_cmd(ev[i], typed)))
         if !p.visible && is_pressing(e.kind) { continue }
-        if p.visible && (is_held_choice(s, e) || takes_ending(mut p.w, mut s, e)) { continue }
+        if p.visible && (is_held_choice(s, e) || is_for_method(s, p.w, e) || takes_ending(mut p.w, mut s, e)) { continue }
         if !ui.engine.route_event_step_with(mut p.sh, e, mut p.w, mut s, draw, on_msg) { return false }
     }
     mind_caret(p.w, mut s)

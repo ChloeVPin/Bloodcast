@@ -81,6 +81,11 @@ fn as_it_points(s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> ui.engine
     out
 }
 
+/// Whether `e` belongs to the input method, which Blood does not ask about keys with Control on a Mac.
+fn is_for_method(s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> bool {
+    s.os is .Mac && e.kind == ui.engine.EV_KEY && (e.mods & 9u32) == 8u32 && w.eph.preedit is .Some(_)
+}
+
 /// Whether the large picture beside the list is at a point.
 priv fn on_picture(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if !s.mode.has_preview() { return false }

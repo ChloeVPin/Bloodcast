@@ -38,3 +38,24 @@ test "the arrows move the cursor to where they point, in Hebrew and Arabic too" 
         assert cursor_after("של abc", [(0u32, TO_LEFT), (0u32, TO_LEFT)]) == [7u32, 6]
     }
 }
+
+test "keys with Control leave the list and the letters alone while an input method composes" {
+    provide { ui.WindowHost, Native, std.sys.Clock.Test } {
+        let s = State { os: .Mac, headless: true, sandbox: true, clipboard: [Clip { text: "ab one" }, Clip { text: "ab two" }] }
+        update(mut s, .SetMode(.Clipboard))
+        let p = open_on(s)
+        let _ = p.listen(mut s, 0u64)
+        p.w.input_with(mut s, ui.Input.Commit { text: "ab" }, draw, on_msg)
+        p.w.input_with(mut s, ui.Input.Preedit { text: "ni", cursor_start: 2u32, cursor_end: 2u32 }, draw, on_msg)
+        for key in [110i32, 104, 107, 97] {
+            press_key(mut p, mut s, 8u32, key)
+            assert s.query == "ab" && s.sel == 0u64 && p.w.eph.preedit is .Some(_)
+        }
+        p.w.input_with(mut s, ui.Input.Commit { text: "n", composed: true }, draw, on_msg)
+        press_key(mut p, mut s, 8u32, 104)
+        assert s.query == "ab"
+        press_key(mut p, mut s, 8u32, 110)
+        assert s.sel == 1u64
+        p.sh.close()
+    }
+}
