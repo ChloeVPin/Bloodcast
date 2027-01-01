@@ -412,7 +412,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     for i in 0..count {
         let e = p.hand.heard(s.os, ev[i])
         if !p.visible && is_pressing(e.kind) { continue }
-        if p.visible && takes_ending(mut p.w, mut s, e) { continue }
+        if p.visible && (is_held_choice(e) && !asks_long(s) || takes_ending(mut p.w, mut s, e)) { continue }
         if !ui.engine.route_event_step_with(mut p.sh, e, mut p.w, mut s, draw, on_msg) { return false }
     }
     mind_caret(p.w, mut s)
