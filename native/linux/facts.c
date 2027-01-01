@@ -5,7 +5,6 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <locale.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -156,18 +155,11 @@ static char *kind_name(const char *kind) {
         free(path);
     }
     char *best = NULL;
-    const char *said = setlocale(LC_MESSAGES, NULL);
-    if (!said || !strcmp(said, "C") || !strcmp(said, "POSIX")) said = getenv("LC_ALL") ?: getenv("LC_MESSAGES") ?: getenv("LANG") ?: "";
     int fit = -1;
     for (const char *at = text; at && (at = strstr(at, "<comment"));) {
         const char *open = strchr(at, '>'), *end = open ? strstr(open, "</comment>") : NULL, *lang = strstr(at, "xml:lang=\"");
         if (!end) break;
-        int now = 0;
-        if (lang && lang < open) {
-            lang += 10;
-            size_t len = strcspn(lang, "\"");
-            now = !strncmp(lang, said, len) ? (int)len : -1;
-        }
+        int now = lang && lang < open ? (bloodcast_language_fits(lang + 10, strcspn(lang + 10, "\"")) ?: -1) : 0;
         if (now > fit) {
             fit = now;
             free(best);

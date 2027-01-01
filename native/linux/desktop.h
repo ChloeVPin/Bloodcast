@@ -10,6 +10,8 @@ const char *bloodcast_user_folder(const char *key);
 // `$XDG_CURRENT_DESKTOP` has this name in it.
 bool bloodcast_desktop_is(const char *name);
 
+// How well a language, such as "de_AT", fits the user's: 0 not at all.
+int bloodcast_language_fits(const char *lang, size_t len);
 // The value of `key` in `[group]` of a file in the format of desktop files, unescaped and to free, or NULL. With
 // `shown` it is the one in the user's language.
 char *bloodcast_entry(const char *text, const char *group, const char *key, bool shown);

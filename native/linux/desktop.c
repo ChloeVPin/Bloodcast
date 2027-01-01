@@ -88,26 +88,25 @@ bool bloodcast_desktop_is(const char *name) {
 
 // --- Entries
 
-// How well a key's language, such as "de_AT", fits the user's: 0 not at all.
-static int fits(const char *lang, size_t len) {
-    static char wanted[8][24];
+// As `languages` in sources_linux.blood.
+int bloodcast_language_fits(const char *lang, size_t len) {
+    static char wanted[32][24];
     static int count = -1;
     if (count < 0) {
         count = 0;
-        const char *said = getenv("LANGUAGE");
-        const char *locale = getenv("LC_ALL");
+        const char *several = getenv("LANGUAGE"), *locale = getenv("LC_ALL");
         if (!locale || !*locale) locale = getenv("LC_MESSAGES");
         if (!locale || !*locale) locale = getenv("LANG");
-        char *all = bloodcast_format("%s:%s", said ? said : "", locale ? locale : ""), *rest = all;
-        for (char *one; (one = strsep(&rest, ":")) && count < 7;) {
-            one[strcspn(one, ".")] = 0;
-            if (!*one || strlen(one) > 23 || !strcmp(one, "C") || !strcmp(one, "POSIX")) continue;
-            strcpy(wanted[count++], one);
-            size_t base = strcspn(one, "_@");
-            if (one[base] && count < 8) {
-                memcpy(wanted[count], one, base);
-                wanted[count++][base] = 0;
-            }
+        bool none = !locale || !*locale || !strcmp(locale, "C") || !strcmp(locale, "POSIX");
+        char *all = strdup(none ? "" : several && *several ? several : locale), *rest = all;
+        for (char *one; (one = strsep(&rest, ":")) && count <= 28;) {
+            int whole = (int)strcspn(one, ".@"), base = (int)strcspn(one, "_.@");
+            const char *more = strchrnul(one, '@');
+            if (!whole || strlen(one) > 23 || !strncmp(one, "C", (size_t)whole) || !strncmp(one, "POSIX", (size_t)whole)) continue;
+            // sr_RS@latin, sr_RS, sr@latin, sr
+            for (int i = 0; i < 4; i++) snprintf(wanted[count++], sizeof *wanted, "%.*s%s", i < 2 ? whole : base, one, i % 2 ? "" : more);
+            // What has no ending is English already.
+            if (base == 2 && !strncmp(one, "en", 2)) break;
         }
         free(all);
     }
@@ -156,11 +155,16 @@ char *bloodcast_entry(const char *text, const char *group, const char *key, bool
                 at = lang + lang_len + (lang[lang_len] == ']');
             }
             while (*at == ' ' || *at == '\t') at++;
-            int fit = !lang ? 0 : shown ? fits(lang, lang_len) : 0;
+            int fit = !lang ? 0 : shown ? bloodcast_language_fits(lang, lang_len) : 0;
             if (*at == '=' && (!lang || fit) && fit > best_fit) {
                 at++;
                 while (*at == ' ' || *at == '\t') at++;
                 while (end > at && (end[-1] == '\r' || end[-1] == ' ')) end--;
+                // A translation that is empty is none.
+                if (lang && end == at) {
+                    line = next;
+                    continue;
+                }
                 best = at;
                 best_len = (size_t)(end - at);
                 best_fit = fit;

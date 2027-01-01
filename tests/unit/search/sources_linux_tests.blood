@@ -9,23 +9,33 @@ test "a desktop file is read in the user's language" {
     assert plain.words == "File Manager folder manager"
     // What follows the first part belongs to the app's own menu.
     assert plain.exec == "nautilus --new-window %U"
-    let german = read_entry(FILES_ENTRY, languages("", "", "de_DE.UTF-8"))
+    let german = read_entry(FILES_ENTRY, languages("", "", "de_DE.UTF-8", ""))
     assert german.name == "Dateien" && german.plain == "Files" && german.words == "File Manager Ordner"
-    assert read_entry(FILES_ENTRY, languages("", "de_AT.UTF-8", "fr_FR.UTF-8")).name == "Dateien (AT)"
-    assert read_entry(FILES_ENTRY, languages("C", "", "de_DE.UTF-8")).name == "Files"
+    assert read_entry(FILES_ENTRY, languages("", "de_AT.UTF-8", "fr_FR.UTF-8", "")).name == "Dateien (AT)"
+    assert read_entry(FILES_ENTRY, languages("C", "", "de_DE.UTF-8", "")).name == "Files"
 }
 
 test "languages come from the first variable that is set" {
-    assert languages("", "", "") == [] && languages("", "", "POSIX") == [] && languages("C.UTF-8", "", "") == []
-    assert languages("", "", "de_AT.UTF-8@euro") == ["de_AT@euro", "de_AT", "de@euro", "de"]
-    assert languages("pt_BR", "fr_FR", "de_DE") == ["pt_BR", "pt"]
-    assert languages("", "eo.UTF-8", "") == ["eo"]
+    assert languages("", "", "", "") == [] && languages("", "", "POSIX", "") == [] && languages("C.UTF-8", "", "", "") == []
+    assert languages("", "", "de_AT.UTF-8@euro", "") == ["de_AT@euro", "de_AT", "de@euro", "de"]
+    assert languages("pt_BR", "fr_FR", "de_DE", "") == ["pt_BR", "pt"]
+    assert languages("", "eo.UTF-8", "", "") == ["eo"]
+    assert languages("", "", "ca_ES.UTF-8@", "") == ["ca_ES", "ca"]
+}
+
+test "a list of languages comes before the language, and ends at English" {
+    assert languages("", "", "de_DE.UTF-8", "sr@latin:sr:en") == ["sr@latin", "sr", "en"]
+    assert languages("", "", "de_DE.UTF-8", "pt_BR:pt:es") == ["pt_BR", "pt", "es"]
+    assert languages("", "", "de_DE.UTF-8", "en_GB:en:de") == ["en_GB", "en"]
+    assert languages("", "", "C", "de") == [] && languages("", "", "", "de") == []
 }
 
 test "a translation of a desktop file can be for one script of a language" {
-    let langs = languages("", "", "sr_RS.UTF-8@latin")
+    let langs = languages("", "", "sr_RS.UTF-8@latin", "")
     assert read_entry("[Desktop Entry]\nName=Files\nName[sr]=Датотеке\nName[sr@latin]=Datoteke\n", langs).name == "Datoteke"
     assert read_entry("[Desktop Entry]\nName=Files\nName[sr]=Датотеке\n", langs).name == "Датотеке"
+    // An empty one is none.
+    assert read_entry("[Desktop Entry]\nName=Files\nName[sr]=\n", langs).name == "Files"
 }
 
 test "the program is what the line really starts" {
