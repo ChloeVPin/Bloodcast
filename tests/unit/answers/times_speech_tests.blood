@@ -20,11 +20,11 @@ priv fn timed_names_wrong(code: str, names: Vec<str>, files: Vec<str>) -> str {
     learn_speeches(mut app)
     let wrong = ""
     for q in names {
-        let got = as_asked(app, q.clone())
+        let got = as_asked(app, q)
         if got.starts_with("timer") || got.starts_with("alarm") || got.starts_with("remind me") || got.starts_with("what day") || got.starts_with("days ") || got.starts_with("time ") || got.starts_with("in ") { wrong.push("$q -> $got\n") }
     }
     for q in files {
-        let got = as_asked(app, q.clone())
+        let got = as_asked(app, q)
         if got != q { wrong.push("$q -> $got\n") }
     }
     wrong
@@ -164,3 +164,69 @@ test "times, timers, alarms and dates in Portuguese" {
     assert timed_names_wrong("pt", "Notas;Calculadora;Calendário;Relógio;Mensagens;Mail;Fotos;Música;Livros;Terminal;Ajustes;Definições;Finder;Sobre;Informações;Acessibilidade;AirDrop e Continuidade;Aparência;Apresentação;Barra de Menus;Barra de menus;Telas;Monitores;Geral;Teclado;Tela Bloqueada;Ecrã bloqueado;Compartilhamento;Partilha;Som;Wi‑Fi;Fotografias".split(";"), "documento.txt;fatura 2027.pdf;contrato aluguel.pdf;curriculo.docx;apresentacao.pptx;orcamento.xlsx;foto.jpg;ferias 2026.jpg;captura de tela 2026-12-31.png;anotacoes.txt;receita bolo.pdf;lista compras.txt;balanco 2026.xlsx;impostos 2025.pdf;carta.docx;relatorio final.pdf;ata reuniao.docx;oferta.pdf;orcamento obra.xlsx;pedido 1234.pdf;conta luz.pdf;conta gas.pdf;certidao.pdf;passaporte.jpg;identidade.pdf;cnh.jpg;cartao sus.pdf;livreto.pdf;manual.pdf;guia usuario.pdf;notas.txt;tarefas.txt;projetos.txt;ideias.txt;diario.txt;historia.docx;romance.docx;poesia.txt;musica.txt;partitura.pdf;foto familia.jpg;aniversario.jpg;natal 2026.jpg;verao 2027.jpg;segunda.txt;semana.txt;mes.txt;arquivo 2026.txt;timer.txt;alarme.txt;lembrete.txt;meio dia.txt;meia noite.txt;relogio.txt;data.txt;tempo.txt;calendario.pdf;agenda.pdf;contatos.csv;enderecos.csv".split(";")) == ""
 }
 
+test "times, timers, alarms and dates in Dutch" {
+    assert timed_wrong("nl", [
+
+        ("timer 5 minuten", "timer 5 minutes"),
+        ("timer 10 minuten", "timer 10 minutes"),
+        ("timer 10 minuten instellen", "timer 10 minutes"),
+        ("stel een timer in van 5 minuten", "timer 5 minutes"),
+        ("timer vijfentwintig minuten", "timer 25 minutes"),
+        ("timer vijfendertig seconden", "timer 35 seconds"),
+        ("timer negentig minuten", "timer 90 minutes"),
+        ("timer honderd minuten", "timer 100 minutes"),
+        ("timer een half uur", "timer 30 minutes"),
+        ("timer kwartier", "timer 15 minutes"),
+        ("timer drie kwartier", "timer 45 minutes"),
+        ("timer anderhalf uur", "timer 90 minutes"),
+        ("timer 2 uur en 30 minuten", "timer 2 hours 30 minutes"),
+        ("timer 5 minuten voor de pasta", "timer 5 minutes for de pasta"),
+        ("stop timer", "stop timer"),
+        ("wekker 7 uur", "alarm at 7"),
+        ("wekker 8:30", "alarm at 8:30"),
+        ("wekker zeven uur", "alarm at 7"),
+        ("wekker half acht", "alarm at 7:30"),
+        ("wekker kwart voor acht", "alarm at 7:45"),
+        ("wekker kwart over acht", "alarm at 8:15"),
+        ("wekker tien voor acht", "alarm at 7:50"),
+        ("wekker tien over acht", "alarm at 8:10"),
+        ("wekker tien over half acht", "alarm at 7:40"),
+        ("wekker tien voor half acht", "alarm at 7:20"),
+        ("wekker half een", "alarm at 12:30"),
+        ("wekker 18:30", "alarm at 18:30"),
+        ("wekker twaalf uur s middags", "alarm at 12pm"),
+        ("wekker middernacht", "alarm at 12am"),
+        ("wekker 7 uur s ochtends", "alarm at 7am"),
+        ("wekker 7 uur s avonds", "alarm at 7pm"),
+        ("wekker 7 uur in de ochtend", "alarm at 7am"),
+        ("wekker 7 uur in de avond", "alarm at 7pm"),
+        ("wekker morgen 7 uur", "alarm tomorrow at 7"),
+        ("wekker morgenochtend 7 uur", "alarm tomorrow at 7am"),
+        ("wekker 7 uur elke dag", "alarm at 7 every day"),
+        ("wekker om 7 uur", "alarm at 7"),
+        ("herinner me om 18 uur aan bellen", "remind me at 18 about bellen"),
+        ("herinner me morgen om 9 uur aan mama bellen", "remind me tomorrow at 9 about mama bellen"),
+        ("herinner me over 10 minuten", "remind me in 10 minutes"),
+        ("herinner me over 2 uur aan de was", "remind me in 2 hours about de was"),
+        ("herinner me binnen 20 minuten", "remind me in 20 minutes"),
+        ("herinner me vanavond aan afval", "remind me tonight about afval"),
+        ("herinner me volgende maandag aan huur betalen", "remind me next monday about huur betalen"),
+        ("herinner me 24 december om 10 uur aan cadeaus", "remind me december 24 at 10 about cadeaus"),
+        ("vandaag", "today"),
+        ("morgen", "tomorrow"),
+        ("overmorgen", "day after tomorrow"),
+        ("gisteren", "yesterday"),
+        ("eergisteren", "day before yesterday"),
+        ("maandag", "monday"),
+        ("volgende vrijdag", "next friday"),
+        ("1 maart 2027", "march 1 2027"),
+        ("4 juli", "july 4"),
+        ("24 december 2027", "december 24 2027"),
+        ("over 3 dagen", "in 3 days"),
+        ("2 weken geleden", "2 weeks ago"),
+        ("hoeveel dagen tot 4 juli", "days until july 4"),
+        ("welke dag is 4 juli", "what day is july 4"),
+        ("hoe laat is het in tokio", "time in tokyo"),
+    ]) == ""
+    assert timed_names_wrong("nl", "Notities;Rekenmachine;Agenda;Klok;Berichten;Mail;Foto's;Muziek;Boeken;Terminal;Systeeminstellingen;Finder;Info;Toegankelijkheid;AirDrop en Continuïteit;Weergave;Menubalk;Beeldschermen;Algemeen;Toetsenbord;Toegangsscherm;Delen;Geluid;Wifi".split(";"), "document.txt;factuur 2027.pdf;huurcontract.pdf;cv.docx;presentatie.pptx;begroting.xlsx;foto.jpg;vakantie 2026.jpg;screenshot 2026-12-31.png;notities.txt;recept pasta.pdf;boodschappen.txt;balans 2026.xlsx;belasting 2025.pdf;brief.docx;eindrapport.pdf;verslag vergadering.docx;aanbod.pdf;offerte.xlsx;bestelling 1234.pdf;energierekening.pdf;gasrekening.pdf;certificaat.pdf;paspoort.jpg;identiteitskaart.pdf;rijbewijs.jpg;zorgpas.pdf;boekje.pdf;handleiding.pdf;gebruikersgids.pdf;notas.txt;taken.txt;projecten.txt;ideeen.txt;dagboek.txt;verhaal.docx;roman.docx;gedicht.txt;liedje.txt;partituur.pdf;familiefoto.jpg;verjaardag.jpg;kerst 2026.jpg;zomer 2027.jpg;maandag.txt;week.txt;maand.txt;archief 2026.txt;timer.txt;wekker.txt;alarm.txt;herinnering.txt;middag.txt;middernacht.txt;klok.txt;datum.txt;tijd.txt;kalender.pdf;agenda.pdf;contacten.csv".split(";")) == ""
+}

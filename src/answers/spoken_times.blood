@@ -8,6 +8,7 @@ priv fn counted_words(code: str) -> str {
         "fr" => ("zéro un,une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf", "vingt trente quarante cinquante soixante soixante quatre-vingt quatre-vingt")
         "it" => ("zero uno,un,una due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove", "venti trenta quaranta cinquanta sessanta settanta ottanta novanta")
         "pt" => ("zero um,uma dois,duas três quatro cinco seis sete oito nove dez onze doze treze catorze,quatorze quinze dezesseis,dezasseis dezessete,dezassete dezoito dezenove,dezanove", "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa")
+        "nl" => ("nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien", "twintig dertig veertig vijftig zestig zeventig tachtig negentig")
         "ja" => ("", "")
         _ => ("cero uno,un,una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve", "veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa")
     }
@@ -32,6 +33,7 @@ priv fn counted_words(code: str) -> str {
             }
         } else if code == "pt" {
             if i == 0u64 { ten.clone() } else if i == 1u64 { "$ten e um, $ten e uma" } else if i == 2u64 { "$ten e dois, $ten e duas" } else { "$ten e $one" }
+        } else if code == "nl" {
             if i == 0u64 { ten.clone() } else if i == 2u64 || i == 3u64 { "${one}ën$ten" } else { "${one}en$ten" }
         } else if i == 0u64 { ten } else if t == 0u64 { if i == 1u64 { "veintiuno, veintiun, veintiuna, veinte y uno, veinte y una" } else { "veinti$one, veinti${without_end(one, "o")}, $ten y $one" } } else if i == 1u64 { "$ten y uno, $ten y un, $ten y una" } else { "$ten y $one, $ten y ${without_end(one, "o")}" }
         out.push("${(t + 2u64) * 10u64 + i} = $said\n")
@@ -42,6 +44,7 @@ priv fn counted_words(code: str) -> str {
         "fr" => "cent, cents"
         "it" => "cento"
         "pt" => "cem"
+        "nl" => "honderd"
         _ => "cien, ciento"
     }}\n")
     if code == "es" { for (i, stem) in [(2u64, "dosc"), (3u64, "tresc"), (4u64, "cuatroc"), (5u64, "quin"), (6u64, "seisc"), (7u64, "setec"), (8u64, "ochoc"), (9u64, "novec")] { out.push("${i}00 = ${stem}ientos, ${stem}ientas\n") } }
@@ -50,12 +53,14 @@ priv fn counted_words(code: str) -> str {
         "fr" => "mille"
         "it" => "mille"
         "pt" => "mil"
+        "nl" => "duizend"
         _ => "mil"
     }}\n")
     out.push("[ordinals]\n")
     if code != "de" {
         if code == "it" { return "${out}1 = primo\n" }
         if code == "pt" { return "${out}1 = primeiro\n" }
+        if code == "nl" { return "${out}1 = eerste\n" }
         return "${out}1 = ${if code == "fr" { "premier" } else { "primero, primer" }}\n"
     }
     for i in 1..32u64 {
