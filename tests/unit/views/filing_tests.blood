@@ -142,4 +142,9 @@ test "how it ended is told" {
     s.filed.push(Filed { run: 8u64, deal: .Copy, from: "/home/me/a.md", to: "/mnt/usb/a.md" })
     filing_ended(mut s, 8u64, 0u64, "")
     assert s.told == "Copied to usb"
+    for (code, said) in [(18u64, "a.md is not there any more"), (19u64, "Bloodcast may not write to /mnt/usb"), (20u64, "Bloodcast may not write to ~")] {
+        s.filed.push(Filed { run: 9u64, deal: .Move, from: "/home/me/a.md", to: "/mnt/usb/a.md" })
+        filing_ended(mut s, 9u64, code, "Permission denied")
+        assert s.notice == said
+    }
 }
