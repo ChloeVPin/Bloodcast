@@ -5,7 +5,7 @@ namespace bloodcast
 priv const KIND_WORDS: [(str, str); 6] = [("d", "folder|folders|directory"), ("i", "image|images|picture|pictures|photo|photos"), ("v", "video|videos|movie|movies|film|films"), ("a", "audio|music|sound|song|songs"), ("t", "document|documents|text"), ("z", "archive|archives")]
 
 /// Endings that mean the same, or stand for newer ones too. Each has what all of them begin with.
-priv const LIKE: [(str, str, str); 10] = [("doc", "doc docx docm", "doc"), ("xls", "xls xlsx xlsm", "xls"), ("ppt", "ppt pptx pptm", "ppt"), ("jpg", "jpg jpeg", "jp"), ("jpeg", "jpg jpeg", "jp"), ("tif", "tif tiff", "tif"), ("tiff", "tif tiff", "tif"), ("htm", "htm html", "htm"), ("html", "htm html", "htm"), ("mpg", "mpg mpeg", "mp")]
+priv const LIKE: [(str, str, str); 14] = [("word", "doc docx docm", "doc"), ("excel", "xls xlsx xlsm", "xls"), ("powerpoint", "ppt pptx pptm", "ppt"), ("presentation", "ppt pptx pptm", "ppt"), ("doc", "doc docx docm", "doc"), ("xls", "xls xlsx xlsm", "xls"), ("ppt", "ppt pptx pptm", "ppt"), ("jpg", "jpg jpeg", "jp"), ("jpeg", "jpg jpeg", "jp"), ("tif", "tif tiff", "tif"), ("tiff", "tif tiff", "tif"), ("htm", "htm html", "htm"), ("html", "htm html", "htm"), ("mpg", "mpg mpeg", "mp")]
 
 pub struct Sought {
     /// A letter of `Found.kind`, or `""` for any.
