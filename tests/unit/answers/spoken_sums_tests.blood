@@ -1,0 +1,55 @@
+/// Sums, units, hours and how many of something in the languages that questions can be asked in.
+namespace bloodcast
+
+test "roots, parts, taxes, discounts and units in Italian, Portuguese and Dutch" {
+    assert misread("it", """
+radice quadrata di 16 = square root of 16
+la radice cubica di 27 = cube root of 27
+5 al quadrato = 5 ^2
+metà di 50 = half of 50
+un terzo di 90 = a third of 90
+il doppio di 21 = 2 * 21
+100 + 22% iva = 100 + 22% vat
+100 più iva 22% = 100 + 22% vat
+iva 22% su 100 = 22% vat of 100
+20% di sconto su 80 = 20% off 80
+30 gradi in fahrenheit = 30 celsius in fahrenheit
+100 metri quadrati in piedi quadrati = 100 m2 in ft2
+50 chilometri orari in mph = 50 km/h in mph
+2 milioni * 3 = 2 million * 3
+2 elevato a 10 = 2 ^ 10
+2024 in numeri romani = 2024 in roman
+3 cucchiai in ml = 3 tbsp in ml
+""") == ""
+    assert misread("pt", """
+raiz quadrada de 16 = square root of 16
+5 ao quadrado = 5 ^2
+metade de 50 = half of 50
+um terço de 90 = a third of 90
+o dobro de 21 = 2 * 21
+100 + 23% iva = 100 + 23% vat
+iva de 23% sobre 100 = 23% vat of 100
+20% de desconto em 80 = 20% off 80
+30 graus em fahrenheit = 30 celsius in fahrenheit
+100 metros quadrados em pés quadrados = 100 m2 in ft2
+2 milhões * 3 = 2 million * 3
+2024 em algarismos romanos = 2024 in roman
+3 colheres de sopa em ml = 3 tbsp in ml
+""") == ""
+    assert misread("nl", """
+wortel van 16 = square root of 16
+5 in het kwadraat = 5 ^2
+de helft van 50 = half of 50
+driekwart van 80 = three quarters of 80
+het dubbele van 21 = 2 * 21
+100 + 21% btw = 100 + 21% vat
+21% btw over 100 = 21% vat of 100
+100 incl 21% btw = 100 incl 21% vat
+20% korting op 80 = 20% off 80
+30 graden in fahrenheit = 30 celsius in fahrenheit
+100 vierkante meter in vierkante voet = 100 m2 in ft2
+2 tot de macht 10 = 2 ^ 10
+5 ton in kg = 5 tonnes in kg
+3 eetlepels in ml = 3 tbsp in ml
+""") == ""
+}
