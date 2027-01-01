@@ -15,7 +15,8 @@ priv fn money_at(text: str, at: u64) -> Option<(str, u64, bool)> {
             let to = at + name.len()
             if to <= end || to > text.len() || !text.is_char_boundary(to) { continue }
             if text[at..to] != name || (is_letter(name.byte(name.len() - 1u64)) && to < text.len() && is_letter(text.byte(to))) { continue }
-            if shy && !(at > 0u64 && is_digit(text[0u64..at].trim_end().byte(std.num.max(text[0u64..at].trim_end().len(), 1u64) - 1u64))) { continue }
+            let before = text[0u64..at].trim_end()
+            if shy && !(before.len() > 0u64 && is_digit(before.byte(before.len() - 1u64))) { continue }
             end = to
             best = .Some((names[0].clone(), to, shy))
         }
@@ -55,7 +56,8 @@ priv fn without_money(query: str, rates: Rates) -> Option<(str, Vec<str>, u64)> 
                     let a = rates.of(codes[0])?
                     let c = rates.of(code)?
                     let rate = "(${format_value(a.per_euro / c.per_euro)})"
-                    if out.len() > 0u64 && is_digit(out.trim_end().byte(out.trim_end().len() - 1u64)) { out = "${out[0u64..number]}(${out[number..].trim()} * $rate)" } else { out.push("$rate * ") }
+                    let before = out.trim_end()
+                    if before.len() > 0u64 && is_digit(before.byte(before.len() - 1u64)) { out = "${out[0u64..number]}(${out[number..].trim()} * $rate)" } else { out.push("$rate * ") }
                 }
                 i = end
                 continue

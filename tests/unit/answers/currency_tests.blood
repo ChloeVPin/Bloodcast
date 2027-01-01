@@ -392,3 +392,9 @@ test "NTD is the New Taiwan dollar" {
         assert s.results.len() > 0u64 && s.results[0].title.contains("10.00")
     }
 }
+
+test "spaces between two currencies with a number later never stop the answer" {
+    assert paid_in("eur   usd 1") == "none"
+    assert paid_in("usd   eur 1 + 1").len() > 0u64
+    assert paid_in("\u{301}   won + 1").len() > 0u64
+}
