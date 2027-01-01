@@ -197,6 +197,7 @@
 - `kind:pdf` no longer shows `annual.pdf.zip`
 - Snippets that use each other still do after an import that kept both, and an empty value in a dropdown reaches the script empty
 - When a file, an app or a command does not open, you are told at once, and what is said when a timer starts is in your language
+- On Linux, Toggle Dark Mode works on GNOME 40 and 41, windows can be moved on Hyprland before 0.40, wallpapers are set where swww is called awww, and Sleep Displays ends on KDE 5.27
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 
