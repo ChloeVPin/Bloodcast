@@ -110,9 +110,11 @@ static bool add_item_value(It *to, const char *name) {
     else if (!strcmp(name, "ToolTip")) add_tip(to);
     else if (!strcmp(name, "ItemIsMenu")) value(to, "b", &(dbus_bool_t){ FALSE });
     else if (!strcmp(name, "Menu")) value(to, "o", &(const char *){ MENU_PATH });
-    // The bar gives one that it finds by name the right color itself, except XFCE's. Dimmed, it is only among the pictures.
+    // The bar gives one that it finds by name the right color itself. XFCE's leaves it dark, and GNOME's takes the app's icon
+    // instead. Dimmed, it is only among the pictures.
     else if (!strcmp(name, "IconName")) {
-        char *file = shown == 2 || bloodcast_desktop() == DESKTOP_XFCE ? NULL : bloodcast_theme_icon(bloodcast_icon_theme(), "bloodcast-symbolic", 24);
+        bool named = shown != 2 && bloodcast_desktop() != DESKTOP_XFCE && bloodcast_desktop() != DESKTOP_GNOME;
+        char *file = !named ? NULL : bloodcast_theme_icon(bloodcast_icon_theme(), "bloodcast-symbolic", 24);
         value_text(to, file ? "bloodcast-symbolic" : "");
         free(file);
     } else return false;

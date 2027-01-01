@@ -74,8 +74,10 @@ static bool follows_panel(void) {
     bool dark = !has_name() && ink() == 0xFFFFFF;
     tell_panel(false);
     bool light = ink() != 0xFFFFFF;
-    bool good = kde && dark && light;
-    printf("%s tray: on XFCE the icon is light on a dark panel, also when the apps are light\n", good ? "ok  " : "FAIL");
+    desktop = DESKTOP_GNOME;
+    bool gnome = !has_name() && ink() == 0xFFFFFF;
+    bool good = kde && dark && light && gnome;
+    printf("%s tray: the icon is light on the dark panel of XFCE and GNOME, also when the apps are light\n", good ? "ok  " : "FAIL");
     return good;
 }
 
