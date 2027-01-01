@@ -351,7 +351,7 @@ bool bloodcast_tool_locked(void) {
     // Without the right to shorten a file in the rules, one that it may only read could be emptied.
     int rules = abi < 3 ? -1 : (int)syscall(SYS_landlock_create_ruleset, &how, sizeof how, 0);
     if (rules < 0) _exit(126);
-    static const char *const system[] = { "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc/ssl", "/etc/ld.so.cache", "/etc/localtime", "/etc/alternatives", "/dev/random", "/dev/urandom", NULL };
+    static const char *const system[] = { "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc/ssl", "/etc/pki/tls/openssl.cnf", "/etc/pki/tls/openssl.d", "/etc/crypto-policies", "/etc/ld.so.cache", "/etc/localtime", "/etc/alternatives", "/dev/random", "/dev/urandom", NULL };
     bool ok = true;
     for (int i = 0; ok && system[i]; i++) {
         struct stat st;
