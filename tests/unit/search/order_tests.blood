@@ -61,6 +61,18 @@ test "the menu offers only the moves there are" {
     assert s.favorites == before
 }
 
+test "a pin that cannot be kept on the disk says so" {
+    let cases: Vec<(str, KeptStep, str)> = [("pinned", .Read, "Pinned"), ("no", .Read, "Pinned until Bloodcast quits"), ("pinned", .Refused, "Pinned until Bloodcast quits")]
+    for c in cases {
+        let s = State { now: 1000, clipboard: [Clip { text: "one", at: 900 }] }
+        s.prefs.keep_copies = c.0.clone()
+        s.kept.step = c.1.clone()
+        update(mut s, .SetMode(.Clipboard))
+        update(mut s, .ToggleFavorite)
+        assert s.status == c.2
+    }
+}
+
 test "pinned copies and favorite emoji can change places too" {
     let s = State { now: 1000, clipboard: [Clip { text: t.clone(), at: 900 } for t in ["one", "two", "three"]] }
     update(mut s, .SetMode(.Clipboard))
