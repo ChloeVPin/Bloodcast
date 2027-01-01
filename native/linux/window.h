@@ -306,6 +306,8 @@ typedef struct {
 void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat);
 void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code);
 void bloodcast_press(Window *w, Keyboard *k, const Press *p);
+// It closes, or has the keyboard no longer: nobody tells when a key that is held in it is let go.
+void bloodcast_keys_left(const Window *w);
 // Tells Blood what the key means.
 void bloodcast_pressed(Window *w, Keyboard *k, const Press *p);
 // One for `sym`, whatever is on that key.

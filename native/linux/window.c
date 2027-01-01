@@ -245,7 +245,7 @@ void bloodcast_set_focus(Window *w, bool on) {
     w->focused = on;
     w->look.rests = !on;
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
-    if (!on) bloodcast_record_ends();
+    if (!on) bloodcast_record_ends(), bloodcast_keys_left(w);
     bloodcast_method_moved();
     bloodcast_push(w, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR });
     bloodcast_reader_windows();
@@ -395,6 +395,7 @@ uint64_t HOST(close)(uint64_t handle) {
         bloodcast_gpu_destroy(w->gpu);
     }
     bloodcast_method_gone(w);
+    bloodcast_keys_left(w);
     forget_press(w);
     if (w == swinging) swinging = NULL, bloodcast_liquid_end();
     if (w->with) w->with->close(w);
