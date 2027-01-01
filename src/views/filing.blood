@@ -123,6 +123,8 @@ pub fn chosen_folder(s: State) -> str {
 /// A copy has a hidden name until it is whole, also on the way to another disk, where the original goes last.
 pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     let stat = os.pick("/usr/bin/stat -f", "stat -c")
+    // Another one from the PATH may not know the flags of a Mac.
+    let find = os.pick("/usr/bin/find", "find")
     let moves = !(deal is .Copy)
     // Not `-ef`: for that a link is the file it leads to, which would be written over.
     let same = if moves { "[ \"$$($stat %d:%i \"$$from\")\" = \"$$($stat %d:%i \"$$to\")\" ]" } else { "false" }
@@ -131,7 +133,7 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         "from=${shell_quoted(from)}; to=${shell_quoted(to)}; dir=${shell_quoted(parent_of(to))}; how=-n; half=; mark="
         "there() { [ -e \"$$1\" ] || [ -L \"$$1\" ]; }"
         // What is locked or can't be written to would stay. For these two a link is the file it leads to.
-        "drop() { [ -z \"$$mark\" ] || rm -f -- \"$$mark\"; [ -z \"$$half\" ] || { [ -L \"$$half\" ] || { ${os.pick("/usr/bin/chflags -R nouchg \"$$half\"; ", "")}chmod -R u+rwX \"$$half\"; }; rm -rf -- \"$$half\"; }; }"
+        "drop() { [ -z \"$$mark\" ] || rm -f -- \"$$mark\"; [ -z \"$$half\" ] || { [ -L \"$$half\" ] || { ${os.pick("/usr/bin/chflags -R nouchg \"$$half\"; /bin/chmod -RN \"$$half\"; ", "")}chmod -R u+rwX \"$$half\"; }; rm -rf -- \"$$half\"; }; }"
         "ends() { drop; exit $$1; }"
         "may() { [ -d \"$$dir\" ] || ends 21; [ -w \"$$dir\" ] || ends 19; $source; }"
         "fails() { case \"$$why\" in *\"No space left on device\"*|*\"Disk quota exceeded\"*) ends 28;; esac; may; echo \"$${why##*: }\"; ends 1; }"
@@ -146,14 +148,16 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     out.push("[ -L \"$$from\" ] || { up=$$(cd -P -- \"$$dir\" && pwd -P); while [ -n \"$$up\" ]; do [ \"$$up\" -ef \"$$from\" ] && { echo \"Invalid argument\"; exit 1; }; up=$${up%/*}; done; }")
     out.push("trap 'ends 130' INT TERM HUP; new=\"$$dir/.bloodcast-$$$$\"; while there \"$$new\"; do new=\"$$new-\"; done")
     // What can't be taken away afterwards is not begun.
-    if moves { out.push("[ -z \"$$(find \"$$from\" \\( -type d ! -perm -200 ${os.pick("-o -flags +uchg ", "")}\\) -print)\" ] || { why=\"Operation not permitted\"; fails; }") }
-    let changed = "$$(find \"$$from\" -newer \"$$mark\")"
+    if moves { out.push("[ -z \"$$($find \"$$from\" \\( -type d ! -perm -200 ! -empty ${os.pick("-o -flags +uchg ", "")}\\) -print)\" ] || { why=\"Operation not permitted\"; fails; }") }
+    let changed = "$$($find \"$$from\" -newer \"$$mark\")"
     if moves { out.push("mark=$$(mktemp) || ends 1; seen=\"$changed\"") }
     out.push("half=$$new; why=$$(LC_ALL=C command ${os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")} -- \"$$from\" \"$$half\" 2>&1) || fails")
     // What came into the original meanwhile is not in the copy.
     if moves { out.push("[ \"$changed\" = \"$$seen\" ] || { why=\"Resource busy\"; fails; }") }
     // A locked file takes no other name.
     if os is .Mac { out.push("lock=; case $$(/usr/bin/stat -f %Sf \"$$half\") in *uchg*) lock=1; /usr/bin/chflags -h nouchg \"$$half\";; esac") }
+    // Nor does a copy of Documents, Desktop and the like, which macOS keeps from being deleted.
+    if os is .Mac { out.push("[ -L \"$$half\" ] || /bin/chmod -a \"group:everyone deny delete\" \"$$half\" 2>/dev/null") }
     // A link fails where a name was taken just now. Not every disk has them, and no folder can have two names.
     out.push("if [ -f \"$$half\" ] && [ ! -L \"$$half\" ] && ! there \"$$to\" && ln -- \"$$half\" \"$$to\"; then rm -f -- \"$$half\"; else named \"$$half\"; fi; half=")
     if os is .Mac { out.push("[ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
