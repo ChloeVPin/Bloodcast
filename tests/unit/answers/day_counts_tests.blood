@@ -79,3 +79,8 @@ test "the day of the year is the number of the day" {
     assert (answer("days left in the year", m) ?? Answer { text: "" }).text == "306 days"
 }
 
+
+test "a day asked as past is the one behind, even far from it" {
+    let m = Moment { now: 1835440440i64, offset: 0i64, zone: "Europe/London" }
+    assert (answer("what day was july 4", m) ?? Answer { text: "" }).text == "Sunday, 4 July 2027"
+}
