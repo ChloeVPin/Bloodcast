@@ -205,6 +205,8 @@ typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
 @property(nonatomic) Question asks;
 @property(nonatomic, copy) void (^then)(void);
 @property(nonatomic) NSArray<NSString *> *problems;
+// The line that the first of them is about, or 0.
+@property(nonatomic) NSInteger bad_line;
 @property(nonatomic) BloodcastVeil *veil;
 @property(nonatomic) NSView *glass, *clip, *sheet;
 @property(nonatomic) NSTextView *text;
@@ -214,7 +216,7 @@ typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
 @property(nonatomic) NSRect from;
 - (NSString *)draft;
 - (void)open:(NSButton *)b path:(NSString *)path title:(NSString *)title help:(NSString *)help;
-- (void)found:(NSArray<NSString *> *)all;
+- (void)found:(NSArray<NSArray<NSString *> *> *)all;
 - (void)look;
 // Closes it and then does `then`. With changes it asks first.
 - (void)leave:(void (^)(void))then;

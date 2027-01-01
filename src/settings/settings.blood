@@ -761,7 +761,7 @@ pub fn form(s: State) -> str {
         put(mut out, ["S", said_page(s, page_at(i).label()), page_symbol(page_at(i))])
     }
     for stop in pane_stops(s) { put(mut out, ["Y", said_stop(s, stop)]) }
-    for p in s.problems { put(mut out, ["P", s.tongue.say(p)]) }
+    for p in s.problems { put(mut out, ["P", s.tongue.say(p), p[0u64..p.find(": ") ?? 0u64].clone(), "${line_named(p)}"]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { s.tongue.say("Version ${s.pane.version}") } else { "" }, s.tongue.say("Made in Blood")]) }
     if table {
         for n in SHOWN { put(mut out, ["N", s.tongue.say(n)]) }

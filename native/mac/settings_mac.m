@@ -46,7 +46,7 @@ void tell(NSString *key, NSString *value) {
 @property(nonatomic, copy) NSString *opened, *keys_before;
 // The files that buttons edit, with what the rows of those are called, and what is wrong in any file.
 @property(nonatomic) NSMutableDictionary<NSString *, NSString *> *files, *titles;
-@property(nonatomic) NSArray<NSString *> *problems;
+@property(nonatomic) NSArray<NSArray<NSString *> *> *problems;
 @property(nonatomic) NSScrollView *scroll, *grid;
 @property(nonatomic) NSView *content, *head;
 @property(nonatomic) NSToolbarItemGroup *ways;
@@ -1060,8 +1060,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     if ([text isEqualToString:self.last]) return;
     self.last = text;
     [self word];
-    NSMutableArray<NSArray<NSString *> *> *pages = [NSMutableArray array], *rows = [NSMutableArray array], *names = [NSMutableArray array], *body = [NSMutableArray array], *sides = [NSMutableArray array];
-    NSMutableArray<NSString *> *problems = [NSMutableArray array], *stops = [NSMutableArray array];
+    NSMutableArray<NSArray<NSString *> *> *pages = [NSMutableArray array], *rows = [NSMutableArray array], *names = [NSMutableArray array], *body = [NSMutableArray array], *sides = [NSMutableArray array], *problems = [NSMutableArray array];
+    NSMutableArray<NSString *> *stops = [NSMutableArray array];
     NSArray<NSString *> *w = @[];
     NSMutableString *shape = [NSMutableString string];
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
@@ -1073,7 +1073,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         else if (kind == 'T') [sides addObject:l];
         else if (kind == 'B') [rows addObject:l];
         else if (kind == 'N') [names addObject:l];
-        else if (kind == 'P') [problems addObject:field(l, 1)];
+        else if (kind == 'P') [problems addObject:l];
         else if (kind == 'Y') [stops addObject:field(l, 1)];
         else {
             [body addObject:l];

@@ -642,15 +642,19 @@ priv fn Editor.problems(e: Editor, all: Vec<str>) -> Vec<str> {
     [p[start.len()..].clone() for p in all if p.starts_with(start)]
 }
 
+/// The number of the line that `problem` is about, or 0.
+pub fn line_named(problem: str) -> u64 {
+    let at = problem.find("line ") ?? return 0u64
+    let words: Vec<str> = problem[at + 5u64..].clone().split(" ")
+    std.num.parse_u64(words[0]) ?? 0u64
+}
+
 /// The line that the first of them is about, while what is shown is what is in the file.
 pub fn Editor.bad_line(e: Editor, all: Vec<str>) -> Option<u64> {
     if e.dirty || e.locked || !(e.asks is .Nothing) { return .None }
     let own = e.problems(all)
     if own.len() == 0u64 { return .None }
-    let at = own[0].find("line ") ?? own[0].len()
-    if at == own[0].len() { return .None }
-    let words: Vec<str> = own[0][at + 5u64..].clone().split(" ")
-    let n = std.num.parse_u64(words[0]) ?? 0u64
+    let n = line_named(own[0])
     if n > 0u64 && n <= e.lines.len() && e.line(n - 1u64).0 < e.text.len() { .Some(n - 1u64) } else { .None }
 }
 

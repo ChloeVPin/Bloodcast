@@ -362,7 +362,7 @@ test "Edit in Settings names the file for the editor, with what is wrong in it" 
     s.pane.page = .Search
     let sent = form(s)
     assert sent.contains("\nC\tpush\tedit_commands\tEdit\t0\t/own/commands.tsv\n")
-    assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\n")
+    assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\tcommands.tsv\t2\n")
 }
 
 test "the palette layout is opt-in and saved by source ID on a Mac" {

@@ -397,6 +397,26 @@ static void draft_trouble(void) {
     [NSFileManager.defaultManager removeItemAtPath:file error:nil];
 }
 
+// What is wrong in the file is told and its line marked in any language, whatever colon that has.
+static void wrong_line(void) {
+    NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-wrong-%d.tsv", getpid()]], *name = file.lastPathComponent;
+    [@"a\turl\tb\nc\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    for (NSArray<NSString *> *l in @[@[@"en", @": line 2 is short"], @[@"fr", @"\u00A0: la ligne 2 est courte"], @[@"zh-Hans", @"：第 2 行太短"], @[@"he", @": שורה 2 קצרה"]]) {
+        speak([l[0] isEqual:@"en"] ? @"" : l[0]);
+        show_text([form(NO, l[0]) stringByAppendingFormat:@"P\t%@%@%@\t%@\t2\nP\tother.tsv: line 1\tother.tsv\t1\n", [l[0] isEqual:@"he"] ? @"\u200F" : @"", name, l[1], name]);
+        g_editor = [BloodcastEditor new];
+        [g_editor open:(NSButton *)g_settings.controls[@"choose:language"] path:file title:@"File" help:@""];
+        [g_editor found:g_settings.problems];
+        NSLayoutManager *m = g_editor.text.layoutManager;
+        check([g_editor.foot.stringValue hasSuffix:[l[1] substringFromIndex:l[1].length - 5]] && ![g_editor.foot.stringValue containsString:name] && ![g_editor.foot.stringValue hasPrefix:@":"]
+            && [m temporaryAttribute:NSBackgroundColorAttributeName atCharacterIndex:9 effectiveRange:NULL] && ![m temporaryAttribute:NSBackgroundColorAttributeName atCharacterIndex:0 effectiveRange:NULL],
+            [@"a faulty line is told and marked: " stringByAppendingString:g_editor.foot.stringValue]);
+        [g_editor end];
+    }
+    speak(@"");
+    [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+}
+
 // A long file name stays clear of the buttons of the editor.
 static void editor_wide(void) {
     NSString *dir = NSTemporaryDirectory();
@@ -725,6 +745,7 @@ int main(int argc, char **argv) {
         made_anew();
         turned();
         draft_trouble();
+        wrong_line();
         editor_wide();
     lists_the_way();
         // Another name for a page that has the same rows.

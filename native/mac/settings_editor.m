@@ -216,11 +216,19 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     if (news && self.spring) announce(self.veil.window, say);
 }
 
-// The problems that Bloodcast found in its files. Those of this one are shown, and the line of the first is marked.
-- (void)found:(NSArray<NSString *> *)all {
+// The problems that Bloodcast found in its files: of each what it says, the file and the line. Those of this file are shown
+// without its name, and the line of the first is marked.
+- (void)found:(NSArray<NSArray<NSString *> *> *)all {
     NSMutableArray *own = [NSMutableArray array];
-    NSString *start = [self.path.lastPathComponent stringByAppendingString:@": "];
-    for (NSString *p in all) if ([p hasPrefix:start]) [own addObject:[p substringFromIndex:start.length]];
+    NSString *name = self.path.lastPathComponent;
+    self.bad_line = 0;
+    for (NSArray<NSString *> *p in all) {
+        if (![field(p, 2) isEqualToString:name]) continue;
+        if (!own.count) self.bad_line = field(p, 3).integerValue;
+        // Each language has its own colon.
+        NSString *say = field(p, 1);
+        [own addObject:[[say substringFromIndex:NSMaxRange([say rangeOfString:name])] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \u00A0\u202F:：\u200F"]]];
+    }
     self.problems = own;
     if (self.asks != AskNothing || self.dirty) return;
     [self tell_foot];
@@ -230,12 +238,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     NSLayoutManager *l = self.text.layoutManager;
     NSString *s = self.text.string;
     [l removeTemporaryAttribute:NSBackgroundColorAttributeName forCharacterRange:NSMakeRange(0, s.length)];
-    NSScanner *scan = [NSScanner scannerWithString:self.problems.firstObject ?: @""];
-    NSInteger n = 0;
-    while (!scan.atEnd) {
-        if (![scan scanUpToString:@"line " intoString:NULL] && scan.scanLocation) break;
-        if ([scan scanString:@"line " intoString:NULL] && [scan scanInteger:&n]) break;
-    }
+    NSInteger n = self.bad_line;
     if (n < 1) return;
     NSUInteger at = 0;
     while (--n > 0 && at < s.length) at = NSMaxRange([s lineRangeForRange:NSMakeRange(at, 0)]);
@@ -290,6 +293,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     self.dirty = NO;
     self.saved = YES;
     self.problems = nil;
+    self.bad_line = 0;
     [self keep];
     [self tell_foot];
     tell(@"reload", @"");
