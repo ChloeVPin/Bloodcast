@@ -27,6 +27,11 @@ test "binary is shown in fours and copied without spaces" {
     assert a.text == "0b1111 1111" && a.copy == "0b11111111" && a.note == "Hex 0xFF"
 }
 
+test "a number behind the name of its base" {
+    assert based("roman MMXXVI") == "2026" && based("roman 2026") == "MMXXVI" && based("hex -16") == "-0x10" && based("-16 hex") == "-0x10"
+    for q in ["roman mix", "roman MMXXVIQ", "hex -"] { assert based(q) == "none" }
+}
+
 test "what is no number in a base has no answer" {
     for q in ["hex to rgb", "binary to text", "10 to hex tiles", "25 in dec", "10 to oct", "1.5 in hex", "zz hex to decimal", "10 to base 1", "10 to base 99", "0 in roman", "hex ff", "255 to decimal"] { assert based(q) == "none" }
 }

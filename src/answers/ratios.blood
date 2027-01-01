@@ -61,7 +61,7 @@ priv fn without_words(text: str, words: str) -> Option<str> {
 pub fn picture_shape(query: str) -> Option<Answer> {
     if query.len() > 60u64 { return .None }
     let q = unasked(query)
-    if without_words(q, "the aspect ratio of|aspect ratio of|aspect ratio|ratio of|ratio") is .Some(rest) {
+    if without_words(q, "the aspect ratio of|aspect ratio of|aspect ratio|ratio of|ratio|aspect") is .Some(rest) {
         let (w, h) = two_sides(rest, "x|*|:|/|by|to")?
         let text = shape_text(w, h)
         let near = "${format_value(rounded(w / h, 1000.0))}:1"
