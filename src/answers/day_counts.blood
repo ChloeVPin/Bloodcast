@@ -41,11 +41,15 @@ priv fn year_ahead(month: i64, m: Moment) -> i64 {
     if month < c.month { c.year + 1 } else { c.year }
 }
 
-/// The month, as its place in the year, and the year in `march 2027`, `this month` or `this year`.
+/// The month, as its place in the year, and the year in `march 2027`, `this month` or `next year`.
 priv fn Reader.span_named(mut r: Reader, m: Moment) -> (Option<u64>, Option<i64>) {
     let c = civil(local_day(m))
     if r.any("this month|the month") { return (.Some((c.month - 1).to_u64()), .Some(c.year)) }
     if r.phrase("this year") { return (.None, .Some(c.year)) }
+    for (said, by) in [("next", 1i64), ("last", -1i64)] {
+        if r.phrase("$said month") { return (.Some(floor_mod(c.month - 1 + by, 12).to_u64()), .Some(c.year + floor_div(c.month - 1 + by, 12))) }
+        if r.phrase("$said year") { return (.None, .Some(c.year + by)) }
+    }
     let month = r.one_of(MONTHS)
     (month, r.said_year())
 }
@@ -57,7 +61,8 @@ priv fn counted_in(mut r: Reader, m: Moment) -> Option<Answer> {
     let named: Option<u64> = if unit is .None { r.one_of("mondays tuesdays wednesdays thursdays fridays saturdays sundays") } else { .None }
     if named is .None && unit != .Some(2u64) && unit != .Some(7u64) { return .None }
     let _ = r.any("are there|are")
-    if !r.phrase("in") { return .None }
+    // Working days this month
+    if !r.phrase("in") && !among(r.peek(0u64), "this|next|last") { return .None }
     let (month, said) = r.span_named(m)
     if !r.done() || (month is .None && said is .None) { return .None }
     let year = said ?? year_ahead((month ?? 0u64).to_i64() + 1, m)
@@ -248,9 +253,11 @@ fn hours_sum(mut r: Reader, exactly: bool) -> Option<Answer> {
     let sum: i64 = 0
     let n: u64 = 0
     let exact = false
+    let taken = false
     while !r.done() {
-        let less = n > 0u64 && r.phrase("-")
-        if n > 0u64 && !less && !r.phrase("+") { return .None }
+        let less = n > 0u64 && r.any("-|minus")
+        if n > 0u64 && !less && !r.any("+|plus") { return .None }
+        taken = taken || less
         let .Some(hours) = r.digits(0u64) else { return .None }
         let .Some(minutes) = r.digits(2u64) else { return .None }
         if r.peek(1u64) != ":" || !r.is_tight(1u64) || !r.is_tight(2u64) || r.peek(2u64).len() != 2u64 || minutes > 59 || r.peek(0u64).len() > 5u64 { return .None }
@@ -263,11 +270,12 @@ fn hours_sum(mut r: Reader, exactly: bool) -> Option<Answer> {
         if exact {
             secs += seconds
             r.at += 2
-        } else if less && exactly { return .None }
+        }
         sum += if less { 0 - secs } else { secs }
         n += 1
     }
-    if n < 2u64 { return .None }
+    // 17:00 - 8:30 alone is the time between them.
+    if n < 2u64 || (n == 2u64 && taken && exactly && !exact) { return .None }
     let size = if sum < 0 { 0 - sum } else { sum }
     let sign = if sum < 0 { "-" } else { "" }
     .Some(Answer { text: "$sign${size / 3600}:${two(size / 60 % 60)}${if exact { ":${two(size % 60)}" } else { "" }}", note: "$sign${length_text(size)}" })
@@ -277,14 +285,14 @@ fn hours_sum(mut r: Reader, exactly: bool) -> Option<Answer> {
 pub fn less_time(query: str) -> Option<Answer> {
     let parts = query.split("-")
     if parts.len() != 2u64 || !parts[1u64].trim().starts_with("0:") { return .None }
+    let sum = read(query)
+    if hours_sum(mut sum, true) is .Some(_) { return .None }
     let r = read(query)
-    // With seconds it is the answer already.
-    if parts[0u64].split(":").len() > 2u64 { return .None }
     let a = hours_sum(mut r, false)?
     if a.text.starts_with("-") { .None } else { .Some(a) }
 }
 
-priv const DATE_WORDS: str = "today|tonight|tomorrow|tmrw|yesterday|night|nights|now|time|times|clock|clocks|date|dates|day|days|week|weeks|weekday|weekdays|month|months|year|years|hour|hours|minute|minutes|second|seconds|quarter|old|age|born|unix|epoch|timestamp|working|workdays|business|work|leap|holiday|holidays|first|fourth|twenty|thirtieth|past|oclock|half|spring|springtime|summer|summertime|autumn|fall|winter|wintertime|season|seasons"
+priv const DATE_WORDS: str = "today|tonight|tomorrow|tmrw|yesterday|night|nights|now|time|times|clock|clocks|date|dates|day|days|week|weeks|weekday|weekdays|month|months|year|years|hour|hours|minute|minutes|second|seconds|quarter|old|age|born|unix|epoch|timestamp|working|workdays|business|work|leap|holiday|holidays|first|fourth|twenty|thirtieth|past|oclock|noon|midnight|half|spring|springtime|summer|summertime|autumn|fall|winter|wintertime|season|seasons"
 
 /// A cheap look at whether `r` can be about a day, a time or a length at all.
 pub fn may_be_date(r: Reader) -> bool {

@@ -384,6 +384,10 @@ priv fn asked_in(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
     }
     let one = pair(all, amount, unit)
     if one is .Some(_) { return one }
+    // 1:30:00 in seconds, 1:30 h in minutes
+    let hours = amount[0u64..find_ci(" h", amount, 0u64) ?? 0u64]
+    let clock = if among(amount[hours.len()..].trim(), "h|hour|hours|hrs") { "$hours:00" } else { amount.clone() }
+    if clock.split(":").len() == 3u64 { for to in named(all, unit) { if all[to].family == "time" { return converted(all, clocked(clock, 0.0)?, to) } } }
     if range_ends(amount) is .Some(ends) { return range_told(all, ends, unit) }
     // 180 cm in feet and inches
     let gap = find_ci(" and ", unit, 0u64) ?? find_ci(" & ", unit, 0u64) ?? 0u64
@@ -557,13 +561,13 @@ priv fn alone(query: str) -> Option<Answer> {
 /// The query with arrows and equal signs as words, and without what only asks.
 priv fn plain_words(query: str) -> str {
     let q = unasked(plain_marks(query))
+    // 180° c in f, minus 5 c in f
+    if q.contains("° ") { q = "$q ".replace("° c ", "°c ").replace("° C ", "°C ").replace("° f ", "°f ").replace("° F ", "°F ").trim() }
+    if q.len() > 6u64 && eq_ci(q[0u64..q.floor_char_boundary(6u64)], "minus ") && is_digit(q.byte(6u64)) { q = "-${q[6u64..]}" }
     if q.ends_with("=") { q = q[0u64..q.len() - 1u64].trim() }
     if q.starts_with("=") { q = q[1u64..].trim() }
     // 5 miles in km.
     if q.ends_with(".") && q.len() > 1u64 { if is_alpha(q.byte(q.len() - 2u64)) { q = q[0u64..q.len() - 1u64].clone() } }
-    // 180° c in f, minus 5 c in f
-    if q.contains("° ") { q = "$q ".replace("° c ", "°c ").replace("° C ", "°C ").replace("° f ", "°f ").replace("° F ", "°F ").trim() }
-    if q.len() > 6u64 && eq_ci(q[0u64..q.floor_char_boundary(6u64)], "minus ") && is_digit(q.byte(6u64)) { q = "-${q[6u64..]}" }
     if !q.contains("->") && !q.contains("→") && !q.contains("=") && !q.contains("  ") { return q }
     q.replace("->", " to ").replace("→", " to ").replace("=", " to ").replace("  ", " ").replace("  ", " ")
 }

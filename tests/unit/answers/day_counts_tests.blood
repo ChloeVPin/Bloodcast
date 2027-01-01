@@ -91,3 +91,12 @@ test "a day asked as past is the one behind, even far from it" {
     let m = Moment { now: 1835440440i64, offset: 0i64, zone: "Europe/London" }
     assert (answer("what day was july 4", m) ?? Answer { text: "" }).text == "Sunday, 4 July 2027"
 }
+
+test "days of next month, sums of more than two times and how long until midnight" {
+    let m = Moment { now: 1798642000, offset: 3600, style: .Some(DateStyle { month_first: false, twelve: false }) }
+    for (q, want) in [("days in next month", "31 days"), ("days in last month", "30 days"), ("days in next year", "365 days"), ("working days this month", "23 weekdays"), ("working days in next month", "21 weekdays"), ("mondays next month", "4"),
+        ("8:30 + 7:45 - 0:30", "15:45"), ("17:00 - 8:30 - 0:30", "8:00"), ("1:30:00 plus 0:45:00", "2:15:00"), ("1:30:00 minus 0:45:00", "0:45:00"), ("1:30:00 in seconds", "5400 seconds"), ("1:30 h in minutes", "90 minutes"),
+        ("days until 1.1.", "2 days"), ("how long until midnight", "8 hours 13 minutes"), ("how old am i if born 5 april 1990", "36 years")] {
+        assert "$q: ${(answer(q, m) ?? Answer { text: "none" }).text}" == "$q: $want"
+    }
+}

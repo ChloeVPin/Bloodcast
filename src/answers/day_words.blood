@@ -84,6 +84,8 @@ priv fn Reader.numeric(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Optio
     let month_leads = sep == "/" && (month_first(m) || b > 12) && a <= 12
     let .Some(day) = nearest_year(near, lean) { y => if month_leads { day_of(y, a, b) } else { day_of(y, b, a) } } else { return .None }
     r.at += 3
+    // 1.1.
+    if sep == "." { let _ = r.phrase(".") }
     .Some(Day { day, bare: true })
 }
 
