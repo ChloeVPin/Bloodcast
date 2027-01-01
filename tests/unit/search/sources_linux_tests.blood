@@ -78,7 +78,7 @@ test "apps are looked for where XDG says, the user's own first" {
 
 priv fn lay_entry(path: str, text: str) needs { std.sys.Fs } { let _ = try std.sys.write_text(path, text) }
 
-priv fn entry_of(name: str, more: str) -> str { "[Desktop Entry]\nType=Application\nName=$name\nExec=$name\n$more" }
+priv fn entry_of(name: str, more: str) -> str { "[Desktop Entry]\nType=Application\nName=$name\nExec=there %U\n$more" }
 
 priv fn all_of(f: AppEntry) -> str { "${f.name} ${f.path} ${f.words}" }
 
@@ -121,6 +121,10 @@ test "the list has every app once, and none that is hidden" {
         lay_entry("$base/all/applications/link.desktop", "[Desktop Entry]\nType=Link\nName=Link\nURL=https://a.b\n")
         lay_entry("$base/all/applications/tried.desktop", entry_of("Tried", "TryExec=there\n"))
         lay_entry("$base/all/applications/missing.desktop", entry_of("Missing", "TryExec=not-there\n"))
+        lay_entry("$base/all/applications/left.desktop", entry_of("Left", "Exec=/opt/left/left.AppImage %U\n"))
+        lay_entry("$base/all/applications/left2.desktop", entry_of("Left", "Exec=left --new\n"))
+        lay_entry("$base/all/applications/game.desktop", entry_of("Game", "Path=$base/bin\nExec=./there\n"))
+        lay_entry("$base/all/applications/quoted.desktop", entry_of("Quoted", "Exec=\"$base/bin/there\" %F\n"))
         lay_entry("$all/okular.desktop", entry_of("Okular", ""))
         lay_entry("$base/all/applications/page.desktop", entry_of("Page", "NoDisplay=true\nOnlyShowIn=GNOME;\nCategories=X-GNOME-Settings-Panel;\n"))
         std.sys.Env.Test.set("HOME", base)
@@ -130,7 +134,7 @@ test "the list has every app once, and none that is hidden" {
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "GNOME")
         let apps = linux_apps()
         let mine = [a.name.clone() for a in apps if a.path.starts_with(base)]
-        assert mine == ["Draw", "My Editor", "Okular", "Old", "Paint", "Tried"]
+        assert mine == ["Draw", "Game", "My Editor", "Okular", "Old", "Paint", "Quoted", "Tried"]
         let panes = [p.name.clone() for p in linux_panes() if p.command.starts_with(base)]
         assert panes == ["Page"]
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "XFCE")

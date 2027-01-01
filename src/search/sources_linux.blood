@@ -24,6 +24,8 @@ pub struct DesktopEntry {
     pub never: str = ""
     /// A program it can't do without.
     pub needed: str = ""
+    /// Where it is started.
+    pub folder: str = ""
 }
 
 /// The endings of keys in the user's languages, the best one first: `de_AT`, then `de`.
@@ -142,6 +144,7 @@ pub fn read_entry(text: str, langs: Vec<str>) -> DesktopEntry {
             "OnlyShowIn" => e.only = value.clone(),
             "NotShowIn" => e.never = value.clone(),
             "TryExec" => e.needed = value.clone(),
+            "Path" => e.folder = unescaped(value),
             _ => {}
         }
     }
@@ -200,7 +203,8 @@ priv fn add_entries(mut out: Vec<FoundEntry>, mut seen: Set<str>, dir: str, befo
     }
 }
 
-priv fn is_there(program: str, paths: Vec<str>) -> bool needs { std.sys.Fs } {
+priv fn is_there(program: str, folder: str, paths: Vec<str>) -> bool needs { std.sys.Fs } {
+    if program.contains("/") && !program.starts_with("/") { return std.sys.Fs.exists(std.path.join(folder, program)) ?? false }
     if program.starts_with("/") { return std.sys.Fs.exists(program) ?? false }
     for p in paths { if p.len() > 0u64 && (std.sys.Fs.exists(std.path.join(p, program)) ?? false) { return true } }
     false
@@ -219,7 +223,12 @@ priv fn entries() -> Vec<FoundEntry> needs { std.sys.Fs, std.sys.Env } {
         add_entries(mut out, mut seen, std.path.join(dir, "applications"), "", langs, 8u64)
     }
     out.retain(|f| f.entry.app && !f.entry.hidden && f.entry.name.len() > 0u64 && f.entry.fits(desktops))
-    out.retain(|f| f.entry.needed.len() == 0u64 || is_there(f.entry.needed, paths))
+    out.retain(|f| f.entry.needed.len() == 0u64 || is_there(f.entry.needed, "", paths))
+    // What a program left behind that somebody deleted by hand. A name with escapes is not looked at.
+    out.retain { f =>
+        let program = exec_words(f.entry.exec)[0u64]
+        program.len() == 0u64 || program.contains("\\") || is_there(program, f.entry.folder, paths)
+    }
     out
 }
 
