@@ -82,6 +82,59 @@ test "files edited outside are noticed once at the next opening" {
     }
 }
 
+test "a file rewritten in place with the same size and its old date is noticed, and a folder in its place is not read again" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            let favorites = "${own_in(home)}/favorites.txt"
+            let settings = "${own_in(home)}/settings.txt"
+            let commands = "${own_in(home)}/commands.tsv"
+            let t0: i64 = 1700000000000000000
+            let _ = try std.sys.write_text(favorites, "app:/a")
+            let _ = try std.sys.write_text(settings, "web = google\n")
+            let _ = try std.sys.write_text(commands, "GitHub\turl\thttps://github.com\n")
+            for file in [favorites.clone(), settings.clone(), commands.clone()] { let _ = try std.sys.Fs.set_times(file, .Omit, .At { value: std.time.Timestamp { ns: t0 } }) }
+            let s = State { now: 1000 }
+            s.favorites = ["app:/a"]
+            note_lists(mut s)
+            let last: i64 = 0
+            s.outside.files = files_mark(mut last)
+            // Edited in place, the same size, with its old date put back.
+            match try std.sys.Fs.open(favorites, .Truncate) {
+                .Ok(fd) => {
+                    let _ = try std.sys.Fs.write_all(fd, "app:/b")
+                    let _ = try std.sys.Fs.close(move fd)
+                }
+                .Err(_) => assert false
+            }
+            match try std.sys.Fs.open(commands, .Truncate) {
+                .Ok(fd2) => {
+                    let _ = try std.sys.Fs.write_all(fd2, "GitHub\turl\thttps://github.coM\n")
+                    let _ = try std.sys.Fs.close(move fd2)
+                }
+                .Err(_) => assert false
+            }
+            for file in [favorites.clone(), commands.clone()] { let _ = try std.sys.Fs.set_times(file, .Omit, .At { value: std.time.Timestamp { ns: t0 } }) }
+            take_lists(mut s)
+            assert s.favorites == ["app:/b"]
+            std.sys.Clock.Test.advance(std.time.Duration { ns: t0 + QUIET_NS * 2i64 })
+            s.shows = 1
+            assert files_changed(mut s)
+            // A folder in place of the list is seen once, not read at every opening.
+            let _ = try std.sys.Fs.remove(favorites)
+            let _ = try std.sys.Fs.make_dir_all(favorites)
+            take_lists(mut s)
+            assert s.outside.lists[1u64] == 1u64 && s.favorites == ["app:/b"]
+            take_lists(mut s)
+            assert s.favorites == ["app:/b"]
+        }
+        tmp.close_quiet()
+    }
+}
+
 @tag("mac")
 test "a file that is still being written is waited for, and one as long as before is noticed" {
     provide { std.sys.SystemFs, std.sys.SystemEnv } {

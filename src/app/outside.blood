@@ -34,8 +34,9 @@ priv fn real_own(name: str) -> str needs { std.sys.Fs, std.sys.Env } {
 priv fn mark_of(path: str, mut last: i64) -> u64 needs { std.sys.Fs } {
     let .Ok(stat) = try std.sys.Fs.stat(path) else { return 0 }
     if stat.kind is .Dir { return 1 }
-    last = std.num.max<i64>(last, stat.modified.ns)
-    mixed_in(mixed_in(mixed_in(14695981039346656037u64, std.i64.unsigned_abs(stat.modified.ns)), stat.len), stat.inode)
+    last = std.num.max<i64>(last, std.num.max<i64>(stat.modified.ns, stat.changed.ns))
+    let mark = mixed_in(14695981039346656037u64, std.i64.unsigned_abs(stat.modified.ns))
+    mixed_in(mixed_in(mixed_in(mixed_in(mixed_in(mark, std.i64.unsigned_abs(stat.changed.ns)), stat.len), stat.inode), stat.inode_hi), stat.dev)
 }
 
 /// The same for all that is in `dir` and in its folders, in whatever order they are listed.
@@ -83,10 +84,11 @@ fn take_lists(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     for i in 0..OWN_LISTS.len() {
         let last: i64 = 0
         let mark = mark_of(real_own(OWN_LISTS[i]), mut last)
-        if mark == 0u64 || mark == s.outside.lists[i] { continue }
+        if mark == s.outside.lists[i] { continue }
+        s.outside.lists[i] = mark
+        if mark == 0u64 { continue }
         let .Ready(text) = load_own(OWN_LISTS[i]) else { continue }
         if text.trim().len() == 0u64 { continue }
-        s.outside.lists[i] = mark
         if i == 0u64 {
             let habits = parse_habits(text)
             if s.habits_dirty { for h in s.habits { if !habits.any(|k| k.key == h.key && k.at >= h.at) {
