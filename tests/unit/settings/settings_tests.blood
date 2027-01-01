@@ -643,7 +643,7 @@ test "a paused history goes on from Settings, also when the icon that paused it 
 
 test "adding an app asks first when pinned copies are among those it keeps no longer" {
     let s = opened()
-    s.prefs.skip = names_of(default_skip(.Mac))
+    s.prefs.skip = names_of("Passwords, Wallet")
     s.clipboard[0].from = "Mail"
     s.clipboard[0].pin = 1
     update(mut s, .Pane(.Go(.Clipboard)))
@@ -666,7 +666,7 @@ test "adding an app asks first when pinned copies are among those it keeps no lo
 
 test "taking back the removal of an app asks first when a copy was pinned since" {
     let s = opened()
-    s.prefs.skip = names_of(default_skip(.Mac))
+    s.prefs.skip = names_of("Passwords, Wallet")
     s.clipboard.clear()
     update(mut s, .Pane(.Go(.Clipboard)))
     update(mut s, .Pane(.SkipApp("Mail")))
@@ -680,7 +680,7 @@ test "taking back the removal of an app asks first when a copy was pinned since"
     assert s.prefs.skip.contains("Mail") && s.clipboard.len() == 0u64
     // Redo does the same once a copy was pinned in between.
     let t = opened()
-    t.prefs.skip = names_of(default_skip(.Mac))
+    t.prefs.skip = names_of("Passwords, Wallet")
     t.clipboard.clear()
     update(mut t, .Pane(.Go(.Clipboard)))
     update(mut t, .Pane(.SkipApp("Mail")))
