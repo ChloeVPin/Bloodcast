@@ -107,6 +107,7 @@
 - `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
 - Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
 - The guide says how to remove Bloodcast
+- Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
 - **It says why.** When something can't be saved: the disk is full, the folder is gone, or Bloodcast may not write there. When no file is found: Spotlight knows none, macOS keeps Bloodcast out of a folder, or it looks only in some places
 - A notes folder that can't be read is no longer shown as empty, and Screenshots shows up to 3000 instead of 300
 - `{clipboard}` in a snippet fills in long copies too, and no longer an older one in their place
@@ -115,6 +116,7 @@
 - On GNOME, Bloodcast names the app that a copy is pasted into, never GNOME Shell, and its glass follows the wallpaper when the desktop turns dark or light
 - On XFCE, Bloodcast is as large as everything else at twice the size, and on Sway it opens on the display in use
 - On KDE, apps have their icons when no icon theme was chosen, and on GNOME and XFCE the icon in the bar is a light bolt on a dark bar
+- On Linux, Control held in a window that closes no longer counts as held, and on GNOME an app that was updated while it ran is still known
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
