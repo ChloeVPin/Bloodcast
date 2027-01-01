@@ -302,6 +302,21 @@ test "an update that was cut off is ended before a secret goes to another site" 
     }
 }
 
+test "an extension whose settings could not be saved is not called installed" {
+    provide { std.sys.MemFs } {
+        let s = in_market()
+        s.extensions = [read_extension("pens", PENS) ?? Extension { id: "", name: "" }]
+        tell_installed(mut s, "pens", false, true)
+        assert s.status_bad && !s.status.contains("Installed") && s.notice == ""
+        tell_installed(mut s, "pens", false, false)
+        assert s.notice == s.status
+        tell_installed(mut s, "pens", true, true)
+        assert !s.status_bad && s.status.starts_with("Installed “")
+        tell_installed(mut s, "ink", true, true)
+        assert s.status_bad && s.status.contains("“ink”")
+    }
+}
+
 test "an update begins only when what was before can be kept" {
     provide { std.sys.MemFs, Native } {
         let s = in_market()

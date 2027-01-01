@@ -608,6 +608,11 @@ priv fn settle_update(mut s: State, old: Extension) -> bool needs { std.sys.Fs }
     true
 }
 
+/// Say how it went: its files are there, and what was set is `kept` or could not be saved.
+fn tell_installed(mut s: State, id: str, kept: bool, visible: bool) needs { std.sys.Fs } {
+    if !kept { market_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}"), visible) } else if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }
+}
+
 priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
     let _ = Native.market_finish(0u64)
     s.market.work = .Idle
@@ -620,10 +625,9 @@ priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, st
         stop_signing_in(mut s, id)
         if before is .Some(old) { done = settle_update(mut s, old) }
         if done && s.market.alone { if extension_of(s, id) is .Some(e) { done = keep_allowed(mut s, id, RUNS_ITSELF, alone_with(e)) } }
-        if !done { errand_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}")) }
         end_arriving(mut s, extension_of(s, id) is .Some(_), before is .Some(_), std.sys.Clock.now())
         rebuild_around(mut s)
-        if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }
+        tell_installed(mut s, id, done, visible)
     } else {
         end_arriving(mut s, false, false, 0u64)
         market_problem(mut s, unsaved(s.home, "${s.own_dir}/extensions", "Could not install the extension"), visible)
