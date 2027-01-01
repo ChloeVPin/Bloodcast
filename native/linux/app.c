@@ -491,6 +491,17 @@ uint64_t bloodcast_login_item(void) {
     return on;
 }
 
+static char *exec_quoted(const char *path) {
+    Text t = {};
+    bloodcast_add(&t, "");
+    for (const char *c = path; *c; c++) {
+        if (*c == '"' || *c == '\\') bloodcast_add(&t, "\\");
+        if (*c == '%') bloodcast_add(&t, "%");
+        bloodcast_add_bytes(&t, c, 1);
+    }
+    return t.data;
+}
+
 uint64_t bloodcast_set_login_item(uint64_t on) {
     char *path = autostart_path();
     if (!on) unlink(path);
@@ -499,7 +510,9 @@ uint64_t bloodcast_set_login_item(uint64_t on) {
         mkdir(bloodcast_config_home(), 0700);
         mkdir(folder, 0755);
         free(folder);
-        char *text = bloodcast_format("[Desktop Entry]\nType=Application\nName=Bloodcast\nIcon=bloodcast\nExec=\"%s\" --autostart\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", bloodcast_self_path());
+        char *quoted = exec_quoted(bloodcast_self_path());
+        char *text = bloodcast_format("[Desktop Entry]\nType=Application\nName=Bloodcast\nIcon=bloodcast\nExec=\"%s\" --autostart\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", quoted);
+        free(quoted);
         char *fresh = bloodcast_format("%s.new", path);
         unlink(fresh);
         int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
