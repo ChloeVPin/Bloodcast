@@ -47,16 +47,16 @@ static NSView *open_search(void) {
     NSView *root = g_panel.contentView, *glass = [[NSClassFromString(@"NSGlassEffectView") alloc] initWithFrame:root.bounds], *metal = [[UiMetalView alloc] initWithFrame:root.bounds];
     [glass setValue:@1 forKey:@"style"];
     metal.wantsLayer = root.wantsLayer = YES;
-    [root addSubview:glass];
+    if (glass) [root addSubview:glass];
     [root addSubview:metal];
     return root;
 }
 static void settle(void) { [CATransaction flush]; [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]]; }
 // A bar of 56 points, `tall` so far, with a list of `w` by `h` that hangs from it and `bubbles` beside it.
-static void lay(float tall, float w, float h, int bubbles, float melted) {
+static uint64_t lay(float tall, float w, float h, int bubbles, float melted) {
     float edge[15 + 12] = { 56, 0, 0, 760, 12, tall, 28, w, h, 28, w > 0 ? 20 : 0, 1, 1, 760 - bubbles * 64, 26 * melted };
     for (int i = 0; i < bubbles; i++) edge[15 + 2 * i] = 760 - (bubbles - i) * 64 + 8 - 64 * melted, edge[16 + 2 * i] = 56 + 64 * melted;
-    bloodcast_glass_sync(1, 0, edge, 15 + 2 * bubbles, NULL, 0);
+    return bloodcast_glass_sync(1, 0, edge, 15 + 2 * bubbles, NULL, 0);
 }
 static NSArray<NSView *> *glasses(NSView *in) {
     NSMutableArray *all = [NSMutableArray array];
@@ -71,8 +71,14 @@ static bool is_whole(CGFloat n) { return fabs(n - round(n)) < 0.001; }
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
-        if (!NSClassFromString(@"NSGlassEffectView")) { puts("skip  this macOS has no such glass"); return 0; }
         NSView *root = open_search();
+        if (!NSClassFromString(@"NSGlassEffectView")) {
+            check(!lay(56, 0, 0, 3, 0) && root.subviews.count == 1, @"before macOS 26 the search is told to paint its own ground");
+            check(g_panel.frame.size.height == 56, @"and a bar is as low as its window");
+            lay(500, 0, 0, 0, 0);
+            check(g_panel.frame.size.height == 500, @"which grows with it");
+            return g_failed;
+        }
         g_told = [NSCountedSet set];
         count(CAShapeLayer.class, @"setPath:");
         count(CALayer.class, @"setMask:");

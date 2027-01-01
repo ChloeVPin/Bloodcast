@@ -213,12 +213,16 @@ fn check_typing(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
         }
         5 => {
             expect(mut c, "Tab opens the clipboard history", s.mode is .Clipboard)
+            // macOS 15 has no glass, and there the search paints a light ground by itself.
+            if s.headless { s.pane.words_light = .Some(true) }
             post_key(p.sh, 27)
             post_text(p.sh, "s")
         }
         6 => {
             expect(mut c, "Esc goes back, and typing still searches after a click", p.visible && s.mode is .All && s.query == "s")
+            if s.headless { expect(mut c, "a light search without glass paints its ground", s.os is .Linux || ground(s) is .Paint) }
             save_palette(mut c, s, p, "02-typed")
+            if s.headless { s.pane.words_light = .None }
             post_key(p.sh, 27)
             post_key(p.sh, 27)
         }

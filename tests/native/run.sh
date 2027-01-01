@@ -12,14 +12,25 @@ wanted() { [ "$only" = "  " ] || case $only in *" $1 "*) ;; *) return 1 ;; esac;
 for one; do grep -Eq "^build (.*/)?$one |^for one in .*\b$one\b|^ *run $one " tests/native/run.sh || { echo "There is no check called $one." >&2; exit 2; }; done
 # `talk` starts `naughty`.
 case $only in *" talk "*) only="$only naughty " ;; esac
+# Their code asks how new macOS is. They run a second time as on macOS 15, named `settings_15` and so on.
+older=" settings allow liquid glass films app "
 # build NAME WHAT...: notes what clang is to compile. NAME is the file it makes in $tmp.
-build() { wanted "$(basename "$1")" && echo "$@" >> "$tmp/builds" || true; }
+build() {
+    case $older in *" $1 "*) set -- "$@" -mmacosx-version-min=15.0 tests/native/as_macos15.m ;; esac
+    wanted "$(basename "$1")" && echo "$@" >> "$tmp/builds" || true
+}
 # run NAME COMMAND...: begins a check beside the others. `told` waits for them.
 run() {
     name=$1
     shift
     # Both halves of `talk` are one program.
     case $name in talk_lock|talk_talk) wanted talk || return 0 ;; *) wanted "$name" || return 0 ;; esac
+    begin "$name" "$@"
+    case $older in *" $name "*) begin "${name}_15" env BLOODCAST_MACOS_15=1 "$@" ;; esac
+}
+begin() {
+    name=$1
+    shift
     names="$names $name"
     printf '%s\n' "$@" > "$tmp/$name.args"
     { code=0; "$@" > "$tmp/$name.said" 2>&1 || code=$?; echo $code > "$tmp/$name.code"; } &
@@ -151,11 +162,10 @@ run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   t
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
-mkdir "$tmp/home"
 mkdir "$tmp/talk-home"
 run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
 for half in lock talk; do run "talk_$half" "$tmp/talk" "$tmp/naughty" $half; done
-run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
+run films sh -c 'CFFIXED_USER_HOME=$(mktemp -d "$1/home.XXXXXX") exec "$1/films"' films "$tmp"
 told
 [ -n "$failed" ] || exit 0
 for name in $failed; do
