@@ -13,7 +13,7 @@
 
 // Runs a tool and puts what it prints into `out`. The ones used here talk to the sound server and answer at once, unless
 // that hangs.
-bool bloodcast_tool(char *out, size_t cap, const char *line) {
+bool bloodcast_hear_tool(char *out, size_t cap, const char *line) {
     int ends[2], status = -1;
     pid_t child;
     char full[800];
@@ -52,32 +52,32 @@ static bool level_of(bool in, bool *wire, int *level, bool *mute) {
     char line[200], told[4000];
     float part = 0;
     snprintf(line, sizeof line, "wpctl get-volume %s", in ? "@DEFAULT_AUDIO_SOURCE@" : "@DEFAULT_AUDIO_SINK@");
-    if ((*wire = bloodcast_tool(told, sizeof told, line) && sscanf(told, "Volume: %f", &part) == 1)) {
+    if ((*wire = bloodcast_hear_tool(told, sizeof told, line) && sscanf(told, "Volume: %f", &part) == 1)) {
         *level = (int)(part * 100 + 0.5f);
         *mute = strstr(told, "[MUTED]") != NULL;
         return true;
     }
     const char *kind = in ? "source" : "sink", *device = in ? "@DEFAULT_SOURCE@" : "@DEFAULT_SINK@", *sign;
     snprintf(line, sizeof line, "pactl get-%s-volume %s", kind, device);
-    if (!bloodcast_tool(told, sizeof told, line) || !(sign = strchr(told, '%'))) return false;
+    if (!bloodcast_hear_tool(told, sizeof told, line) || !(sign = strchr(told, '%'))) return false;
     while (sign > told && sign[-1] >= '0' && sign[-1] <= '9') sign--;
     *level = atoi(sign);
     snprintf(line, sizeof line, "pactl get-%s-mute %s", kind, device);
-    *mute = bloodcast_tool(told, sizeof told, line) && strstr(told, "yes");
+    *mute = bloodcast_hear_tool(told, sizeof told, line) && strstr(told, "yes");
     return true;
 }
 
 static bool set_level(bool wire, int level) {
     char line[100], told[100];
     snprintf(line, sizeof line, wire ? "wpctl set-volume @DEFAULT_AUDIO_SINK@ %d%%" : "pactl set-sink-volume @DEFAULT_SINK@ %d%%", level);
-    return bloodcast_tool(told, sizeof told, line);
+    return bloodcast_hear_tool(told, sizeof told, line);
 }
 
 static bool set_mute(bool in, bool wire, bool mute) {
     char line[100], told[100];
     if (wire) snprintf(line, sizeof line, "wpctl set-mute %s %d", in ? "@DEFAULT_AUDIO_SOURCE@" : "@DEFAULT_AUDIO_SINK@", mute);
     else snprintf(line, sizeof line, "pactl set-%s-mute %s %d", in ? "source" : "sink", in ? "@DEFAULT_SOURCE@" : "@DEFAULT_SINK@", mute);
-    return bloodcast_tool(told, sizeof told, line);
+    return bloodcast_hear_tool(told, sizeof told, line);
 }
 
 // Only a Mac is late with that.

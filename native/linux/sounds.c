@@ -20,16 +20,16 @@ static bool is_late(const Question *q) { return bloodcast_now_ns() - q->asked > 
 
 // Returns whether it was PipeWire that knew them. `reached` tells whether any sound server answered.
 static bool look(Sounds *s, char *told, bool *reached) {
-    if (bloodcast_in_path("wpctl") && bloodcast_tool(told, MOST_TOLD, "pw-dump")) {
+    if (bloodcast_in_path("wpctl") && bloodcast_hear_tool(told, MOST_TOLD, "pw-dump")) {
         *reached = true;
         heard_pipewire(s, told);
         mark_used(s);
         // PipeWire can be there for the screen alone, beside PulseAudio.
         if (s->count) return true;
     }
-    if (!bloodcast_tool(told, MOST_TOLD, "pactl info")) return false;
+    if (!bloodcast_hear_tool(told, MOST_TOLD, "pactl info")) return false;
     heard_info(s, told);
-    for (int in = 0; in < 2; in++) if (bloodcast_tool(told, MOST_TOLD, in ? "pactl list sources" : "pactl list sinks")) { *reached = true; heard_pulse(s, told, in); }
+    for (int in = 0; in < 2; in++) if (bloodcast_hear_tool(told, MOST_TOLD, in ? "pactl list sources" : "pactl list sinks")) { *reached = true; heard_pulse(s, told, in); }
     mark_used(s);
     return false;
 }
@@ -39,12 +39,12 @@ static void move_streams(char *told, unsigned from, unsigned to, bool in) {
     const char *kind = in ? "source-output" : "sink-input";
     char line[100], none[100];
     snprintf(line, sizeof line, "pactl list short %ss", kind);
-    if (!bloodcast_tool(told, MOST_TOLD, line)) return;
+    if (!bloodcast_hear_tool(told, MOST_TOLD, line)) return;
     for (const char *p = told; p; p = next_line(p)) {
         unsigned stream, at;
         if (sscanf(p, "%u\t%u\t", &stream, &at) != 2 || at != from) continue;
         snprintf(line, sizeof line, "pactl move-%s %u %u", kind, stream, to);
-        bloodcast_tool(none, sizeof none, line);
+        bloodcast_hear_tool(none, sizeof none, line);
     }
 }
 
@@ -53,7 +53,7 @@ static bool choose_by_name(const char *node, bool in) {
     char line[700], told[1000];
     if (node[strspn(node, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-")]) return false;
     snprintf(line, sizeof line, "pw-metadata 0 default.configured.audio.%s '{\"name\":\"%s\"}' Spa:String:JSON", in ? "source" : "sink", node);
-    return bloodcast_tool(told, sizeof told, line);
+    return bloodcast_hear_tool(told, sizeof told, line);
 }
 
 static const char *choose(const Question *q, const Sounds *s, char *told, bool wire) {
@@ -64,7 +64,7 @@ static const char *choose(const Question *q, const Sounds *s, char *told, bool w
     if (is_late(q)) return "late";
     if (wire) snprintf(line, sizeof line, "wpctl set-default %u", to->number);
     else snprintf(line, sizeof line, "pactl set-default-%s %u", in ? "source" : "sink", to->number);
-    if (!bloodcast_tool(told, MOST_TOLD, line) && !(wire && choose_by_name(q->node, in))) return "late";
+    if (!bloodcast_hear_tool(told, MOST_TOLD, line) && !(wire && choose_by_name(q->node, in))) return "late";
     if (!wire && from && from != to) move_streams(told, from->number, to->number, in);
     return "done";
 }
