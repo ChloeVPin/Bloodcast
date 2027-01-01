@@ -105,6 +105,13 @@ test "the defaults come back, and leave what is about the user" {
     assert s.prefs.bar == "list" && !s.prefs.updates && s.prefs.clip_hours == 24
 }
 
+test "a change in Settings leaves alone what settings.txt tries out" {
+    let s = changing()
+    s.prefs.trial = ["letters"]
+    update(mut s, .Pane(.Appear("dark")))
+    assert s.prefs.appearance == "dark" && s.prefs.trial == ["letters"]
+}
+
 test "every setting is written the way it is read" {
     let bad: Vec<str> = []
     let p = parse_prefs("search_bar = bubbles\nbubbles = emoji, files\nclipboard_hours = 8\nclipboard_skip = Mail, Bank\nfiles_in = mac\nfiles_by = bloodcast\nweb = kagi\nglass = 40\nappearance = dark\nlanguage = de\ncurrency = on\nupdates = off\n", mut bad)
