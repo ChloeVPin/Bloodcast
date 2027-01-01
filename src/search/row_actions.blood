@@ -22,6 +22,7 @@ fn second_action(s: State, item: ResultItem) -> Action {
     if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
     if is_script(item) { return .Edit(script_path(s, item)) }
     if note_of(s, item) is .Some(n) { return .Copy(n.text) }
+    if process_of(s, item) is .Some(p) { return .Reveal(if p.app.starts_with("/") { p.app.clone() } else { p.path.clone() }) }
     if event_of(s, item) is .Some(e) { return if e.call.len() > 0u64 { .Open(e.call.clone()) } else { .None } }
     let main = action_of(s, item)
     let copy = copying(main)
@@ -123,7 +124,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         for i in 0..p.ports.len() { if i < 3u64 { first.push(MenuItem { label: "Open localhost:${p.ports[i]}", act: .Run(.Open("http://localhost:${p.ports[i]}")) }) } }
         first.push(MenuItem { label: "Copy Process ID", act: .Run(.Copy("${p.pid}")) })
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(p.path.clone())) })
-        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(if p.app.starts_with("/") { p.app.clone() } else { p.path.clone() })), hint: "⌘↩" })
+        first.push(MenuItem { label: s.os.show_label(), act: .Run(second_action(s, item)), hint: "⌘↩" })
         first.push(MenuItem { label: "Force Quit", act: .AskFirst { question: "Force Quit ${told_apart(s, p)} now?", act: .Stop { pid: p.pid, path: p.path.clone(), force: true } }, danger: true, apart: true })
     }
     if item.kind is .Timer { if main is .StopTimer(id) {

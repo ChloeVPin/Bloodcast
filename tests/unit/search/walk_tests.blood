@@ -263,3 +263,46 @@ test "whatever is done while windows and settings are open, nothing sticks or po
     }
     assert wrong == ""
 }
+
+test "Cmd+Return does what the menu and the hint say that it does" {
+    let wrong = ""
+    let queries = ["", "> ls -la", "> ", "github", "wiki", "wiki ab", "restart", "2+2", "5 usd", "timer 10m", "stopwatch", "zzzz", "quit notes", "welcome", "lorem", "uuid", "color", "define apple", "ssh", "note", "translate hallo", "clear", "empty", "#ff0000", "https://a.example", "tea"]
+    for mode in [Mode.All, .Clipboard, .Files, .Screenshots, .Snippets, .Emoji, .Apps, .Windows, .Notes, .Projects, .Events, .Bookmarks, .Processes, .Menus, .Examples] {
+        for q in queries {
+            if q.len() > 0u64 && !(mode is .All) { continue }
+            let s = walk_state()
+            s.pane.open = false
+            s.prefs.calendar = true
+            update(mut s, .SetMode(mode))
+            update(mut s, .SetQuery(q.clone()))
+            if mode is .Processes { 
+                s.processes.all = [Process { pid: 501, path: "/Applications/Safari.app/Contents/MacOS/Safari", app: "/Applications/Safari.app", name: "Safari", bytes: 9 }, Process { pid: 77, path: "/usr/local/bin/node", name: "node", ports: [3000u64], bytes: 8 }]
+                rebuild(mut s)
+            }
+            if mode is .Menus { made_up_menus(mut s) }
+            if mode is .Files | .Screenshots {
+                s.look.asked = wanted_files(s)
+                take_found(mut s, "${s.look.asked.replace("\n", "\t")}\n/a/one.png\tt\t1\t2\t9:41\tToday")
+            }
+            if !(mode is .All) { assert s.results.len() > 0u64 }
+            for i in 0..s.results.len() {
+                let t = s.clone()
+                t.sel = i
+                let item = t.results[i].clone()
+                reveal_selection(mut t)
+                let keyed = t.clone()
+                update(mut keyed, .SecondAction)
+                let hint = second_label(t, item)
+                update(mut t, .OpenActions)
+                let at = t.menu.items.find_index(|m| m.hint == "⌘↩")
+                let line = "${mode}|$q|${item.kind}|${item.title}|${primary_label(t, item)}|$hint|"
+                for m in t.menu.items { line.push("${m.label}${if m.hint.len() > 0u64 { " ${m.hint}" } else { "" }}${if m.danger { " !" } else { "" }}, ") }
+                if at is .Some(n) {
+                    update(mut t, .Pick(n))
+                    if t.action != keyed.action || t.query != keyed.query { wrong.push("$line\n") }
+                } else if !(keyed.action is .None) && hint.len() > 0u64 && t.menu.open { wrong.push("no row: $line\n") }
+            }
+        }
+    }
+    assert wrong == ""
+}
