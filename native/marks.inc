@@ -133,7 +133,8 @@ static Marks open_marks(const char *file) {
             if (m.size - at < sizeof one) return close_marks(&m), m;
             memcpy(&one, m.map + at, sizeof one);
             next = at + sizeof one + one.len;
-            if (one.len > MARKS_MOST || one.len & (one.len - 1) || (one.len && one.len < 8) || next > m.size) return close_marks(&m), m;
+            // No key is 0, but what a disk never wrote is.
+            if (!one.key || one.len > MARKS_MOST || one.len & (one.len - 1) || (one.len && one.len < 8) || next > m.size) return close_marks(&m), m;
             if (pass) *slot_for(&m, one.key) = (uint32_t)at;
             else m.count++;
         }

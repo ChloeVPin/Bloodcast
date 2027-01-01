@@ -477,6 +477,18 @@ static void check_marks(NSString *folder) {
     if (marks_kept() + 20 > before) printf("FAIL  files: of %zu marks %zu stay when a folder is left out\n", before, marks_kept()), g_bad = 1;
     stat(marks_path(true).fileSystemRepresentation, &st);
     if ((st.st_mode & 0777) != 0600) puts("FAIL  files: others can read the marks"), g_bad = 1;
+    // As a disk leaves it when the power goes: as long as it was to be, and empty from somewhere on.
+    NSData *whole = [NSData dataWithContentsOfFile:marks_path(true)];
+    int taken = 0;
+    for (NSUInteger i = 1; i < 200; i++) {
+        NSMutableData *half = [whole mutableCopy];
+        NSUInteger from = sizeof(MarksHead) + (whole.length - sizeof(MarksHead)) / 2 * i / 200;
+        [half resetBytesInRange:NSMakeRange(from, half.length - from)];
+        [half writeToFile:marks_path(true) atomically:NO];
+        taken += marks_kept() > 0;
+    }
+    if (taken) printf("FAIL  files: marks with an empty end are taken %d times\n", taken), g_bad = 1;
+    [whole writeToFile:marks_path(true) atomically:NO];
     truncate(marks_path(true).fileSystemRepresentation, st.st_size - 3);
     let_list_age();
     expect(@"after the marks broke", answer_as(@"files\nw", @"zqone8", @"text 8.txt"), @"text 8.txt");
