@@ -84,6 +84,19 @@ test "nothing is written over, not even a link that leads nowhere" {
     for deal in [Deal.Copy, .Move, .Rename] { for os in [Os.Mac, .Linux] { assert filing_script(os, deal, "/a", "/b").contains("if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then ") } }
 }
 
+test "choosing in a very full folder says how many it leaves out" {
+    let s = asked(ask_folder("/home/me/Downloads/plan.md", false))
+    update(mut s, .SetQuery("/srv/"))
+    s.look.folder = Folder { path: "/srv" }
+    let told = "+\n"
+    for i in 0..1000u64 { told.push("d$i\n") }
+    take_folder(mut s, told)
+    rebuild(mut s)
+    assert s.results.len() == 400u64 && s.results[0].section == "This folder" && s.results[1].section == "/srv, 399 of 1000"
+    update(mut s, .SetQuery("/srv/99"))
+    assert s.results.len() == 19u64 && s.results[0].section == "/srv"
+}
+
 test "a folder does not go into itself, and a copy may stay beside the original" {
     let s = asked(ask_folder("/home/me/Documents", false))
     assert shown_titles(s) == "Downloads"
