@@ -1,0 +1,113 @@
+namespace bloodcast
+
+priv fn own(name: str) -> str { "${tester()}/$name" }
+
+test "lists put back from a backup are not written over by the next use" {
+    provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        std.sys.write_text(own("favorites.txt"), "app:/a")?
+        std.sys.write_text(own("habits.tsv"), "app:/a\t1\t100\n")?
+        let s = State { now: 1000 }
+        load_all(mut s)
+        assert s.favorites.len() == 1u64 && s.habits.len() == 1u64
+        std.sys.write_text(own("favorites.txt"), "app:/a\napp:/b\napp:/c")?
+        std.sys.write_text(own("hidden.txt"), "app:/d")?
+        std.sys.write_text(own("habits.tsv"), "app:/a\t1\t100\napp:/b\t3\t200\n")?
+        // A shortcut, with the palette hidden.
+        note_use(mut s.habits, "app:/e", 1000)
+        s.habits_dirty = true
+        save_kinds(mut s, 1000)
+        assert !s.habits_dirty && s.favorites.len() == 3u64 && s.hidden.contains("app:/d")
+        assert (std.sys.Fs.read_text(own("favorites.txt")) ?? "").contains("app:/c") && (std.sys.Fs.read_text(own("hidden.txt")) ?? "").contains("app:/d")
+        for key in ["app:/a", "app:/b", "app:/e"] { assert (std.sys.Fs.read_text(own("habits.tsv")) ?? "").contains(key) }
+    }
+}
+
+test "what was marked here stays when the file changed as well, and a file that is gone or empty changes nothing" {
+    provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        std.sys.write_text(own("favorites.txt"), "app:/a")?
+        let s = State { now: 1000 }
+        load_all(mut s)
+        s.favorites.push("app:/b")
+        std.sys.write_text(own("favorites.txt"), "app:/other")?
+        take_lists(mut s)
+        assert s.favorites == ["app:/a", "app:/b"]
+        s.habits_dirty = true
+        save_kinds(mut s, 1000)
+        std.sys.write_text(own("favorites.txt"), "")?
+        take_lists(mut s)
+        std.sys.Fs.remove(own("favorites.txt"))?
+        take_lists(mut s)
+        assert s.favorites == ["app:/a", "app:/b"]
+    }
+}
+
+test "files edited outside are noticed once at the next opening" {
+    provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 10 * QUIET_NS })
+        std.sys.Fs.make_dir_all(own("snippets/work"))?
+        std.sys.write_text(own("snippets/work/Reply.md"), "Hello")?
+        let s = State { now: 1000 }
+        load_all(mut s)
+        // The first start wrote those that were missing.
+        reload_files(mut s)
+        s.shows = 1
+        assert !files_changed(mut s)
+        std.sys.write_text(own("snippets/work/Reply.md"), "Good morning")?
+        // Not twice at one opening, and not over a change that is not saved yet.
+        assert !files_changed(mut s)
+        s.shows = 2
+        s.changed = [("clipboard", "off")]
+        assert !files_changed(mut s)
+        s.changed.clear()
+        assert files_changed(mut s)
+        reload_files(mut s)
+        assert s.snippets.any(|x| x.body == "Good morning")
+        for name in ["settings.txt", "commands.tsv", "scripts/hello.sh", "snippets/New.md"] {
+            s.shows += 1u64
+            assert !files_changed(mut s)
+            s.shows += 1u64
+            std.sys.write_text(own(name), "# other\n")?
+            assert files_changed(mut s)
+            reload_files(mut s)
+        }
+        // All of it gone is no reason to start from the beginning.
+        std.sys.Fs.remove(own("settings.txt"))?
+        s.shows += 1u64
+        assert !files_changed(mut s)
+    }
+}
+
+@tag("mac")
+test "a file that is still being written is waited for, and one as long as before is noticed" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let said: Vec<bool> = []
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all("${own_in(home)}/snippets")
+            // One that lies in another folder, as those do that are synced.
+            let _ = try std.sys.write_text("$home/a.md", "one")
+            let _ = try std.sys.Fs.symlink("$home/a.md", "${own_in(home)}/snippets/a.md")
+            let s = State { now: 1000 }
+            reload_files(mut s)
+            reload_files(mut s)
+            let _ = try std.sys.write_text("$home/a.md", "two")
+            let last: i64 = 0
+            let _ = files_mark(mut last)
+            std.sys.Clock.Test.advance(std.time.Duration { ns: last + QUIET_NS / 2 })
+            s.shows = 1
+            said.push(files_changed(mut s))
+            std.sys.Clock.Test.advance(std.time.Duration { ns: QUIET_NS })
+            said.push(files_changed(mut s))
+            said.push(files_changed(mut s))
+        }
+        tmp.close_quiet()
+        assert said == [false, true, false]
+    }
+}

@@ -206,6 +206,8 @@ pub struct State {
     pub changed: Vec<(str, str)> = []
     /// What of it could not be written yet, see changes.blood.
     pub saving: Saving = Saving {}
+    /// What the files were like when they were read, see outside.blood.
+    pub outside: Outside = Outside {}
     /// Aliases and global shortcuts, in the order of their file, and what the window changed in them.
     pub bindings: Vec<Binding> = []
     pub binding_edits: Vec<BindingEdit> = []
@@ -362,6 +364,7 @@ fn load_all(mut s: State) needs { Native, std.sys.Fs, std.sys.Env } {
     s.hidden = load_hidden(mut unread)
     s.timers = load_timers(mut unread)
     s.watch = load_watch()
+    note_lists(mut s)
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
     rebuild(mut s)
@@ -370,6 +373,8 @@ fn load_all(mut s: State) needs { Native, std.sys.Fs, std.sys.Env } {
 /// Reload commands, snippets, settings and bindings from disk, keeping apps, clipboard history and what is selected.
 pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let problems: Vec<str> = []
+    let last: i64 = 0
+    s.outside.files = files_mark(mut last)
     let was = s.prefs.clone()
     s.prefs = load_prefs(was, mut problems)
     if s.prefs.currency != was.currency { switch_rates(mut s) }

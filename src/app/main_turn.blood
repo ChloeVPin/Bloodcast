@@ -25,7 +25,7 @@ struct Turns {
 }
 
 // Read the files of the user again: when that is asked for, and when they may have been edited since.
-priv fn turn_reload(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.WindowHost, Native, std.sys.Fs, std.sys.Env } {
+priv fn turn_reload(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     if s.need_reload {
         s.need_reload = false
         if !s.sandbox { reload_all(mut s) }
@@ -43,7 +43,8 @@ priv fn turn_reload(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui
         sync_menus(s)
         s.dirty = true
     }
-    if s.edited && p.visible && s.shows != t.read_at {
+    let late = p.visible && !s.sandbox && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS
+    if (s.edited && p.visible && s.shows != t.read_at) || (late && files_changed(mut s)) {
         // The user may have saved something in their editor since.
         t.read_at = s.shows
         let lines = s.row_lines.clone()
@@ -201,13 +202,13 @@ priv fn turn_into_palette(mut s: State, mut p: PaletteWindow) -> bool needs { ui
 }
 
 // The palette is wanted, and stands beside Settings only while something in that is not finished.
-priv fn open_palette(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Native, std.sys.Clock } {
+priv fn open_palette(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     let busy = s.pane.importing.shows() || s.pane.editor.path.len() > 0u64 || Native.form_busy() == 1u64
     if busy || !turn_into_palette(mut s, mut p) { p.show(mut s) }
 }
 
 // Show the palette, or let it go.
-priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Native, std.sys.Clock } {
+priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     if s.summon {
         s.summon = false
         s.toggle = false
@@ -236,7 +237,7 @@ priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Nat
 }
 
 // Open the settings window, or go from it back to the palette.
-priv fn turn_settings(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWindow>) needs { ui.WindowHost, Native, std.sys.Clock } {
+priv fn turn_settings(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWindow>) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     if s.pane.show {
         s.pane.show = false
         s.pane.turns = false

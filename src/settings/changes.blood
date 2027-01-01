@@ -222,7 +222,11 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
 /// told once: on the palette, or the next time it opens.
 fn save_kinds(mut s: State, now: i64) needs { std.sys.Fs, std.sys.Env } {
     if (!s.habits_dirty && !s.timers_dirty) || (now < s.saving.again && s.saving.again - now <= SAVE_AGAIN_S) { return }
-    s.habits_dirty = s.habits_dirty && !s.sandbox && !(save_habits(s.habits, s.favorites) && save_hidden(s.hidden))
+    if s.habits_dirty && !s.sandbox {
+        take_lists(mut s)
+        s.habits_dirty = !(save_habits(s.habits, s.favorites) && save_hidden(s.hidden))
+        if !s.habits_dirty { note_lists(mut s) }
+    } else { s.habits_dirty = false }
     s.timers_dirty = s.timers_dirty && !s.sandbox && !save_timers(s)
     if !s.habits_dirty && !s.timers_dirty {
         s.saving.again = 0

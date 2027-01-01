@@ -215,8 +215,9 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
     s.dirty = true
 }
 
-fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
+fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     s.now = wall_seconds()
+    take_lists(mut s)
     prepare_layout(s)
     let front = if s.headless { "" } else { front_app(!s.sandbox) }
     if s.setup.on && !s.headless { p.be_regular(true) } else if front.len() > 0u64 { p.be_regular(false) }

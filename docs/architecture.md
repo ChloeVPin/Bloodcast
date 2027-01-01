@@ -31,6 +31,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `kept_copies.blood` | Copies that outlive Bloodcast, for those who want that: when they are read, written and deleted |
 | `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
 | `files.blood` | Reading and writing the user's own folder without ever losing a file |
+| `outside.blood` | Noticing files in it that an editor, a backup or another computer changed while Bloodcast runs |
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock |
