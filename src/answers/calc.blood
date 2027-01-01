@@ -985,7 +985,7 @@ priv fn is_share(q: str) -> bool { q.ends_with("%") && all_digits(q.replace("%",
 
 /// Whether `q` adds percentages to others: `20% + 30%`.
 priv fn all_shares(q: str) -> bool {
-    let parts = q.replace("-", "+").split("+")
+    let parts = (if q.starts_with("-") { q[1u64..].clone() } else { q.clone() }).replace("-", "+").split("+")
     parts.len() > 1u64 && parts.all(|p| is_share(p.trim()))
 }
 

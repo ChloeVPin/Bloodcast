@@ -263,7 +263,7 @@ test "the ends of a range can be parts of one" {
 }
 
 test "percentages are added to each other, and to anything else as a share of it" {
-    assert quick("20% + 30%") == .Some("50%") && quick("50%-20%") == .Some("30%") && quick("20% + 30% + 10%") == .Some("60%") && quick("10% - 25%") == .Some("-15%")
+    assert quick("20% + 30%") == .Some("50%") && quick("50%-20%") == .Some("30%") && quick("20% + 30% + 10%") == .Some("60%") && quick("10% - 25%") == .Some("-15%") && quick("-20% + 30%") == .Some("10%")
     assert quick("100 + 20% + 30%") == .Some("156") && quick("20% + 5") == .Some("5.2")
 }
 
