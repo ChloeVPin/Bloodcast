@@ -422,3 +422,12 @@ test "mail is found however it is written" {
         assert s.results[0].title == "Mail"
     }
 }
+
+test "a list of what is to do is in Reminders" {
+    let s = State { apps: [AppEntry { name: "Reminders", path: "/System/Applications/Reminders.app" }] }
+    name_known(mut s.apps)
+    for typed in ["todo", "to-do", "to do", "tasks"] {
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.results[0].title == "Reminders"
+    }
+}
