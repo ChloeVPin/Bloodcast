@@ -224,9 +224,19 @@ priv fn long_count(bytes: [u8], mut at: u64, start: u64) -> Option<u64> {
 /// The newest of the files that Firefox writes, such as `bookmarks-2026-12-27_412_Ab3=.jsonlz4`, or `""`.
 pub fn newest_backup(names: Vec<str>) -> str {
     let best = ""
+    let best_date = ""
+    let best_number: u64 = 0
     for n in names {
-        if !n.starts_with("bookmarks-") || !n.ends_with(".jsonlz4") || n.len() < 28u64 || !n.is_char_boundary(20u64) { continue }
-        if best.len() == 0u64 || n[0u64..20u64].cmp(best[0u64..20u64]) is .Greater { best = n.clone() }
+        if !n.starts_with("bookmarks-") || !n.ends_with(".jsonlz4") || n.len() < 28u64 || !n.is_char_boundary(20u64) || n.byte(20u64) != 95u8 || !n.is_char_boundary(21u64) { continue }
+        let date = n[10u64..20u64].clone()
+        let rest = n[21u64..n.len() - 8u64].clone()
+        let cut = rest.find("_") ?? continue
+        let number = std.text.parse_u64(rest[0u64..cut]) ?? continue
+        if best.len() == 0u64 || date.cmp(best_date) is .Greater || (date == best_date && (number > best_number || (number == best_number && n.cmp(best) is .Greater))) {
+            best = n.clone()
+            best_date = date
+            best_number = number
+        }
     }
     best
 }

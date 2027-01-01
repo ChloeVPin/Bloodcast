@@ -76,6 +76,10 @@ test "folders within folders without end" {
 
 test "the newest backup, whatever its number" {
     assert newest_backup(["bookmarks-2026-12-26_900_zz.jsonlz4", "bookmarks-2026-12-27_12_aa.jsonlz4", "bookmarks-2026-12-27.json", "bookmarks-9.jsonlz4", "other"]) == "bookmarks-2026-12-27_12_aa.jsonlz4"
+    assert newest_backup(["bookmarks-2026-12-27_12_aa.jsonlz4", "bookmarks-2026-12-27_900_bb.jsonlz4"]) == "bookmarks-2026-12-27_900_bb.jsonlz4"
+    assert newest_backup(["bookmarks-2026-12-27_900_bb.jsonlz4", "bookmarks-2026-12-27_12_aa.jsonlz4"]) == "bookmarks-2026-12-27_900_bb.jsonlz4"
+    assert newest_backup(["bookmarks-2026-12-27_9_aa.jsonlz4", "bookmarks-2026-12-27_10_bb.jsonlz4"]) == "bookmarks-2026-12-27_10_bb.jsonlz4"
+    assert newest_backup(["bookmarks-2026-12-27_bad_aa.jsonlz4"]) == ""
     assert newest_backup([]) == ""
 }
 
