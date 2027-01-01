@@ -239,3 +239,14 @@ test "actions in Russian are found by the words people use" {
         assert s.results.len() > 0u64 && s.results[0].key == key
     }
 }
+
+test "the day of a year names the year, and not so many days" {
+    provide { std.sys.SystemFs } {
+        for (code, said) in [("zh-Hans", "{3} 年"), ("zh-Hant", "{3} 年"), ("zh-HK", "{3} 年"), ("ja", "{3}年"), ("ko", "{3}년"), ("hu", "{3} {2}. napja"), ("tr", "{3} yılının"), ("kk", "{3} жылдың"), ("bn", "{3} সালের"), ("ta", "{3} ஆம் ஆண்டின்")] {
+            let po = std.sys.Fs.read_text("languages/$code.po") ?? ""
+            let at = po.find("msgid \"Week {1} · day {2} of {3}\"") ?? po.len()
+            let tail = po[at..].clone()
+            assert "$code ${tail[0u64..tail.floor_char_boundary(std.num.min<u64>(160u64, tail.len()))].contains(said)}" == "$code true"
+        }
+    }
+}
