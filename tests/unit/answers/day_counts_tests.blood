@@ -71,3 +71,11 @@ test "times in other places, said in more ways" {
     assert (other_way("3pm in tokyo", m) ?? Answer { text: "" }).text == "8:00 AM" && other_way("3pm london", m) is .None && other_way("what time is 9am in new york", m) is .None
     assert [a.text.clone() for a in several_places("time in london and tokyo", m)] == ["14:46", "23:46"] && several_places("3pm london in tokyo and new york", m).len() == 2u64 && several_places("time in london and love", m).len() == 0u64
 }
+
+test "the day of the year is the number of the day" {
+    let m = Moment { now: 1835440440i64, offset: 0i64, zone: "Europe/London" }
+    assert (answer("day of the year", m) ?? Answer { text: "" }).text == "Day 60"
+    assert (answer("day of year", m) ?? Answer { text: "" }).text == "Day 60"
+    assert (answer("days left in the year", m) ?? Answer { text: "" }).text == "306 days"
+}
+

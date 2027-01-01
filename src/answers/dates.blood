@@ -870,6 +870,8 @@ priv fn longer_text(from: i64, to: i64, unit: Option<u64>) -> str {
 }
 
 priv fn until_day(mut r: Reader, m: Moment) -> Option<Answer> {
+    // `day of the year` is the number of the day, not days left of it.
+    if r.peek(0u64) == "day" && r.peek(1u64) == "of" { return .None }
     let many = r.phrase("how many")
     let unit = r.unit()
     let ask = unit is .Some(_)
