@@ -284,11 +284,28 @@ pub fn found_score(f: Search, s: State, k: Findable, title: str, wanted: u64) ->
     std.num.max<i64>(best_found(f.q, k), pinyin_score(s.pinyin, f.q, title))
 }
 
+/// As much as being called what was typed by one of the other names, such as Turn Off Screen for Sleep Displays: a little less than
+/// beginning with it. A page of the settings only has such a thing on it.
+const CALLED: i64 = 815
+const HOLDS: i64 = 550
+
+/// Whether one of `names`, which are apart by `, `, is the whole of what was typed.
+fn named_whole(f: Search, names: str) -> bool {
+    let from: u64 = 0
+    while find_ci(f.q, names, from) is .Some(at) {
+        let end = at + f.q.len()
+        if (at == 0u64 || names.byte(at - 1u64) == 32u8 && at > 1u64 && names.byte(at - 2u64) == 44u8) && (end == names.len() || names.byte(end) == 44u8) { return true }
+        from = end
+    }
+    false
+}
+
 /// The same for a text of Bloodcast's own, which has its name in the user's language and in English.
-priv fn own_score(f: Search, s: State, title: str, also: str) -> i64 {
+priv fn own_score(f: Search, s: State, title: str, also: str, called: i64 = HOLDS) -> i64 {
     if f.q.len() == 0u64 { return 0 }
     let said = s.tongue.word(title)
     let fit = fit_score(f, s, title, also)
+    if fit > 0 && fit < called && named_whole(f, also) { fit = called }
     if said == title { fit } else { std.num.max<i64>(fit, fit_score(f, s, said, "")) }
 }
 
@@ -322,6 +339,7 @@ priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
     // Whatever is called that comes first. Only whole words and how they begin count here.
     let what = if app.words.len() == 0u64 || f.guess || f.q.len() < 3u64 { -1i64 } else { score_words(f.q, app.words) }
     let best = if file > shown { file } else { shown }
+    if best < CALLED && (named_whole(f, app.words) || (find_ci("apple ", f.q, 0u64) == .Some(0u64) && app.path.starts_with("/System/") && eq_ci(f.q[6u64..], plain(app.name)))) { return CALLED }
     if what >= 700 && what - WORDS_PENALTY > best { what - WORDS_PENALTY } else { best }
 }
 
@@ -513,7 +531,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
         // "set" is for the settings, and "stop" for a timer that runs.
         let bias: i64 = if en.deed is .Some(.Volume(_)) || (en.deed is .Some(.Stopwatch) && s.watch is .None && s.timers.len() > 0u64) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
-        let .Some(score) = rank(f, own_score(f, s, en.name, en.words), bias, key) else { continue }
+        let .Some(score) = rank(f, own_score(f, s, en.name, en.words, CALLED), bias, key) else { continue }
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else if en.deed == .Some(.Stopwatch) { watch_note(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
@@ -949,14 +967,17 @@ pub fn rebuild(mut s: State) {
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
                 let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
+                let called = found && out.any(|r| r.score >= CALLED - 30)
                 if !found {
                     f = add_told(mut out, s, asked) ?? f
                     if out.len() == 0u64 { add_site(mut out, s, asked) }
                     if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if timers.len() > 0u64 { OFFER_SCORE - 20 } else if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
-                add_meant_pages(mut out, s, asked)
-                add_named_apps(mut out, s, app_in(asked))
+                if !called {
+                    add_meant_pages(mut out, s, asked)
+                    add_named_apps(mut out, s, app_in(asked))
+                }
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && out.len() == 0u64 { if begun_in_speech(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {

@@ -149,3 +149,15 @@ test "what is hidden survives a restart, and nobody gets a file for nothing" {
         assert load_hidden(mut bad) == ["app:a"]
     }
 }
+
+test "what something is also called comes before names that only hold the words" {
+    let s = State { os: .Mac, settings: settings_panes(.Mac), system: builtin_system(.Mac, Desk {}) }
+    s.apps = [AppEntry { name: n.clone(), path: "/System/Applications/$n.app" } for n in ["Calendar", "Music", "System Settings", "Utilities/Terminal"]]
+    s.apps[3].name = "Terminal"
+    name_known(mut s.apps)
+    take_places(mut s, settings_panes(.Mac), "10\tx\tTurn off display when inactive\t\n10\ty\tPower off when idle\t\n10\tz\tSchedule downtime\t\n10\tw\tNight Shift options\t")
+    for c in [("turn off screen", "Sleep Displays"), ("turn off display", "Sleep Displays"), ("power off", "Shut Down"), ("lock computer", "Lock Screen"), ("schedule", "Calendar"), ("command line", "Terminal"), ("control panel", "System Settings"), ("apple music", "Music"), ("night shift", "Night Shift options"), ("night shift options", "Night Shift options")] {
+        update(mut s, .SetQuery(c.0.clone()))
+        assert s.results[0].title == c.1
+    }
+}

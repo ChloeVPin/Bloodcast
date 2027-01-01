@@ -76,8 +76,8 @@ priv fn named_score(p: PanePlace, q: str, words: Vec<str>) -> i64 {
     for w in words { if !has_start(w, p.title) { return -1 } }
     let whole = text_score(q, p.title)
     if whole < 800 && q.len() <= PLACES_FROM { return -1 }
-    // In the same order, or in any.
-    (if whole >= 700 { whole } else { 690 }) - 35 - if p.rare { 300 } else { 0 }
+    // In the same order, or in any. An action of that name does at once what the page only offers.
+    (if whole >= 700 { whole } else { 690 }) - if p.rare { 335 } else if whole >= 800 && whole < 1000 { 100 } else { 35 }
 }
 
 /// The same with what else macOS finds it by.

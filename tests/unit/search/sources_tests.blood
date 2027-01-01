@@ -431,3 +431,14 @@ test "a list of what is to do is in Reminders" {
         assert s.results[0].title == "Reminders"
     }
 }
+
+test "an app of macOS is found by what it is for, also where its file has another name" {
+    let s = State { os: .Mac }
+    s.apps = [AppEntry { name: n.clone(), path: "/System/Applications/$n.app" } for n in ["VoiceMemos", "FindMy", "Books", "Stickies", "Notes", "Maps"]]
+    name_known(mut s.apps)
+    take_names(mut s.apps, ["Voice Memos", "Find My", "", "", "", ""], "")
+    for c in [("voice recorder", "Voice Memos"), ("find my iphone", "Find My"), ("ebooks", "Books"), ("sticky notes", "Stickies"), ("directions", "Maps")] {
+        update(mut s, .SetQuery(c.0.clone()))
+        assert s.results[0].title == c.1
+    }
+}
