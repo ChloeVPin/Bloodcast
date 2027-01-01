@@ -1,7 +1,8 @@
 /// What there is to open on a Mac: app bundles, settings panes and built-in system actions.
 namespace bloodcast
 
-priv fn add_apps_from(mut apps: Vec<AppEntry>, dir: str, depth: u64) needs { std.sys.Fs } {
+/// `ways` takes the links among the folders.
+priv fn add_apps_from(mut apps: Vec<AppEntry>, mut ways: Vec<str>, dir: str, depth: u64) needs { std.sys.Fs } {
     let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
     for e in entries {
         if e.name.starts_with(".") || !(e.kind is .Dir | .Symlink) { continue }
@@ -10,8 +11,19 @@ priv fn add_apps_from(mut apps: Vec<AppEntry>, dir: str, depth: u64) needs { std
             let title: str = std.text.strip_suffix(e.name, ".app") ?? ""
             if title.len() > 0u64 { apps.push(AppEntry { name: title.clone(), path, link: e.kind is .Symlink }) }
         } else if depth > 0u64 && e.kind is .Dir {
-            add_apps_from(mut apps, path, depth - 1u64)
-        }
+            add_apps_from(mut apps, mut ways, path, depth - 1u64)
+        } else if depth > 0u64 { ways.push(path) }
+    }
+}
+
+/// Add the apps of the folders that links lead to, as Nix puts them on a Mac. `real` is where each of `ways` leads. In a home folder or
+/// on another disk macOS would have to ask the user first.
+pub fn add_linked(mut apps: Vec<AppEntry>, ways: Vec<str>, real: Vec<str>) needs { std.sys.Fs } {
+    for i in 0..std.num.min(ways.len(), real.len()) {
+        if real[i].len() == 0u64 || real[i] == ways[i] || among(real[i].split("/").get(1u64) ?? "", "|Users|Volumes|Network") { continue }
+        let inside: Vec<AppEntry> = []
+        add_apps_from(mut inside, mut [], real[i], 0u64)
+        for a in inside { apps.push(AppEntry { name: a.name.clone(), path: std.path.join(ways[i], "${a.name}.app"), link: true }) }
     }
 }
 
@@ -35,13 +47,13 @@ pub fn mac_folders(home: str) -> Vec<AppEntry> {
 pub const CLOUD_DRIVE: str = "Library/Mobile Documents/com~apple~CloudDocs"
 
 /// Every app and every link to one, in the order of the folders.
-pub fn apps_in_folders() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
+pub fn apps_in_folders(mut ways: Vec<str>) -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     let apps: Vec<AppEntry> = []
     let home = home_dir()
-    add_apps_from(mut apps, "/Applications", 2u64)
-    add_apps_from(mut apps, "/System/Applications", 1u64)
-    add_apps_from(mut apps, "/System/Library/CoreServices/Applications", 0u64)
-    if home.len() > 0u64 { add_apps_from(mut apps, std.path.join(home, "Applications"), 2u64) }
+    add_apps_from(mut apps, mut ways, "/Applications", 2u64)
+    add_apps_from(mut apps, mut ways, "/System/Applications", 1u64)
+    add_apps_from(mut apps, mut ways, "/System/Library/CoreServices/Applications", 0u64)
+    if home.len() > 0u64 { add_apps_from(mut apps, mut ways, std.path.join(home, "Applications"), 2u64) }
     let finder = "/System/Library/CoreServices/Finder.app"
     if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder.clone() }) }
     let airdrop = "$finder/Contents/Applications/AirDrop.app"
@@ -59,7 +71,9 @@ pub fn listed_apps(move apps: Vec<AppEntry>, real: Vec<str>, home: str) -> Vec<A
 }
 
 fn mac_apps(far: Vec<AppEntry>) -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } {
-    let all = apps_in_folders()
+    let ways: Vec<str> = []
+    let all = apps_in_folders(mut ways)
+    add_linked(mut all, ways, leads_to(ways) ?? [])
     // One may lead to a disk that does not answer. It stays, and is looked at again later.
     let real: Vec<str> = leads_to([a.path.clone() for a in all if a.link]) ?? []
     // One that was found in its folder already is an installed one.

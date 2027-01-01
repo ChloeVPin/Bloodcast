@@ -123,7 +123,9 @@ test "built-in sources are complete" {
 
 /// What `leads_to` finds out in the app.
 priv fn apps_there() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
-    let all = apps_in_folders()
+    let ways: Vec<str> = []
+    let all = apps_in_folders(mut ways)
+    add_linked(mut all, ways, [std.sys.Fs.resolve(w) ?? "" for w in ways])
     let real: Vec<str> = []
     for a in all {
         if !a.link { continue }
@@ -322,6 +324,24 @@ priv fn apps_leading_to(real: Vec<str>) -> str {
     let apps: Vec<AppEntry> = []
     for (name, link) in [("Safari", true), ("Notes", false), ("Gone", true), ("Far", true)] { apps.push(AppEntry { name: name.clone(), path: "/Applications/$name.app", link }) }
     std.text.join([a.name.clone() for a in listed_apps(move apps, real, "/home/me")], ", ")
+}
+
+test "apps in a linked folder are listed, unless macOS would ask before it is read" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/Users/me")
+        std.sys.Fs.make_dir_all("/nix/store/emacs/Emacs.app")?
+        std.sys.Fs.make_dir_all("/nix/store/all")?
+        std.sys.Fs.symlink("/nix/store/emacs/Emacs.app", "/nix/store/all/Emacs.app")?
+        std.sys.Fs.make_dir_all("/Applications/Utilities/Terminal.app")?
+        std.sys.Fs.make_dir_all("/Users/me/Applications")?
+        std.sys.Fs.make_dir_all("/Users/me/Downloads/Setup.app")?
+        std.sys.Fs.make_dir_all("/Volumes/Far/Game.app")?
+        for (to, at) in [("/nix/store/all", "/Applications/Nix Apps"), ("/Applications/Utilities", "/Applications/Tools"), ("/Users/me/Downloads", "/Users/me/Applications/Loads"), ("/Volumes/Far", "/Applications/Games"), ("/gone", "/Applications/Gone")] { std.sys.Fs.symlink(to, at)? }
+        assert [a.path.clone() for a in apps_there()] == ["/Applications/Nix Apps/Emacs.app", "/Applications/Utilities/Terminal.app"]
+        let apps: Vec<AppEntry> = []
+        add_linked(mut apps, ["/Applications/Nix Apps"], ["/Applications/Nix Apps"])
+        assert apps.len() == 0u64
+    }
 }
 
 test "all links to apps stay while a disk does not answer" {

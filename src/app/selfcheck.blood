@@ -39,7 +39,7 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     if s.os is .Linux {
         for name in ["Books", "Calendar", "Clock", "Contacts", "Files", "Mail", "Maps", "Music", "Notes", "Photos", "Terminal", "Text Editor", "Videos", "Weather"] { s.apps.push(AppEntry { name: name.clone(), path: sample_app(s.os, name) }) }
     } else {
-        add_apps_from(mut s.apps, "/System/Applications", 1u64)
+        add_apps_from(mut s.apps, mut [], "/System/Applications", 1u64)
     }
     settle_apps(mut s.apps, s.home)
     s.system = builtin_system(s.os, Desk { tools: TOOLS.clone() })
