@@ -106,6 +106,11 @@
 - Turning off Keep images asks first when images are pinned, and so does taking a change back that would delete pinned copies
 - Renaming, moving and copying a file say why they failed: it is gone, or which folder may not be written to
 - An empty clipboard history says when macOS keeps the clipboard away, and longer messages on the screen stay long enough to be read
+- Shortcuts inside Bloodcast and in Settings are right on every keyboard, such as Dvorak - QWERTY Command, Hebrew and Hindi
+- In Hebrew and Arabic the arrow keys move the cursor to where they point
+- Holding Escape or Delete a moment too long no longer leaves the view, the search or Settings as well
+- While you compose Japanese, Chinese or Korean, keys with Control leave the search alone
+- With one folder on two computers, favorites and hidden items changed on both are kept, and each system keeps the copies of its own password apps out
 - In a note with many boxes, ticking one after the other no longer changes a box you did not choose
 - When a disk is full, an export leaves no half folder behind, and the editor says that your unsaved text could not be kept
 - Turning off the text in screenshots, the file list or currencies removes what they kept, also what was only half written
