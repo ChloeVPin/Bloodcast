@@ -447,6 +447,8 @@ priv fn until_day(mut r: Reader, m: Moment) -> Option<Answer> {
             .None => if r.said_year() == .Some(c.year) { day_of(c.year, 12, 31) } else { Option<i64>.None }
         }
         let .Some(day) = end else { return .None }
+        // Days in this month are all of it.
+        if ask && !r.tokens.any(|t| among(t.text, "left|remaining|go|have")) { return .None }
         if !r.done() || r.tokens[r.at - 3u64].text == "days" || !(r.tokens.len() > 3u64) { return .None }
         return .Some(until_answer(m, When { day, sure: true }, unit, false))
     }
@@ -521,6 +523,10 @@ priv fn between(mut r: Reader, m: Moment) -> Option<Answer> {
     // Without a question around them, two weekdays or a sum of fractions are no question either.
     if !marked && (a.bare || b.bare || !has_digits(r)) { return .None }
     if a.clock {
+        if sign && !asked {
+            r.at = from_at
+            if hours_sum(mut r, true) is .Some(rest) { return .Some(rest) }
+        }
         // From evening to morning goes over midnight.
         let secs = floor_mod(b.secs - a.secs, 86400)
         if unit is .Some(u) { return .Some(Answer { text: counting(When { day: 0, timed: true }, When { day: 0, secs, timed: true }, .Some(u), Moment {}) }) }
@@ -860,5 +866,5 @@ pub fn ask_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     let sum = lengths(mut r)
     if sum is .Some(_) { return sum }
     r.at = 0
-    hours_sum(mut r)
+    hours_sum(mut r, true)
 }

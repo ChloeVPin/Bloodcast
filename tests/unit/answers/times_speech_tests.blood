@@ -301,3 +301,10 @@ test "a farewell and a count ask for no time" {
         for q in words.split(";") { for way in [q.clone(), plain(q)] { assert as_asked(app, way) == way } }
     }
 }
+
+test "full hours with their zeros, and days that come every week" {
+    assert timed_wrong("fr", [("réveil à 8h00", "alarm at 8:00"), ("réveil à 8h15", "alarm at 8:15"), ("réveil demain à 7h00", "alarm tomorrow at 7:00"), ("rappelle-moi à 18h00 d'appeler maman", "remind me at 18:00 about appeler maman"), ("de 9h00 à 17h30", "9:00 to 17:30")]) == ""
+    assert timed_wrong("es", [("alarma los lunes a las 8:00", "alarm at 8:00 every monday"), ("recuérdame los viernes a las 18:00 sacar la basura", "remind me at 18:00 every friday about sacar la basura"), ("alarma todos los lunes a las 8:00", "alarm at 8:00 every monday"), ("alarma el lunes a las 8:00", "alarm monday at 8:00"), ("alarma los lunes y miércoles a las 8:00", "alarm at 8:00 every monday and wednesday"), ("alarma 7:30 los sábados", "alarm at 7:30 every saturday")]) == ""
+    assert timed_wrong("pt", [("alarme segunda às 8:00", "alarm monday at 8:00"), ("alarme às segundas às 8:00", "alarm at 8:00 every monday"), ("alarme aos sábados às 9:00", "alarm at 9:00 every saturday"), ("alarme todos os dias às 7:30", "alarm at 7:30 every day")]) == ""
+    assert timed_wrong("nl", [("alarm maandag 8:00", "alarm monday at 8:00"), ("alarm elke dag 7:30", "alarm at 7:30 every day"), ("wekker op maandagen om 8:00", "alarm at 8:00 every monday")]) == ""
+}

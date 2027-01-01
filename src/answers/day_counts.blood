@@ -19,8 +19,7 @@ priv fn days_in(mut r: Reader, m: Moment) -> Option<Answer> {
         return .Some(leap_answer(y))
     }
     if !r.any("how many days are in|how many days are there in|how many days in|how many days does|number of days in|days in") { return .None }
-    let named = r.one_of(MONTHS)
-    let year = r.said_year()
+    let (named, year) = r.span_named(m)
     let _ = r.phrase("have")
     if !r.done() || (named is .None && year is .None) { return .None }
     let y = year ?? civil(local_day(m)).year
@@ -42,6 +41,15 @@ priv fn year_ahead(month: i64, m: Moment) -> i64 {
     if month < c.month { c.year + 1 } else { c.year }
 }
 
+/// The month, as its place in the year, and the year in `march 2027`, `this month` or `this year`.
+priv fn Reader.span_named(mut r: Reader, m: Moment) -> (Option<u64>, Option<i64>) {
+    let c = civil(local_day(m))
+    if r.phrase("this month") { return (.Some((c.month - 1).to_u64()), .Some(c.year)) }
+    if r.phrase("this year") { return (.None, .Some(c.year)) }
+    let month = r.one_of(MONTHS)
+    (month, r.said_year())
+}
+
 /// `working days in march 2027`, `weeks in 2026`, `how many mondays in march`
 priv fn counted_in(mut r: Reader, m: Moment) -> Option<Answer> {
     let _ = r.any("how many|number of")
@@ -50,8 +58,7 @@ priv fn counted_in(mut r: Reader, m: Moment) -> Option<Answer> {
     if named is .None && unit != .Some(2u64) && unit != .Some(7u64) { return .None }
     let _ = r.any("are there|are")
     if !r.phrase("in") { return .None }
-    let month = r.one_of(MONTHS)
-    let said = r.said_year()
+    let (month, said) = r.span_named(m)
     if !r.done() || (month is .None && said is .None) { return .None }
     let year = said ?? year_ahead((month ?? 0u64).to_i64() + 1, m)
     let first = day_of(year, if month is .Some(n) { n.to_i64() + 1 } else { 1 }, 1)?
@@ -236,30 +243,43 @@ fn written_moment(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.done() { .Some(Answer { text: moment_text(at, m), note: from_today(day_at(at, m), m) }) } else { .None }
 }
 
-/// Hours and minutes from a time sheet: `8:30 + 7:45`, or with seconds: `0:03:25 + 0:04:10`
-fn hours_sum(mut r: Reader) -> Option<Answer> {
+/// Hours and minutes from a time sheet: `8:30 + 7:45`, or with seconds: `0:03:25 - 0:02:10`. `exactly`: without seconds, only a sum is one.
+fn hours_sum(mut r: Reader, exactly: bool) -> Option<Answer> {
     let sum: i64 = 0
     let n: u64 = 0
     let exact = false
     while !r.done() {
-        if n > 0u64 && !r.phrase("+") { return .None }
+        let less = n > 0u64 && r.phrase("-")
+        if n > 0u64 && !less && !r.phrase("+") { return .None }
         let .Some(hours) = r.digits(0u64) else { return .None }
         let .Some(minutes) = r.digits(2u64) else { return .None }
         if r.peek(1u64) != ":" || !r.is_tight(1u64) || !r.is_tight(2u64) || r.peek(2u64).len() != 2u64 || minutes > 59 || r.peek(0u64).len() > 5u64 { return .None }
-        sum += hours * 3600 + minutes * 60
+        let secs = hours * 3600 + minutes * 60
         r.at += 3
         let seconds = r.digits(1u64) ?? 60
         let ends = r.peek(0u64) == ":" && r.is_tight(0u64) && r.is_tight(1u64) && r.peek(1u64).len() == 2u64 && seconds < 60
         if n > 0u64 && ends != exact { return .None }
         exact = ends
         if exact {
-            sum += seconds
+            secs += seconds
             r.at += 2
-        }
+        } else if less && exactly { return .None }
+        sum += if less { 0 - secs } else { secs }
         n += 1
     }
     if n < 2u64 { return .None }
-    .Some(Answer { text: "${sum / 3600}:${two(sum / 60 % 60)}${if exact { ":${two(sum % 60)}" } else { "" }}", note: length_text(sum) })
+    let size = if sum < 0 { 0 - sum } else { sum }
+    let sign = if sum < 0 { "-" } else { "" }
+    .Some(Answer { text: "$sign${size / 3600}:${two(size / 60 % 60)}${if exact { ":${two(size % 60)}" } else { "" }}", note: "$sign${length_text(size)}" })
+}
+
+/// `1:30 - 0:45` is the time from one to the other, and can be one length less the other as well.
+pub fn less_time(query: str) -> Option<Answer> {
+    let parts = query.split("-")
+    if parts.len() != 2u64 || !parts[1u64].trim().starts_with("0:") { return .None }
+    let r = read(query)
+    let a = hours_sum(mut r, false)?
+    if a.text.starts_with("-") { .None } else { .Some(a) }
 }
 
 priv const DATE_WORDS: str = "today|tonight|tomorrow|tmrw|yesterday|night|nights|now|time|times|clock|clocks|date|dates|day|days|week|weeks|weekday|weekdays|month|months|year|years|hour|hours|minute|minutes|second|seconds|quarter|old|age|born|unix|epoch|timestamp|working|workdays|business|work|leap|holiday|holidays|first|fourth|twenty|thirtieth|past|oclock|half|spring|springtime|summer|summertime|autumn|fall|winter|wintertime|season|seasons"

@@ -273,7 +273,7 @@ pub fn Spoken.clock(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
             if named || joined || plainly { if q.number(s) is .Some(m) {
                 let minutes = plain_number(m) ?? 99
                 // A name may begin with a number: Wecker 7 Uhr 2 Pillen.
-                if minutes < 60 && minutes > (if named || joined { 0 } else { 9 }) && (joined || !is_digit(digits.byte(0u64)) || digits.len() == 2u64) && english_of(s.list("spans"), q.next(0u64)) is .None {
+                if minutes < 60 && (digits == "00" || minutes > (if named || joined { 0 } else { 9 })) && (joined || !is_digit(digits.byte(0u64)) || digits.len() == 2u64) && english_of(s.list("spans"), q.next(0u64)) is .None {
                     let _ = q.takes(s, "minutes")
                     return .Some(hour_and(hour, if less { 0 - minutes } else { minutes }))
                 }
@@ -372,7 +372,11 @@ priv fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
     let each = q.takes(s, "each")
     let days: Vec<str> = []
     let sure = each
-    if !each { let _ = q.takes(s, "from") || q.takes(s, "on") }
+    let from = q.at
+    // los lunes, where the first word belongs to the day
+    let weekly = q.named(s, "each_week") is .Some(_)
+    q.at = from
+    if !each && !weekly { let _ = q.takes(s, "from") || q.takes(s, "on") }
     loop {
         let end = q.at
         let often = q.named(s, "each_week")

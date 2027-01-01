@@ -284,6 +284,12 @@ priv fn Spoken.fits(mut q: Spoken, s: Speech, parts: Vec<SentencePart>, i: u64, 
     let start = q.at
     match parts[i] {
         .Words(all) | .Maybe(all) => {
+            // In los lunes the first word belongs to the day.
+            if parts[i] is .Maybe(_) && q.named(s, "each_week") is .Some(_) {
+                q.at = start
+                if q.fits(s, parts, i + 1u64, mut got) { return true }
+            }
+            q.at = start
             for w in all {
                 if q.takes_words(w) && q.fits(s, parts, i + 1u64, mut got) { return true }
                 q.at = start

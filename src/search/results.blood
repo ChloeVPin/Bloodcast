@@ -826,7 +826,10 @@ pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
 
 /// What `asked` means as well as the answer that `is_told`, or each of its answers when there is not one alone.
 priv fn other_answers(asked: str, is_told: bool, m: Moment) -> Vec<Answer> {
-    if is_told { return if other_way(asked, m) is .Some(a) { [a] } else { [] } }
+    if is_told {
+        if other_way(asked, m) is .Some(a) { return [a] }
+        return if less_time(asked) is .Some(a) { [a] } else { [] }
+    }
     let shares = both_shares(asked)
     if shares.len() > 0u64 { shares } else { several_places(asked, m) }
 }
