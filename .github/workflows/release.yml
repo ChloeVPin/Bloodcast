@@ -36,9 +36,13 @@ jobs:
         run: ./scripts/get-blood.sh "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
       - run: blood pkg fetch
       - run: blood check
-      - run: blood lint
+      # Most commits are not checked when they are pushed, so everything is checked here.
+      - run: blood lint --dead
+      - run: python3 -B scripts/sizes.py
       - run: blood test
       - run: cd extensions && blood check && blood test
+      - run: python3 -B scripts/texts.py check
+      - run: ./tests/native/run.sh
       - name: Build and pack the app for each kind of Mac
         env:
           VERSION: ${{ steps.version.outputs.version }}

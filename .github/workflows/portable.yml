@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+    # THIRD_PARTY.md and licenses/ are in the packages.
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'SECURITY.md'
+      - 'docs/**/*.md'
   # For a branch that has no pull request.
   workflow_dispatch:
   # A release takes what this packs.
@@ -81,7 +88,9 @@ jobs:
         run: |
           HOME=$PWD/home xvfb-run -a sh -c './bloodcast --autostart & sleep 4
             time() { awk "{ print \$14 + \$15 }" /proc/$!/stat; }
-            A=$(time); sleep 10; B=$(time); ./bloodcast quit
+            A=$(time); sleep 10; B=$(time)
+            ! grep -q ") Z " /proc/$!/stat || { echo "It is not running any more"; exit 1; }
+            ./bloodcast quit
             echo "$((B - A)) hundredths of a second in 10 seconds"; [ $((B - A)) -lt 10 ]'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
