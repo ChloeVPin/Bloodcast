@@ -463,7 +463,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .RunShell(cmd) => {
             // Copied is what it says, and not what it complains of.
             let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, match cmd.printed { .Dropped => 0u64, .Copied | .Told | .InRow => 1u64, .Shown => 2u64 }, cmd.command)
-            if run > 0u64 { started(mut s, run, cmd.name, match cmd.printed { .Shown => Doing.Showing, .Copied => .Copying, .Told => .Telling, .InRow => .Lining, .Dropped => if runs_shortcut(cmd) { .Shortcut } else if cmd.users { .Users } else { .BuiltIn } }) }
+            if run > 0u64 { started(mut s, run, cmd.name, doing_of(s.os, cmd)) }
             if run > 0u64 && cmd.printed is .Shown { shows_run(mut s, cmd, run) } else if run > 0u64 && cmd.printed is .InRow {
                 // The list stays, to see it there.
                 begin_line(mut s, cmd.command, run)

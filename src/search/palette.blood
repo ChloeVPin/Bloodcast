@@ -343,6 +343,17 @@ pub struct Started {
     pub doing: Doing
 }
 
+/// What `sh` counts as while it runs. Of Bloodcast's own on a Mac, only a script can fail for want of leave to control another app.
+pub fn doing_of(os: Os, sh: Shell) -> Doing {
+    match sh.printed {
+        .Shown => .Showing
+        .Copied => .Copying
+        .Told => .Telling
+        .InRow => .Lining
+        .Dropped => if runs_shortcut(sh) { .Shortcut } else if sh.users || (os is .Mac && !sh.command.contains("osascript")) { .Users } else { .BuiltIn }
+    }
+}
+
 /// Remember what was started last. Success is never reported, so old entries just drop out.
 pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
     s.runs.push(Started { run, name: name.clone(), doing })

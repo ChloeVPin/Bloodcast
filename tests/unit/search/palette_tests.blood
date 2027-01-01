@@ -885,6 +885,13 @@ test "the user's commands run without Bloodcast's rights and show what they run"
     assert s.results[0].action is .RunShell(own) && !own.users && shown_command(s.results[0]) == ""
 }
 
+test "only a command that controls another app blames the permission for it" {
+    for (name, doing) in [("Toggle Dark Mode", Doing.BuiltIn), ("Empty Trash", .BuiltIn), ("Toggle Wi-Fi", .Users), ("Sleep", .Users), ("Toggle Hidden Files", .Users)] {
+        for e in mac_system() { if e.name == name { assert doing_of(.Mac, Shell { name: name.clone(), command: e.command.clone(), users: false }) == doing } }
+    }
+    assert doing_of(.Linux, Shell { name: "Sleep", command: "systemctl suspend", users: false }) is .BuiltIn
+}
+
 test "a command that fails is reported by name, once" {
     let s = fixture()
     started(mut s, 7u64, "Deploy", .Users)
