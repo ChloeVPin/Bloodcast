@@ -35,7 +35,7 @@ test "the user's folders are found like apps, and are not for the trash" {
 }
 
 test "a typed path leads somewhere however it was copied" {
-    for c in [("~", "/home/ann"), ("~/Documents/", "/home/ann/Documents"), ("/usr/share", "/usr/share"), ("'/a b/c.txt'", "/a b/c.txt"), ("/a\\ b", "/a b"), ("file:///etc/hosts", "/etc/hosts"), ("\"/a b\"", "/a b")] { assert typed_path(c.0, "/home/ann") == c.1 }
+    for c in [("~", "/home/ann"), ("~/Documents/", "/home/ann/Documents"), ("/usr/share", "/usr/share"), ("'/a b/c.txt'", "/a b/c.txt"), ("/a\\ b", "/a b"), ("file:///etc/hosts", "/etc/hosts"), ("\"/a b\"", "/a b"), ("file:///a/My%20Caf%C3%A9.pdf", "/a/My Café.pdf"), ("file://localhost/a%23b", "/a#b"), ("file:///a/100%", "/a/100%"), ("/a/My%20b", "/a/My%20b"), ("/a/Report\\ \\(1\\)\\ \\&\\ Ann\\'s\\[2\\].pdf", "/a/Report (1) & Ann's[2].pdf"), ("'/a\\b'", "/a\\b")] { assert typed_path(c.0, "/home/ann") == c.1 }
     for q in ["", "/", "a/b", "~ann", "//", "'", "2/3", "example.com/a"] { assert typed_path(q, "/home/ann") == "" }
 }
 

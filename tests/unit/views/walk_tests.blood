@@ -17,7 +17,7 @@ priv fn walk_desk() -> State {
 priv fn walk_titles(s: State) -> str { std.text.join([r.title.clone() for r in s.results], "|") }
 
 test "a typed path is taken apart at its last slash" {
-    for c in [("~/", "~/", "/home/ann", ""), ("~/Doc", "~/", "/home/ann", "Doc"), ("~/Documents/a b", "~/Documents/", "/home/ann/Documents", "a b"), ("/", "/", "/", ""), ("/us", "/", "/", "us"), ("/usr/", "/usr/", "/usr", ""), ("'/a b/c'", "/a b/", "/a b", "c"), ("\"~/x", "~/", "/home/ann", "x"), ("  ~/My\\ Projects/", "~/My Projects/", "/home/ann/My Projects", "")] {
+    for c in [("~/", "~/", "/home/ann", ""), ("~/Doc", "~/", "/home/ann", "Doc"), ("~/Documents/a b", "~/Documents/", "/home/ann/Documents", "a b"), ("/", "/", "/", ""), ("/us", "/", "/", "us"), ("/usr/", "/usr/", "/usr", ""), ("'/a b/c'", "/a b/", "/a b", "c"), ("\"~/x", "~/", "/home/ann", "x"), ("  ~/My\\ Projects/", "~/My Projects/", "/home/ann/My Projects", ""), ("~/Bills\\ \\(2\\)/", "~/Bills (2)/", "/home/ann/Bills (2)", ""), ("'/a\\b/c'", "/a\\b/", "/a\\b", "c")] {
         assert walk_of(c.0, "/home/ann") is .Some(w) && w.lead == c.1 && w.folder == c.2 && w.rest == c.3
     }
     for q in ["", "~", "~ann/", "//x", "a/b", "'", "1/2", "example.com/a", "> ls /usr/"] { assert walk_of(q, "/home/ann") is .None }

@@ -504,13 +504,28 @@ pub fn typed_link(typed: str) -> Option<str> {
     .Some("${if host.byte(host.len() - 1u64) <= 57u8 { "http" } else { "https" }}://$v")
 }
 
-/// Where a typed or pasted path leads, or `""` for something else. A terminal puts signs around the spaces in one.
+/// A path as a terminal writes it, `Report\ \(1\).pdf`, without its backslashes.
+fn without_escapes(path: str) -> str {
+    let out = ""
+    let from: u64 = 0
+    for i in 1..path.len() {
+        let b = path.byte(i)
+        if path.byte(i - 1u64) != 92u8 || i - 1u64 < from || b >= 128u8 || b < 32u8 || is_letter_or_digit(b) { continue }
+        out.push(path[from..i - 1u64])
+        out.push(path[i..i + 1u64])
+        from = i + 1u64
+    }
+    "$out${path[from..]}"
+}
+
+/// Where a typed or pasted path leads, or `""` for something else.
 pub fn typed_path(typed: str, home: str) -> str {
     let v = typed.trim()
-    if v.len() > 2u64 && ((v.starts_with("'") && v.ends_with("'")) || (v.starts_with("\"") && v.ends_with("\""))) { v = v[1u64..v.len() - 1u64].clone() }
-    if v.starts_with("file:///") { v = v[7u64..].clone() }
-    if !(v == "~" || v.starts_with("~/") || v.starts_with("/")) || v.len() > 1000u64 || v.contains("\n") { return "" }
-    let path = open_target(v.replace("\\ ", " "), home)
+    let quoted = v.len() > 2u64 && ((v.starts_with("'") && v.ends_with("'")) || (v.starts_with("\"") && v.ends_with("\"")))
+    if quoted { v = v[1u64..v.len() - 1u64].clone() }
+    if v.starts_with("file://") { v = file_path(v) ?? v[7u64..].clone() } else if !quoted { v = without_escapes(v) }
+    if !(v == "~" || v.starts_with("~/") || v.starts_with("/")) || v.len() > 1000u64 || v.contains("\n") || v.contains("\0") { return "" }
+    let path = open_target(v, home)
     while path.len() > 1u64 && path.ends_with("/") { path = path[0u64..path.len() - 1u64].clone() }
     if path == "/" { "" } else { path }
 }
