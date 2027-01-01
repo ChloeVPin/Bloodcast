@@ -320,7 +320,11 @@ priv fn match_gaps(t: Tongue, g: Gapped, text: str, at: u64, n: u64, mut found: 
     let from = at
     while from <= text.len() {
         let end = if whole { if text.len() < at + after.len() { return false } else { text.len() - after.len() } } else { find_from(text, after, from) ?? return false }
-        if hold(t, gap, text[at..end].clone(), g.letters, deep) is .Some(said) {
+        let held = text[at..end].clone()
+        // The notes before the last one.
+        let notes = after.starts_with("  ·  ") && (gap == .Theirs || (gap == .Ours && held.contains("  ·  ")))
+        let shown: Option<str> = if notes { .Some(t.find(held, deep + 1u64) ?? held) } else { hold(t, gap, held, g.letters, deep) }
+        if shown is .Some(said) {
             found.push(said)
             if match_gaps(t, g, text, end + after.len(), n + 1u64, mut found, deep) { return true }
             found.truncate(n)

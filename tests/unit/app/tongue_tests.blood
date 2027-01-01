@@ -49,6 +49,13 @@ test "words before other notes are not taken for a name" {
     assert t.say("Ports 3000, 9229  ·  73.0 MB  ·  0% CPU") == "Porte 3000, 9229  ·  73.0 MB  ·  0% CPU"
 }
 
+test "what a program takes is translated to its last note" {
+    let t = tongue_of("ar", "0\t\u{1}v1  ·  \u{1}n2% CPU\n0\t\u{1}t1  ·  ID \u{1}v2\n2\t\u{1}t1  ·  \u{1}n2 processes\n0\tPorts \u{1}v1\n0\t\u{1}n1 GB", "العربية\t0\t1\t0\t1\n{1}  ·  {2}% من المعالج\n{1}  ·  المعرّف {2}\n{1}  ·  {2} عملية\nالمنافذ {1}\n{1} جيجابايت") ?? Tongue {}
+    assert t.say("1.3 GB  ·  4% CPU") == "1.3 جيجابايت  ·  4% من المعالج"
+    assert t.say("1.3 GB  ·  4% CPU  ·  3 processes") == "1.3 جيجابايت  ·  4% من المعالج  ·  3 عملية"
+    assert t.say("Ports 3000, 9229  ·  1.3 GB  ·  0% CPU  ·  ID 512") == "المنافذ 3000, 9229  ·  1.3 جيجابايت  ·  0% من المعالج  ·  المعرّف 512"
+}
+
 test "a time after a date stays as it is" {
     let t = polish()
     assert t.moment("March 4, 2026, 14:29") == "${t.say("March 4, 2026")} 14:29" && t.moment("Today, 14:29") == "Dzisiaj 14:29"
