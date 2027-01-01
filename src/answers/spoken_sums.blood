@@ -70,7 +70,7 @@ priv fn Spoken.parts(mut q: Spoken, s: Speech) -> Option<str> {
             out.push(unit)
             continue
         }
-        let to = q.named(s, "joints")
+        let to: Option<str> = if out.len() > 0u64 { q.named(s, "joints") } else { .None }
         if to is .Some(word) {
             ended = true
             out.push(word)

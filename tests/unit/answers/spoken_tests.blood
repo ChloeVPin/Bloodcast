@@ -13,7 +13,7 @@ priv fn misread(code: str, pairs: str) -> str {
         let want = line[at + 3u64..].clone()
         for q in [typed.clone(), plain(typed)] {
             let got = asked_in_speech(s, q) ?? "none"
-            if plain(got) != plain(want) || as_asked(app, q) != got { wrong.push("$q: $got, not $want\n") }
+            if plain(got) != plain(want) || as_asked(app, q) != (if got == "none" { q } else { got }) { wrong.push("$q: $got, not $want\n") }
         }
     }
     wrong
@@ -796,4 +796,10 @@ test "a formula already read in English goes through every tongue untouched" {
     let de = State { tongue: Tongue { code: "de" }, now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
     learn_speeches(mut de)
     assert as_asked(de, "Wecker um 7") == "alarm at 7"
+}
+
+test "a letter and a number stay as they are in French" {
+    let fr = State { tongue: Tongue { code: "fr" } }
+    learn_speeches(mut fr)
+    for q in ["A 2", "90s", "3m"] { assert as_asked(fr, q) == q }
 }

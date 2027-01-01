@@ -45,9 +45,9 @@ priv fn bare_words(text: str, code: str) -> str {
     if code == "de" { t.replace("ß", "ss").replace("ae", "a").replace("oe", "o").replace("ue", "u") } else { t.replace("œ", "oe") }
 }
 
-/// Note the words of at least `shortest` letters in `text`.
+/// Note the words of at least `shortest` letters in `text`, and the à that is typed as a.
 priv fn Speech.note_words(mut s: Speech, text: str, shortest: u64) {
-    for word in text.split(" ") { if word.len() >= shortest && is_letter(word.byte(0u64)) && !has_digit(word) { s.words.insert(word.clone(), true) } }
+    for word in text.split(" ") { if (word.len() >= shortest || word == "a") && is_letter(word.byte(0u64)) && !has_digit(word) { s.words.insert(word.clone(), true) } }
 }
 
 /// The language that `text` describes.
