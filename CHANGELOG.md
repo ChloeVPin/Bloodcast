@@ -10,6 +10,7 @@
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents: timers, alarms and reminders, days and times, sums, units and money, and what your computer is to do. The examples are in your language too
 - German, French and Spanish take numbers over a hundred, halves and the first of a month in words, such as `minuteur cent vingt minutes` and `ein halber Liter`
 - Everyday orders in Italian, Portuguese, Dutch and Japanese too, such as `svuota il cestino`, `modo escuro` and `画面をロック`
+- Italian, Portuguese and Dutch also ask about the Mac, the day, sums, units and money, such as `quanto spazio è rimasto`, `10 reais em dólares` and `hoe laat is het`, and Japanese about the Mac and the day
 - On a Mac in another language, the pages of System Settings and the folders have the names that macOS gives them, and Japanese names are found in Latin letters, such as `tokei`
 - Names and files in Arabic, Hindi and Thai are found without their marks, such as `الرسايل`
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
