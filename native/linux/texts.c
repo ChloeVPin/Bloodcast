@@ -4,6 +4,7 @@
 #include "desktop.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -16,6 +17,9 @@
 
 // How much of a text is kept.
 #define MOST 6000
+// How long a reader may give no sign before it is stopped.
+#define PICTURE_WAIT_MS 120000
+#define DOCUMENT_WAIT_MS 10000
 
 typedef struct { char *path, *text; time_t changed; } Known;
 static Known *known;
@@ -110,16 +114,20 @@ char *bloodcast_text_in(const char *path, time_t changed) {
 
 // --- Reading
 
-// Runs `argv` with little claim to the processor, until it has written `most` bytes. Returns what it wrote, to free, or NULL when it did
-// not work. With `ended`, which gets what it ended with, only when it did not run to its end.
-static char *said_by(char *const *argv, unsigned since, pid_t *who, size_t most, int *ended) {
+// Runs `argv` with little claim to the processor, until it has written `most` bytes or stops for `idle_ms`. Returns what
+// it wrote, to free, or NULL when it did not work or took too long. With `ended`, which gets what it ended with, only
+// when it did not run to its end.
+static char *said_by(char *const *argv, unsigned since, pid_t *who, size_t most, int *ended, uint32_t idle_ms) {
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return NULL;
     posix_spawn_file_actions_t files;
+    posix_spawnattr_t how;
     posix_spawn_file_actions_init(&files);
+    posix_spawnattr_init(&how);
     posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_adddup2(&files, ends[1], 1);
     posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0);
+    bool alone = !posix_spawnattr_setflags(&how, POSIX_SPAWN_SETSID);
     // One thread: it is to stay out of the user's way.
     size_t n = 0;
     while (environ[n]) n++;
@@ -128,31 +136,54 @@ static char *said_by(char *const *argv, unsigned since, pid_t *who, size_t most,
     memcpy(env, environ, n * sizeof *env);
     env[n] = "OMP_THREAD_LIMIT=1";
     pthread_mutex_lock(&lock);
-    bool ok = forgotten == since && posix_spawnp(who, argv[0], &files, NULL, argv, env) == 0;
+    bool ok = forgotten == since && alone && posix_spawnp(who, argv[0], &files, &how, argv, env) == 0;
     pid_t pid = ok ? *who : 0;
     if (!ok) *who = 0;
     pthread_mutex_unlock(&lock);
     posix_spawn_file_actions_destroy(&files);
+    posix_spawnattr_destroy(&how);
     free(env);
     close(ends[1]);
     if (pid) setpriority(PRIO_PROCESS, (id_t)pid, 15);
     Text all = {};
     char some[4096];
-    for (ssize_t got; pid && all.len < most && ((got = read(ends[0], some, sizeof some)) > 0 || (got < 0 && errno == EINTR));) if (got > 0) bloodcast_add_bytes(&all, some, (size_t)got);
+    bool whole = false;
+    if (pid && !fcntl(ends[0], F_SETFL, O_NONBLOCK)) {
+        uint64_t until = bloodcast_now_ns() + (uint64_t)idle_ms * 1000000ull;
+        for (;;) {
+            ssize_t got = read(ends[0], some, sizeof some);
+            if (got > 0) {
+                size_t room = all.len < most ? most - all.len : 0;
+                if ((size_t)got > room) got = (ssize_t)room;
+                if (got > 0) bloodcast_add_bytes(&all, some, (size_t)got);
+                if (all.len >= most) break;
+                until = bloodcast_now_ns() + (uint64_t)idle_ms * 1000000ull;
+                continue;
+            }
+            if (got == 0) { whole = true; break; }
+            if (got < 0 && errno == EINTR) continue;
+            uint64_t now = bloodcast_now_ns();
+            if ((got < 0 && errno != EAGAIN) || now >= until) break;
+            int left = (int)((until - now) / 1000000ull) + 1;
+            int ready = poll(&(struct pollfd){ ends[0], POLLIN, 0 }, 1, left);
+            if (ready < 0 && errno == EINTR) continue;
+            if (ready <= 0) break;
+        }
+    }
     close(ends[0]);
     if (ended) *ended = -1;
     if (!pid) return NULL;
     bool full = all.len >= most;
-    if (full) kill(pid, SIGTERM);
+    if (!whole) kill(-pid, SIGKILL);
     // The process stays there, ended, until nobody can want to stop it any more.
     siginfo_t info;
     while (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT) < 0 && errno == EINTR) {}
     pthread_mutex_lock(&lock);
-    int how = 1;
-    waitpid(pid, &how, 0);
+    int status = 1;
+    waitpid(pid, &status, 0);
     *who = 0;
-    ok = forgotten == since && (full || how == 0 || (ended && WIFEXITED(how)));
-    if (ok && ended) *ended = full ? 0 : WEXITSTATUS(how);
+    ok = forgotten == since && (full || status == 0 || (ended && WIFEXITED(status)));
+    if (ok && ended) *ended = full ? 0 : WIFEXITED(status) ? WEXITSTATUS(status) : -1;
     pthread_mutex_unlock(&lock);
     if (ok) return all.data ?: strdup("");
     free(all.data);
@@ -161,7 +192,7 @@ static char *said_by(char *const *argv, unsigned since, pid_t *who, size_t most,
 
 char *bloodcast_said_by(char *const *argv, size_t most, int *ended) {
     static pid_t who;
-    return said_by(argv, forgotten, &who, most, ended);
+    return said_by(argv, forgotten, &who, most, ended, DOCUMENT_WAIT_MS);
 }
 
 // The user's languages as Tesseract calls them, such as "deu+eng", but only those on `list`, one per line, if there is one.
@@ -193,7 +224,7 @@ static char *spoken(const char *list) {
 
 // The same among those that are installed. NULL when Tesseract is not.
 static char *languages(unsigned since) {
-    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since, &reader, SIZE_MAX, NULL), *out = list ? spoken(list) : NULL;
+    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since, &reader, SIZE_MAX, NULL, PICTURE_WAIT_MS), *out = list ? spoken(list) : NULL;
     free(list);
     return out;
 }
@@ -211,7 +242,7 @@ static void *read_all(void *data) {
     for (char **path = task->paths; *path; path++) {
         struct stat st;
         // What stands anywhere in the picture, in lines of any length.
-        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since, &reader, SIZE_MAX, NULL) : NULL;
+        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since, &reader, SIZE_MAX, NULL, PICTURE_WAIT_MS) : NULL;
         pthread_mutex_lock(&lock);
         bool wanted = with && forgotten == task->since;
         if (wanted && stat(*path, &st) == 0) {
