@@ -75,6 +75,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSDownloadsFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Your extensions can talk to devices in your network, such as lamps.</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
 </dict>
 </plist>
 PLIST

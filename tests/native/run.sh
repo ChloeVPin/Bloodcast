@@ -101,7 +101,7 @@ build kept_copies -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined 
 build keychain $mac -framework Security tests/native/keychain.m
 build backup -fobjc-arc -framework AppKit -lAppleArchive tests/native/backup.m native/mac/backup.m
 build emoji $mac -framework CoreText tests/native/emoji.m native/mac/emoji.m
-build intel_mac $mac -framework Metal tests/native/intel_mac.m
+build intel_mac $mac -Wno-deprecated-declarations -framework Metal tests/native/intel_mac.m
 build naughty -Wall -Wextra tests/native/naughty.c
 build altered $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/altered.m native/mac/altered.m
 build talk $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/talk.m native/mac/talk.m native/mac/upload.m

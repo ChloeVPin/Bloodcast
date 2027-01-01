@@ -1,4 +1,4 @@
-// Whole letters on Intel Macs.
+// What Bloodcast does otherwise on Intel Macs: which graphics chip it takes, and whole letters.
 //
 // Metal can get Blood's letter shader wrong on Intel, and leave holes in the letters. It gets it right without the
 // line that skips empty pixels, which draw nothing anyway. So on Intel the shaders are compiled from Blood's own
@@ -7,7 +7,22 @@
 
 #ifdef __x86_64__
 #import <Metal/Metal.h>
+#include <dlfcn.h>
 #import <objc/runtime.h>
+
+// The chip of `all` that saves power and can show something, or nil.
+static id<MTLDevice> frugal(NSArray<id<MTLDevice>> *all) {
+    for (id<MTLDevice> one in all) if (one.lowPower && !one.removable && !one.headless) return one;
+    return nil;
+}
+
+// In place of that of macOS, for Blood too. A MacBook Pro with two chips would change to the strong one for it, and use up its battery.
+id<MTLDevice> MTLCreateSystemDefaultDevice(void) {
+    id<MTLDevice> one = frugal(MTLCopyAllDevices());
+    if (one) return one;
+    __typeof__(MTLCreateSystemDefaultDevice) *other = dlsym(RTLD_NEXT, "MTLCreateSystemDefaultDevice");
+    return other ? other() : nil;
+}
 
 static id<MTLLibrary> (*g_compile)(id, SEL, NSString *, MTLCompileOptions *, NSError **);
 static id<MTLLibrary> (*g_load)(id, SEL, dispatch_data_t, NSError **);
