@@ -14,7 +14,7 @@ priv fn account_titles(s: State) -> str { std.text.join([r.title.clone() for r i
 test "with a client ID in about.txt one only signs in, and otherwise it is asked first" {
     let s = signing_state(DAYS_ABOUT.replace("must\n", "client abc\nmust\n"))
     assert is_setting_up(s) && account_question(s) && account_titles(s) == "Sign In" && s.results[0].note == "accounts.example.com" && s.results[0].section == "To see your days"
-    assert primary_label(s, s.results[0]) == "Open"
+    assert primary_label(s, s.results[0]) == "Sign In"
 
     s = signing_state(DAYS_ABOUT)
     assert is_setting_up(s) && !account_question(s) && s.results.any(|r| r.title == "Get it at console.example.com") && s.results[0].section.contains("http://127.0.0.1/signin")
