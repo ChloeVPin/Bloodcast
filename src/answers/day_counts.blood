@@ -199,7 +199,7 @@ pub fn duration_text(typed: str) -> Option<str> {
     while at < text.len() {
         let end = at
         while end < text.len() && is_digit(text.byte(end)) { end += 1 }
-        if end == text.len() || end - at > 9u64 { return .None }
+        if end == text.len() || end - at > 9u64 || text.byte(end) >= 128u8 { return .None }
         let place = from + (signs[from..].find(text[end..end + 1u64]) ?? return .None)
         if (end == at) != (place == 4u64) || (from < 5u64 && place > 4u64) { return .None }
         if end > at { counts[place] = std.num.parse_i64(text[at..end].clone()) ?? 0 }
