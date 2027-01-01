@@ -247,7 +247,11 @@ priv fn Spoken.stretch(q: Spoken, s: Speech, kind: str, end: u64) -> Option<str>
     let said = q.text(q.at, end)
     match kind {
         "*" => .Some(q.typed(q.at, end))
-        "name" => .Some(english_of(s.list("names"), said) ?? q.typed(q.at, end))
+        "name" => if english_of(s.list("names"), said) is .Some(to) { .Some(to) } else {
+            let words = said.split(" ")
+            let last = words[words.len() - 1u64]
+            if s.role("common").contains(last) || s.role("the").contains(last) { .None } else { .Some(q.typed(q.at, end)) }
+        }
         "place" => if english_of(s.list("places"), said) is .Some(to) { .Some(to) } else if find_place(said, false) is .Some(_) { .Some(q.typed(q.at, end)) } else { .None }
         "site" => if SITES.any(|w| among(said, w.0)) { .Some(said) } else { .None }
         _ => english_of(s.list(kind), said)

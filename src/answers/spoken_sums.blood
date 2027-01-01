@@ -76,6 +76,7 @@ priv fn Spoken.parts(mut q: Spoken, s: Speech) -> Option<str> {
             out.push(word)
             continue
         }
+        if q.takes(s, "finish") { continue }
         let word = q.next(0u64)
         if !has_digit(word) && !among(word, KEPT_IN_SUMS) { break }
         q.at += 1

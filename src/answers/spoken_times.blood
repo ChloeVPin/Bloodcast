@@ -17,8 +17,11 @@ priv fn counted_words(code: str) -> str {
         let said = if code == "de" { if i == 0u64 { ten } else { "${if i == 1u64 { "ein" } else { one }}und$ten" } } else if code == "fr" {
             // soixante-dix-sept, quatre-vingt-onze
             let more = small[if t == 5u64 || t == 7u64 { i + 10u64 } else { i }].split(",")[0u64].clone()
-            if more == "zéro" { if t == 6u64 { "quatre-vingts" } else { ten } } else if t < 6u64 && (i == 1u64) { "$ten et $more, $ten-$more" } else { "$ten-$more" }
-        } else if i == 0u64 { ten } else if t == 0u64 { "veinti$one, veinti${without_end(one, "o")}, $ten y $one" } else { "$ten y $one, $ten y ${without_end(one, "o")}" }
+            let base = match t { 5u64 => "septante", 6u64 => "huitante", 7u64 => "nonante", _ => "" }
+            let swiss = if base.len() == 0u64 { "" } else if i == 0u64 { base.clone() } else if i == 1u64 { "$base et $one, $base-un, $base et une, $base-une" } else { "$base-$one" }
+            let plain = if more == "zéro" { if t == 6u64 { "quatre-vingts, quatre-vingt" } else { ten } } else if i == 1u64 && more == "un" { "$ten et un, $ten-un, $ten et une, $ten-une" } else if t < 6u64 && (i == 1u64) { "$ten et $more, $ten-$more" } else { "$ten-$more" }
+            if swiss.len() > 0u64 { "$plain, $swiss" } else { plain }
+        } else if i == 0u64 { ten } else if t == 0u64 { if i == 1u64 { "veintiuno, veintiun, veintiuna, veinte y uno, veinte y una" } else { "veinti$one, veinti${without_end(one, "o")}, $ten y $one" } } else if i == 1u64 { "$ten y uno, $ten y un, $ten y una" } else { "$ten y $one, $ten y ${without_end(one, "o")}" }
         out.push("${(t + 2u64) * 10u64 + i} = $said\n")
     } }
     if code == "de" { for i in 1..10u64 { out.push("$i.5 = ${if i == 1u64 { "anderthalb, eineinhalb" } else { "${small[i].split(",")[0u64]}einhalb" }}\n") } }
@@ -27,7 +30,17 @@ priv fn counted_words(code: str) -> str {
         "fr" => "cent"
         _ => "cien"
     }}\n")
+    out.push("1000 = ${match code {
+        "de" => "tausend, eintausend"
+        "fr" => "mille"
+        _ => "mil"
+    }}\n")
     out
+}
+
+priv fn thousands_group(word: str) -> bool {
+    if word.len() < 3u64 || !all_digits(word[0u64..3u64]) { return false }
+    word.len() == 3u64 || ((word.byte(3u64) == 44u8 || word.byte(3u64) == 46u8) && all_digits(word[4u64..]))
 }
 
 /// Read 12, 2,5, 1. or fünfunddreißig.
@@ -39,7 +52,14 @@ pub fn Spoken.number(mut q: Spoken, s: Speech) -> Option<str> {
     if !is_digit(digits.byte(0u64)) { return q.named(s, "numbers") }
     if !all_digits(digits.replace(".", "").replace(",", "")) { return .None }
     q.at += 1
-    let bare = without_end(without_end(digits, ","), ".")
+    let full = digits.clone()
+    if digits.len() <= 3u64 {
+        while q.at < q.words.len() && q.between[q.at] == " " && thousands_group(q.next(0u64)) {
+            full = "${full}${q.next(0u64)}"
+            q.at += 1
+        }
+    }
+    let bare = without_end(without_end(full, ","), ".")
     .Some(if minus { "-$bare" } else { bare })
 }
 
@@ -227,7 +247,12 @@ pub fn Spoken.date(mut q: Spoken, s: Speech) -> Option<str> {
 /// Read any day: übermorgen, lundi prochain, el 1 de marzo, Ostern 2027.
 pub fn Spoken.day(mut q: Spoken, s: Speech) -> Option<str> {
     let start = q.at
-    if q.named(s, "days") is .Some(day) { return .Some(day) }
+    if q.named(s, "days") is .Some(day) {
+        if day == "next week" || day == "last week" {
+            if q.named(s, "weekdays") is .Some(w) { return .Some("${if day == "next week" { "next" } else { "last" }} $w") }
+        }
+        return .Some(day)
+    }
     let _ = q.takes(s, "on")
     if q.named(s, "days") is .Some(day) { return .Some(day) }
     if q.named(s, "feasts") is .Some(feast) { return .Some(q.with_year(s, feast)) }
