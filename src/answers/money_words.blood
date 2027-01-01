@@ -81,7 +81,7 @@ pub fn Reader.much(mut r: Reader) -> Option<f64> {
         let rest = r.count() ?? 100.0
         if rest < 100.0 { v += rest } else { r.at = before }
     }
-    if r.any("k|thousand|grand") { v *= 1.0e3 } else if r.any("m|mio|mln|mil|million|millions") { v *= 1.0e6 } else if r.any("b|bn|mrd|mld|billion|billions") { v *= 1.0e9 }
+    if r.any("k|thousand|grand") { v *= 1.0e3 } else if r.any("m|mio|mln|mil|million|millions") { v *= 1.0e6 } else if r.any("b|bn|mrd|mld|billion|billions") { v *= 1.0e9 } else if r.any("lakh|lakhs") { v *= 1.0e5 } else if r.any("crore|crores") { v *= 1.0e7 }
     .Some(v)
 }
 

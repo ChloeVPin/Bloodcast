@@ -318,7 +318,7 @@ pub fn base_of(b: u8) -> u8 {
 /// `5k`, `2 million`
 priv fn parse_scale(mut p: Parser, v: f64) -> f64 {
     let tight = p.pos < p.src.len() && !is_space(p.src.byte(p.pos))
-    let scale: f64 = if tight && take_word(mut p, "k") { 1.0e3 } else if take_word(mut p, "thousand") { 1.0e3 } else if take_word(mut p, "million") { 1.0e6 } else if take_word(mut p, "billion") { 1.0e9 } else if take_word(mut p, "trillion") { 1.0e12 } else { return v }
+    let scale: f64 = if tight && take_word(mut p, "k") { 1.0e3 } else if take_word(mut p, "thousand") { 1.0e3 } else if take_word(mut p, "million") { 1.0e6 } else if take_word(mut p, "billion") { 1.0e9 } else if take_word(mut p, "trillion") { 1.0e12 } else if take_word(mut p, "lakh") || take_word(mut p, "lakhs") { 1.0e5 } else if take_word(mut p, "crore") || take_word(mut p, "crores") { 1.0e7 } else { return v }
     p.loose = true
     v * scale
 }
@@ -935,7 +935,7 @@ pub fn bare_call(query: str) -> Option<str> {
             _ => .None
         }
     }
-    if n == 2u64 && is_amount(words[0]) && ["thousand", "million", "billion", "trillion"].any(|w| eq_ci(w, words[1])) { return quick("=$query") }
+    if n == 2u64 && is_amount(words[0]) && among(words[1], "thousand|million|billion|trillion|lakh|lakhs|crore|crores") { return quick("=$query") }
     if n > 2u64 && ["max", "min", "avg", "average", "mean", "sum", "median", "gcd", "lcm"].any(|f| f == first) {
         let args: Vec<str> = [words[i].clone() for i in 1u64..n if !eq_ci(words[i], "and")]
         for a in args { if !is_amount(a) { return .None } }

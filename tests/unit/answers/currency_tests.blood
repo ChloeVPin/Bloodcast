@@ -398,3 +398,16 @@ test "spaces between two currencies with a number later never stop the answer" {
     assert paid_in("usd   eur 1 + 1").len() > 0u64
     assert paid_in("\u{301}   won + 1").len() > 0u64
 }
+
+test "a number behind the sign of its currency is read as the system writes numbers" {
+    let german = Moment { style: .Some(DateStyle { month_first: false, twelve: false, comma: true }) }
+    for (q, want) in [("€1.500 + 19%", "€1785"), ("€1.500 - 500", "€1000"), ("£2.000 / 2", "£1000"), ("€3,50 * 2", "€7"), ("$1.500 + 19%", "$1785")] { assert "$q: ${(answer(q, german) ?? Answer { text: "none" }).text}" == "$q: $want" }
+    assert said_numbers("€1.500", german.style) == "€1500" && said_numbers("€1.500", .None) == "€1.500"
+}
+
+test "lakh and crore, and millions behind a currency" {
+    for (q, want) in [("5 lakh", "500,000"), ("2 crore", "20,000,000"), ("5 lakh + 1", "500,001"), ("₹5 lakh + 18%", "₹590,000"), ("₹1,00,000 + 18%", "₹118,000"), ("3 lakh km in miles", "186,411 mi"), ("$1.5m + $500k", "$2,000,000"), ("€2.5bn / 5", "€500,000,000")] { assert "$q: ${(answer(q, Moment {}) ?? aside(q, Moment {}) ?? Answer { text: "none" }).text}" == "$q: $want" }
+    let rupees = lone_amount("5 lakh rupees") ?? (0.0, "")
+    let more = lone_amount("₹2 crore") ?? (0.0, "")
+    assert rupees.0 == 500000.0 && rupees.1 == "INR" && more.0 == 20000000.0 && more.1 == "INR"
+}

@@ -52,7 +52,8 @@ pub fn said_numbers(query: str, style: Option<DateStyle>) -> str {
         }
         let before = if i > 0u64 { s.byte(i - 1u64) } else { 32u8 }
         let (groups, signs, last) = groups_at(s, i)
-        out.push(if is_letter(before) || before == 95u8 || before == 46u8 || (before == 40u8 && signs.starts_with(",,")) { s[i..last].clone() } else { plain_number_of(groups, signs, comma, i == 0u64 && last == s.len()) })
+        let money = before >= 128u8 && CURRENCIES.split(" ").any(|c| out.ends_with(c))
+        out.push(if (is_letter(before) && !money) || before == 95u8 || before == 46u8 || (before == 40u8 && signs.starts_with(",,")) { s[i..last].clone() } else { plain_number_of(groups, signs, comma, i == 0u64 && last == s.len()) })
         i = last
     }
     mixed_numbers(out)
@@ -175,7 +176,7 @@ priv fn arguments(list: str) -> str {
 
 priv const SMALL_NUMBERS: Vec<str> = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
 priv const TENS: Vec<str> = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
-priv const SCALES: Vec<(str, i64)> = [("thousand", 1000), ("million", 1000000), ("billion", 1000000000)]
+priv const SCALES: Vec<(str, i64)> = [("thousand", 1000), ("million", 1000000), ("billion", 1000000000), ("lakh", 100000), ("crore", 10000000)]
 
 priv fn word_value(word: str) -> Option<i64> {
     for i in 0..SMALL_NUMBERS.len() { if SMALL_NUMBERS[i] == word { return .Some(i.to_i64()) } }
