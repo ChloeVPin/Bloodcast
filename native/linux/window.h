@@ -180,6 +180,8 @@ void bloodcast_gnome_apps(void (*done)(char *paths));
 int bloodcast_bus_process(const char *desktop_file);
 bool bloodcast_gnome_quit(const char *desktop_file, const int *ids, size_t count);
 size_t bloodcast_processes_of(const char *path, int *ids, size_t most);
+// The file a process runs, or false for one of another user's or of the kernel.
+bool bloodcast_file_of(int64_t pid, char *path, size_t cap);
 bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
 uint64_t bloodcast_can_paste(void);

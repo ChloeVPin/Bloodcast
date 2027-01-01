@@ -96,13 +96,9 @@ static int process_of(DBusConnection *bus, const char *who) {
 }
 
 static char *program_of(DBusConnection *bus, const char *who) {
-    char at[64], program[4096];
+    char program[4096];
     int pid = process_of(bus, who);
-    snprintf(at, sizeof at, "/proc/%d/exe", pid);
-    ssize_t n = pid ? readlink(at, program, sizeof program - 1) : -1;
-    if (n <= 0) return NULL;
-    program[n] = 0;
-    return strdup(strrchr(program, '/') + 1);
+    return pid && bloodcast_file_of(pid, program, sizeof program) ? strdup(strrchr(program, '/') + 1) : NULL;
 }
 
 static char *ask(void) {
