@@ -407,9 +407,10 @@ static uint8_t *wl_read(struct zwlr_data_control_offer_v1 *from, const char *kin
             continue;
         }
         if (errno == EINTR) continue;
+        const int why = errno;
         uint64_t now = bloodcast_now_ns();
         struct pollfd on = { ends[0], POLLIN, 0 };
-        if (errno != EAGAIN || now >= until) break;
+        if (why != EAGAIN || now >= until) break;
         int ready = poll(&on, 1, (int)((until - now) / 1000000) + 1);
         if (ready <= 0) { if (ready < 0 && errno == EINTR) continue; break; }
     }
