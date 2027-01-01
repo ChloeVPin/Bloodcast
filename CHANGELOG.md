@@ -36,7 +36,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 
 ### Alarms and days
 
-- **Alarms ring when you say.** `7:30 alarm`, `every day except sunday`, `monday to friday` and `wake me up at 7` are understood, also with the days of every language Bloodcast speaks. What is not clear sets no alarm instead of a wrong one
+- **Alarms ring when you say.** `7:30 alarm`, `every day except sunday`, `monday to friday` and `wake me up at 7` are understood, also with the days of every language Bloodcast speaks. What is not clear, such as `mondya`, sets no alarm instead of a wrong one
 - `remind me to pay rent on the 1st` rings on the next 1st, and repeated alarms keep their hour when you travel
 - **More answers about days.** Working days in a month, quarters, `today + 30`, `time until 5`, `8:30 + 7:45 - 0:30`, and many more holidays, also those by the moon
 - `what time is 9am in new york` tells your time too
