@@ -84,7 +84,7 @@
 - A document that could not be read is tried again later, and one with brackets in its name is found by its own words
 - On Linux, apps in folders with a dot or deep in folders are found, names of apps follow your script and your list of languages, apps of Wine start, and files open with the app that your desktop chose
 - On Linux, a name or window title in an old encoding no longer hides the others, and folders you left out no longer push other files out of the results
-- `-40 c`, `5!`, `1/2` and `1 GB to MB` are read right while Bloodcast is in German, French or Spanish
+- `-40 c`, `5!`, `1/2` and `1 GB to MB` are read right while Bloodcast is in German, French or Spanish, and a question in Romanian is no longer taken for Spanish
 - `day of the year` tells its number, `what day was july 4` looks back, and `100 between 3 people` splits it
 - Two bookmarks with the same address and different names each keep their own row
 - A setting or shortcut that could not be saved is saved by itself half a minute later

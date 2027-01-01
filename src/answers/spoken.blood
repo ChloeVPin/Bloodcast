@@ -433,6 +433,14 @@ pub fn learn_speeches(mut s: State) {
     s.tongue.speeches = [speech_of(c, speech_text(c)) for c in codes]
 }
 
+/// How many words of `typed` still stand in `to`: the fewer, the better a language understood it.
+priv fn leftovers(typed: str, to: str) -> u64 {
+    let out = plain(to).split(" ")
+    let n: u64 = 0
+    for w in plain(typed).split(" ") { if w.len() > 1u64 && out.contains(w) { n += 1 } }
+    n
+}
+
 /// `typed` for all that answers questions: the English of one in another language, or itself.
 pub fn as_asked(s: State, typed: str) -> str {
     let m = moment_of(s)
@@ -443,14 +451,23 @@ pub fn as_asked(s: State, typed: str) -> str {
     if mixed != typed { ways.push(mixed) }
     for way in ways { if asked_in_chinese(way, s.tongue.code, local_day(m)) is .Some(to) { return to } }
     let own = bare_code(s.tongue.code)
+    let best = typed.clone()
+    let least: u64 = 1000
     for speech in s.tongue.speeches {
         if speech.code != own && is_english(typed, m) { return typed.clone() }
         for way in ways {
             let got = if speech.code == "ro" { asked_in_romanian(way, "ro") } else { asked_in_speech(speech, way) }
-            if got is .Some(to) { return to }
+            if got is .Some(to) {
+                let left = leftovers(typed, to)
+                if left == 0u64 { return to }
+                if left < least {
+                    best = to.clone()
+                    least = left
+                }
+            }
         }
     }
-    typed.clone()
+    best
 }
 
 /// The name of an app, a page or an action that begins in one of the languages with what is typed so far: hart, descar, rechn.

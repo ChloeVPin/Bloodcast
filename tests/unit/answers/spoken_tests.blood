@@ -749,6 +749,13 @@ test "an English currency question stays itself beside French" {
     }
 }
 
+test "the language that understands a question is taken before one that only leaves words as they are" {
+    let s = State { tongue: Tongue { also: ["de", "fr", "es", "ro"] }, now: 1798468920, utc_offset: -18000, zone: "America/New_York" }
+    learn_speeches(mut s)
+    assert as_asked(s, "alarma 7:30 in fiecare zi") == "alarm at 7:30 every day" && as_asked(s, "traduce salut in engleza") == "translate salut to english"
+    assert as_asked(s, "temporizador 5 minutos") == "timer 5 minutes" && as_asked(s, "minuteur 5 minutes") == "timer 5 minutes" && as_asked(s, "wecker 7:30") == "alarm at 7:30"
+}
+
 test "a day in another language comes before names that have its letters" {
     let s = State { commands: builtin_commands(), tongue: Tongue { code: "es" }, now: 1798642000, utc_offset: 7200, zone: "Europe/Madrid" }
     update(mut s, .SetQuery("hoy"))
