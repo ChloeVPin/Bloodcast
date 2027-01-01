@@ -221,6 +221,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/own_list.inc` | The names of all files without Spotlight: listed side by side, kept in a file, and only folders that changed are read again |
 | `native/links.inc`, `native/mac/own_links.inc` | Which links to folders that list goes into, as when Documents was moved to another disk, and for Linux too |
 | `native/mac/own_inside.inc`, `native/inside.inc` | Words inside files without Spotlight. A second Bloodcast reads PDFs and documents, and what they say is kept in a file; Linux shares the second |
+| `native/marks.inc` | How the words of each plain text begin, as bits in a file, so that texts that can't have a word are not opened. For both systems |
 | `native/names.inc` | How well a name fits what was typed, whatever its accents and signs, for that list and for Linux |
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text or files selected in another app. On Linux no file manager tells its files |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |

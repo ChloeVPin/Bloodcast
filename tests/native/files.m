@@ -16,8 +16,19 @@ CFAbsoluteTime CFAbsoluteTimeGetCurrent(void) {
     return (real ? real() : 0) + atomic_load(&g_time_shift);
 }
 
+// Texts that changed just now are not marked, and nobody wants to wait.
+static _Atomic time_t g_later;
+time_t time(time_t *out) {
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    time_t is = now.tv_sec + atomic_load(&g_later);
+    if (out) *out = is;
+    return is;
+}
+
 static int g_bad;
 #include "folded.inc"
+#include "marked.inc"
 #include "../../native/new_file.h"
 static bool g_woken;
 
@@ -364,6 +375,86 @@ static void check_given_up(NSString *in) {
     if (is_given_up("/zq one.pdf", 5)) puts("FAIL  files: a document is given up for good"), g_bad = 1;
 }
 
+static size_t marks_kept(void) {
+    Marks m = open_marks(marks_path(true).fileSystemRepresentation);
+    size_t n = m.count;
+    close_marks(&m);
+    return n;
+}
+
+// How many texts in `in` would be read for `query`.
+static size_t to_read(NSString *in, NSString *query) {
+    __block size_t n = 0;
+    dispatch_sync(search_queue(false), ^{
+        Sought s = { .marks = open_marks(marks_path(true).fileSystemRepresentation) };
+        split_words(&s.words, query.UTF8String);
+        s.begin = beginnings_of(&s.words);
+        size_t count;
+        Candidate *all = readable_files(&g_list, NULL, &s, &count);
+        char path[PATH_MAX];
+        for (size_t i = 0; i < count; i++) n += !document_kind(g_list.names + NAME_AT(all[i].file)) && listed_path(&g_list, all[i].file.folder, path, sizeof path) && [@(path) hasPrefix:in];
+        free(all), close_marks(&s.marks);
+    });
+    return n;
+}
+
+// Texts that were read are not opened for a word that is not in them, and none is missed for that.
+static void check_marks(NSString *folder) {
+    g_bad |= wrongly_marked();
+    NSString *in = [folder stringByAppendingPathComponent:@"Marked"], *away = [in stringByAppendingPathComponent:@"Away"];
+    for (int i = 0; i < 40; i++) write_to(i % 2 ? in : away, [NSString stringWithFormat:@"text %d.txt", i], [NSString stringWithFormat:@"zqmarks and zqone%d", i], 3);
+    write_bytes(in, @"bin.dat", [NSData dataWithBytes:"zqmarks\0\0" length:9], 3);
+    unlink(marks_path(true).fileSystemRepresentation);
+    let_list_age();
+    answer_as(@"files\nw", @"zqnowhere", @"");
+    expect(@"texts to read again, for they changed just now", @(to_read(in, @"zqnowhere")).stringValue, @"41");
+    atomic_store(&g_later, 10);
+    let_list_age();
+    answer_as(@"files\nw", @"zqnowhere", @"");
+    if (marks_kept() < 41) puts("FAIL  files: texts are not marked"), g_bad = 1;
+    size_t again = to_read(in, @"zqnowhere");
+    if (again > 8) printf("FAIL  files: %zu of 41 marked texts are read again\n", again), g_bad = 1;
+    expect(@"texts that have the word", @(to_read(in, @"zqmarks")).stringValue, @"40");
+    expect(@"a word in a marked text", answer_as(@"files\nw", @"zqone7", @"text 7.txt"), @"text 7.txt");
+
+    // As many letters and the old date, as some tools leave it.
+    NSString *changed = [in stringByAppendingPathComponent:@"text 7.txt"];
+    struct stat st;
+    stat(changed.fileSystemRepresentation, &st);
+    [@"zqmarks and zqtwo7" writeToFile:changed atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    utimensat(AT_FDCWD, changed.fileSystemRepresentation, (struct timespec[]){ st.st_atimespec, st.st_mtimespec }, 0);
+    let_list_age();
+    expect(@"a marked text that changed with its old date", answer_as(@"files\nw", @"zqtwo7", @"text 7.txt"), @"text 7.txt");
+
+    // While the list is old, only texts that are marked are asked.
+    wait_for_list();
+    write_to(in, @"new.txt", @"zqone9 is here too", 0);
+    let_list_age();
+    answer_to(@"zqnowhere", @"");
+    wait_for_list();
+    __block NSArray<NSString *> *lines;
+    dispatch_sync(search_queue(false), ^{ lines = find_inside_listed(&g_list, true, true, @"zqone9", @"mac", atomic_load(&g_asked), ^(NSArray<NSString *> *some) { (void)some; }); });
+    if (lines.count != 1 || ![lines[0] containsString:@"/text 9.txt"]) puts("FAIL  files: what is known is not told at once"), g_bad = 1;
+    expect(@"what came since", answer_as(@"files\nw", @"zqone9", @"new.txt|text 9.txt"), @"new.txt|text 9.txt");
+
+    size_t before = marks_kept();
+    NSString *asked = [NSString stringWithFormat:@"files\nw\nmac\x1F%@\n0o\nzqnowhere", away];
+    bloodcast_look_for((const uint8_t *)asked.UTF8String, strlen(asked.UTF8String));
+    dispatch_sync(search_queue(false), ^{});
+    if (marks_kept() + 20 > before) printf("FAIL  files: of %zu marks %zu stay when a folder is left out\n", before, marks_kept()), g_bad = 1;
+    stat(marks_path(true).fileSystemRepresentation, &st);
+    if ((st.st_mode & 0777) != 0600) puts("FAIL  files: others can read the marks"), g_bad = 1;
+    truncate(marks_path(true).fileSystemRepresentation, st.st_size - 3);
+    let_list_age();
+    expect(@"after the marks broke", answer_as(@"files\nw", @"zqone8", @"text 8.txt"), @"text 8.txt");
+    if (marks_kept() < 41) puts("FAIL  files: broken marks are not made anew"), g_bad = 1;
+    bloodcast_own_list(0);
+    dispatch_sync(search_queue(false), ^{});
+    if (!access(marks_path(true).fileSystemRepresentation, F_OK)) puts("FAIL  files: the marks are not forgotten"), g_bad = 1;
+    atomic_store(&g_later, 0);
+    [NSFileManager.defaultManager removeItemAtPath:in error:nil];
+}
+
 static void check_inside(NSString *folder) {
     g_bad |= wrongly_folded();
     check_signs(folder);
@@ -513,6 +604,7 @@ static void check_found(NSString *folder) {
     check_list(folder);
     check_answers(folder);
     check_inside(folder);
+    check_marks(folder);
     if (!waits_for(folder, @"zqlast", @"zqlast.txt") || !waits_for(folder, @"zqkind png", @"zqkind.png")) { puts("      files: Spotlight does not look at new files here, so what it finds is not checked"); return; }
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect(asked[i].query, found_in(folder, asked[i].query, asked[i].kind), asked[i].names);
     NSMutableArray<NSString *> *apps = [NSMutableArray array];

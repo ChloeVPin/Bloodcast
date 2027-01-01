@@ -2,6 +2,7 @@
 // files are looked for. Between that it lies in a file, and the next time only folders that changed are read again. Nothing watches or
 // runs meanwhile.
 #include "../names.inc"
+#include "../inside.inc"
 #include <sys/attr.h>
 #include <sys/mount.h>
 #include <sys/resource.h>
@@ -16,7 +17,7 @@
 // In the name of a listed folder: it is a link. Behind its name stands where that leads, or nothing when it is not gone into. Among the
 // files a link is GONE_INTO, and IS_FOLDER only when it is.
 #define IS_LINK 0x80000000u
-#define LIST_FORM 0x424C4634u
+#define LIST_FORM 0x424C4635u
 // Longer than this a list is not taken for what is there.
 #define LIST_FRESH 10
 #define LIST_REST 40
@@ -26,8 +27,8 @@
 #define LIST_ENDING @".list"
 #endif
 
-// `letters` is what `letter_set` tells of its name.
-typedef struct { uint32_t name, folder, letters; int32_t changed; } ListedFile;
+// `letters` is what `letter_set` tells of its name, and `stamp` what `change_stamp` makes of its last change of any kind.
+typedef struct { uint32_t name, folder, letters, stamp; int32_t changed; } ListedFile;
 // Its files and the folders in it are each in one piece.
 typedef struct { uint32_t name, parent, file, files, child, children; int64_t changed; } ListedFolder;
 typedef struct {
@@ -217,7 +218,7 @@ static void take_over(Part *p, const List *was, const ListedFolder *f) {
         uint32_t link = e.name & GONE_INTO ? was->folders[child].name & IS_LINK : 0;
         // Where it leads is asked again each time.
         if (link) list_name(&p->l, "", 0);
-        list_file(&p->l, (ListedFile){ .name = at | (e.name & (link ? GONE_INTO : IS_FOLDER | GONE_INTO)), .letters = e.letters, .changed = e.changed });
+        list_file(&p->l, (ListedFile){ .name = at | (e.name & (link ? GONE_INTO : IS_FOLDER | GONE_INTO)), .letters = e.letters, .stamp = e.stamp, .changed = e.changed });
         if (e.name & GONE_INTO) list_folder(&p->l, (ListedFolder){ .name = at | link, .child = child++ });
     }
 }
@@ -234,7 +235,7 @@ static void read_listed(Part *p, const List *was, uint32_t before, char *path, b
         if (fd < 0) return;
         atomic_fetch_add(&g_list_read, 1);
         if (fstat(fd, &st) == 0) out->changed = nanoseconds(st.st_ctimespec);
-        struct attrlist want = { .bitmapcount = ATTR_BIT_MAP_COUNT, .commonattr = ATTR_CMN_RETURNED_ATTRS | ATTR_CMN_NAME | ATTR_CMN_OBJTYPE | ATTR_CMN_MODTIME, .dirattr = ATTR_DIR_MOUNTSTATUS };
+        struct attrlist want = { .bitmapcount = ATTR_BIT_MAP_COUNT, .commonattr = ATTR_CMN_RETURNED_ATTRS | ATTR_CMN_NAME | ATTR_CMN_OBJTYPE | ATTR_CMN_MODTIME | ATTR_CMN_CHGTIME, .dirattr = ATTR_DIR_MOUNTSTATUS };
         _Alignas(8) char all[32768];
         uint32_t next = 0;
         for (int n; (n = getattrlistbulk(fd, &want, all, sizeof all, 0)) != 0;) {
@@ -252,10 +253,11 @@ static void read_listed(Part *p, const List *was, uint32_t before, char *path, b
                     at += sizeof where;
                 }
                 fsobj_type_t type = VNON;
-                struct timespec changed = {};
+                struct timespec changed = {}, touched = {};
                 uint32_t mounted = 0;
                 if (has.commonattr & ATTR_CMN_OBJTYPE) memcpy(&type, at, sizeof type), at += sizeof type;
                 if (has.commonattr & ATTR_CMN_MODTIME) memcpy(&changed, at, sizeof changed), at += sizeof changed;
+                if (has.commonattr & ATTR_CMN_CHGTIME) memcpy(&touched, at, sizeof touched), at += sizeof touched;
                 if (has.dirattr & ATTR_DIR_MOUNTSTATUS) memcpy(&mounted, at, sizeof mounted);
                 if (!name || name[0] == '.' || !is_name(name) || ends_with(name, ".app")) continue;
                 int32_t when = (int32_t)MIN(MAX(changed.tv_sec, 0), INT32_MAX);
@@ -270,7 +272,7 @@ static void read_listed(Part *p, const List *was, uint32_t before, char *path, b
                 if (goes != STAYS_OUT) mark |= GONE_INTO;
                 uint32_t named = list_typed_name(&p->l, name);
                 if (link && goes != STAYS_OUT) list_name(&p->l, "", 0);
-                list_file(&p->l, (ListedFile){ .name = named | mark, .letters = letter_set_of(p->l.names + named), .changed = when });
+                list_file(&p->l, (ListedFile){ .name = named | mark, .letters = letter_set_of(p->l.names + named), .stamp = change_stamp(touched), .changed = when });
                 if (goes != STAYS_OUT) list_folder(&p->l, (ListedFolder){ .name = named | link, .child = listed_before(was, before, p->l.names + named, &next) });
             }
         }
@@ -323,7 +325,7 @@ static void read_ahead(List *l, const List *was, ToRead *t) {
             l->name_len += p->name_len;
             for (size_t i = from; i < to; i++) {
                 ListedFolder read = part[k].read[i - from], *f = &l->folders[ahead.all[i].folder];
-                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, (ListedFile){ p->files[e].name + (uint32_t)names, ahead.all[i].folder, p->files[e].letters, p->files[e].changed });
+                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, (ListedFile){ p->files[e].name + (uint32_t)names, ahead.all[i].folder, p->files[e].letters, p->files[e].stamp, p->files[e].changed });
                 f->file = (uint32_t)file, f->files = read.files, f->changed = read.changed;
                 f->child = (uint32_t)l->folder_count, f->children = read.children;
                 file += read.files;
@@ -651,15 +653,26 @@ static bool asks_mac(NSArray<NSString *> *p) { return ![p[0] isEqualToString:@"s
 
 static bool asks_inside(NSArray<NSString *> *p) { return [p[1] isEqualToString:@"w"]; }
 
-static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, NSString *place, uint64_t mine, void (^so_far)(NSArray<NSString *> *lines));
+static NSArray<NSString *> *find_inside_listed(const List *l, bool mac, bool known, NSString *query, NSString *place, uint64_t mine, void (^so_far)(NSArray<NSString *> *lines));
 
-// To read everything twice would take long, so this waits for the whole list, which only this queue changes.
+static void hand_over_new(NSArray<NSString *> *p, NSArray<NSString *> *lines, uint64_t mine) {
+    NSString *all = [lines componentsJoinedByString:@"\n"];
+    if ([all isEqualToString:g_list_answer]) return;
+    g_list_answer = all;
+    hand_over(p, lines, mine);
+}
+
+// To read everything twice would take long, so until the whole list is new, which only this queue changes, only texts that were read before are asked.
 static void answer_from_inside(NSArray<NSString *> *p) {
     uint64_t mine = g_list_asked_as;
-    if (g_list.folder_count && list_clock() - g_list_made <= LIST_FRESH) hand_over(p, find_inside_listed(&g_list, p[4], p[2], mine, ^(NSArray<NSString *> *lines) { hand_over(p, lines, mine); }), mine);
+    bool fresh = list_clock() - g_list_made <= LIST_FRESH;
+    if (!g_list.folder_count) return;
+    NSArray<NSString *> *lines = find_inside_listed(&g_list, g_list_mac, !fresh, p[4], p[2], mine, ^(NSArray<NSString *> *some) { hand_over_new(p, some, mine); });
+    if (fresh || lines.count) hand_over_new(p, lines, mine);
 }
 
 static NSString *documents_path(void);
+static NSString *marks_path(bool mac);
 
 // A folder at home that cannot be listed for the reason `as`. EPERM is what macOS says for a folder the user did not allow.
 static NSString *refused_folder(int as) {
@@ -685,10 +698,7 @@ static void answer_from_list(void) {
     g_list_told = CFAbsoluteTimeGetCurrent();
     // With nothing found it says so only once the list is whole.
     if (!lines.count && !g_list.folder_count) return;
-    NSString *all = [lines componentsJoinedByString:@"\n"];
-    if ([all isEqualToString:g_list_answer]) return;
-    g_list_answer = all;
-    hand_over(p, lines, g_list_asked_as);
+    hand_over_new(p, lines, g_list_asked_as);
 }
 
 static void let_list_rest(void) {
@@ -775,12 +785,10 @@ void bloodcast_own_list(uint64_t on) {
         g_list_unwanted = g_list_making;
         if (!g_list_making) drop_list(&g_list);
         for (int mac = 0; mac < 2; mac++) {
-            NSString *path = list_path(mac);
-            unlink(path.fileSystemRepresentation);
-            unlink([path stringByAppendingString:@".new"].fileSystemRepresentation);
+            for (NSString *path in @[list_path(mac), marks_path(mac), documents_path()]) {
+                unlink(path.fileSystemRepresentation);
+                unlink([path stringByAppendingString:@".new"].fileSystemRepresentation);
+            }
         }
-        NSString *documents = documents_path();
-        unlink(documents.fileSystemRepresentation);
-        unlink([documents stringByAppendingString:@".new"].fileSystemRepresentation);
     });
 }

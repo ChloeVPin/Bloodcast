@@ -25,7 +25,8 @@ static bool is_name(const char *name);
 
 // --- Every name there is
 
-typedef struct { uint32_t name, folder; int32_t changed; } Entry;
+// `stamp` is what `change_stamp` makes of its last change of any kind, known when `changed` is.
+typedef struct { uint32_t name, folder, stamp; int32_t changed; } Entry;
 // `real` is where a link leads that is gone into, and 0 for a folder.
 typedef struct { uint32_t name, parent, real; } Folder;
 typedef struct {
@@ -64,7 +65,7 @@ static void add_file(Index *x, uint32_t name, uint32_t folder) {
         x->files = realloc(x->files, x->file_cap * sizeof *x->files);
         if (!x->files) abort();
     }
-    x->files[x->file_count++] = (Entry){ name, folder, NOT_KNOWN };
+    x->files[x->file_count++] = (Entry){ name, folder, 0, NOT_KNOWN };
 }
 
 static void drop_index(Index *x) {
@@ -280,20 +281,60 @@ static char *document_text(const char *path, const DocumentKind *kind) {
     return folded;
 }
 
-// Reads the texts themselves, those that were changed last first. What documents say is kept, since they take longer. It
-// answers with what there is so far now and then, and ends once there is enough or something else is asked for.
+// Whether files in `folder` are wanted. `known` has 1 for a folder that is, 2 for one that is not and 0 for the others.
+static bool is_folder_wanted(const Index *x, const Ask *ask, uint8_t *known, uint32_t folder) {
+    char path[4096];
+    if (!known[folder]) known[folder] = folder_path(x, folder, path, sizeof path) && is_wanted_in(x, folder, path, ask) ? 1 : 2;
+    return known[folder] == 1;
+}
+
+// Goes from one file to the next. Those of a folder are mostly in one piece.
+typedef struct { uint32_t folder; uint64_t hash; } InFolder;
+
+static uint64_t key_of_entry(const Index *x, const Entry *e, InFolder *in) {
+    char path[4096];
+    if (in->folder != e->folder) *in = (InFolder){ e->folder, hash_of(folder_path(x, e->folder, path, sizeof path) ? path : "") };
+    return mark_key(hash_on(in->hash, x->names.data + (e->name & ~IS_FOLDER)), e->stamp);
+}
+
+// The marks in `file` without those of files that are not in `x`, or in folders that are left out.
+static Marks tidy_marks(const Index *x, const Ask *ask, const char *file, uint64_t left_out) {
+    Marks m = open_marks(file);
+    if (!is_outworn(&m, x->file_count, left_out)) return m;
+    Ask everywhere = { .place = "mac", .left_out = ask->left_out };
+    uint8_t *known = calloc(x->folder_count + 1, 1);
+    uint64_t *keys = malloc((x->file_count + 1) * sizeof *keys);
+    if (!known || !keys) abort();
+    size_t count = 0;
+    InFolder in = { UINT32_MAX, 0 };
+    for (uint32_t i = 0; i < x->file_count && m.map; i++) if (is_folder_wanted(x, &everywhere, known, x->files[i].folder)) keys[count++] = key_of_entry(x, &x->files[i], &in);
+    renew_marks(file, left_out, &m, keys, count);
+    free(known), free(keys);
+    return m;
+}
+
+// Reads the texts themselves, those that were changed last first, but for those whose marks lack a word. What documents say is kept,
+// since they take longer. It answers with what there is so far now and then, and ends once there is enough or something else is asked for.
 static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     Hits hits = {};
     Words words;
     split_words(&words, ask->query);
-    for (uint32_t i = 0; i < x->file_count; i++) {
-        char letter = letter_by_name(x, &x->files[i]);
-        if (letter == 't' || letter == 'o') add_hit(&hits, (Hit){ i, x->files[i].changed, x->files[i].changed, NULL });
-    }
-    if (hits.count) qsort(hits.all, hits.count, sizeof *hits.all, best_first);
-    char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8), *folder = bloodcast_format("%s/bloodcast", bloodcast_cache_home()), *file = bloodcast_format("%s/documents.texts", folder);
+    char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8), *folder = bloodcast_format("%s/bloodcast", bloodcast_cache_home()), *file = bloodcast_format("%s/documents.texts", folder), *marked_in = bloodcast_format("%s/marks-%s", folder, x->scope);
     mkdir(bloodcast_cache_home(), 0700), mkdir(folder, 0700);
     KeptTexts kept = current_texts(file);
+    uint64_t left_out = hash_of(ask->left_out);
+    Marks marks = tidy_marks(x, ask, marked_in, left_out);
+    Beginnings begin = beginnings_of(&words);
+    InFolder in = { UINT32_MAX, 0 };
+    Added fresh = {};
+    for (uint32_t i = 0; i < x->file_count; i++) {
+        const Entry *e = &x->files[i];
+        char letter = letter_by_name(x, e);
+        const DocumentKind *kind = document_kind(x->names.data + (e->name & ~IS_FOLDER));
+        bool may = (letter == 't' || letter == 'o') && ((kind && kind->how != 'R') || marked(&marks, key_of_entry(x, e, &in), &begin) != LACKS_IT);
+        if (may) add_hit(&hits, (Hit){ i, e->changed, e->changed, NULL });
+    }
+    if (hits.count) qsort(hits.all, hits.count, sizeof *hits.all, best_first);
     // Poppler and unzip may be installed any time.
     bool reads_pdfs = bloodcast_in_path("pdftotext"), unzips = bloodcast_in_path("unzip");
     Text out = {};
@@ -316,7 +357,8 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
             else if (!text) give_up(path, st.st_mtime);
             fits = (text || read) && document_says(text ?: read, &words);
             free(read);
-        } else fits = file_says(path, &words, raw, folded, &st);
+        } else fits = file_says(path, &words, raw, folded, &st, marked(&marks, key_of_entry(x, e, &in), &begin) == NOT_READ ? &fresh : NULL);
+        if (fresh.len > 1 << 20) keep_marks(marked_in, left_out, &fresh);
         if (fits) add_line(&out, path, letter_by_name(x, e), st.st_mtime, st.st_size), listed++;
         if (listed > told && bloodcast_now_ns() > next) {
             tell(mine, strdup(out.data));
@@ -326,16 +368,10 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
         }
     }
     if (!listed && g_cut_short) bloodcast_add(&out, "\n?\tlong");
-    close_texts(&kept);
-    free(raw), free(folded), free(folder), free(file), free(hits.all);
+    keep_marks(marked_in, left_out, &fresh);
+    close_texts(&kept), close_marks(&marks);
+    free(raw), free(folded), free(folder), free(file), free(marked_in), free(fresh.data), free(hits.all);
     tell(mine, out.data);
-}
-
-// Whether files in `folder` are wanted. `known` has 1 for a folder that is, 2 for one that is not and 0 for the others.
-static bool is_folder_wanted(const Index *x, const Ask *ask, uint8_t *known, uint32_t folder) {
-    char path[4096];
-    if (!known[folder]) known[folder] = folder_path(x, folder, path, sizeof path) && is_wanted_in(x, folder, path, ask) ? 1 : 2;
-    return known[folder] == 1;
 }
 
 static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
@@ -639,6 +675,7 @@ static void date_files(Index *x, Job *j) {
         struct stat st;
         bool there = dir >= 0 && fstatat(dir, x->names.data + (e->name & ~IS_FOLDER), &st, AT_SYMLINK_NOFOLLOW) == 0;
         e->changed = !there || st.st_mtime <= NOT_KNOWN ? NOT_KNOWN + 1 : (int32_t)(st.st_mtime > INT32_MAX ? INT32_MAX : st.st_mtime);
+        if (there) e->stamp = change_stamp(st.st_ctim);
         if ((i & 1023) == 0 && bloodcast_now_ns() > next) {
             answer(x, j);
             next = bloodcast_now_ns() + step;

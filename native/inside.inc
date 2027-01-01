@@ -1,4 +1,5 @@
-// The words inside files: plain texts are read each time, and those of documents, which take longer, are kept in a file.
+// The words inside files: plain texts are read each time, but for those whose marks say that a word is not in them, and the words of
+// documents, which take longer, are kept in a file.
 // Needs names.inc.
 #include "charset.h"
 #include <errno.h>
@@ -57,14 +58,32 @@ static void write_as_utf8(const uint8_t *from, size_t len, char wide, char *to, 
     to[n] = 0;
 }
 
-// Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read.
-static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st) {
+static bool write_whole(int fd, const char *data, size_t len) {
+    while (len) {
+        ssize_t n = write(fd, data, len);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        data += n, len -= (size_t)n;
+    }
+    return true;
+}
+
+#include "marks.inc"
+
+#ifdef __APPLE__
+#define CHANGE_OF(st) ((st)->st_ctimespec)
+#else
+#define CHANGE_OF(st) ((st)->st_ctim)
+#endif
+
+// Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read. Its marks go to `marks`, unless that is NULL.
+static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st, Added *marks) {
     int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOATIME);
     if (fd < 0) fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return false;
     size_t len = 0;
     char wide = 0;
-    bool there = fstat(fd, st) == 0 && S_ISREG(st->st_mode);
+    bool there = fstat(fd, st) == 0 && S_ISREG(st->st_mode), whole = marks && there && st->st_size <= INSIDE_MOST && time(NULL) - CHANGE_OF(st).tv_sec >= SETTLED_SECONDS;
     if (there && st->st_size > INSIDE_MOST && !g_cut_short) {
         ssize_t n = read(fd, raw, 4096);
         if (n > 0 && (!memchr(raw, 0, (size_t)n) || wide_text((uint8_t *)raw, (size_t)n))) g_cut_short = true;
@@ -73,6 +92,7 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
         while (len < INSIDE_MOST) {
             ssize_t n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096);
             if (n < 0 && errno == EINTR) continue;
+            if (n < 0) whole = false;
             if (n <= 0) break;
             if (!len) wide = wide_text((uint8_t *)raw, (size_t)n);
             // Only a text has no such byte, and most others have one at once.
@@ -82,9 +102,14 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
     }
     close(fd);
     raw[len] = 0;
-    if (!len) return false;
+    uint64_t key = whole ? mark_key(hash_of(path), change_stamp(CHANGE_OF(st))) : 0, bits[MARKS_MOST / 8];
+    if (!len) {
+        if (whole) add_mark(marks, key, NULL, 0);
+        return false;
+    }
     if (wide || !is_utf8((uint8_t *)raw, len)) write_as_utf8((uint8_t *)raw, len, wide, folded, INSIDE_MOST), strcpy(raw, folded);
     fold(raw + (strncmp(raw, "\xEF\xBB\xBF", 3) ? 0 : 3), folded, INSIDE_MOST + 8);
+    if (whole) add_mark(marks, key, bits, marks_of(folded, bits));
     return says(folded, w);
 }
 
@@ -191,16 +216,6 @@ static void close_texts(KeptTexts *k) {
     if (k->map) munmap(k->map, k->size);
     free(k->all);
     *k = (KeptTexts){};
-}
-
-static bool write_whole(int fd, const char *data, size_t len) {
-    while (len) {
-        ssize_t n = write(fd, data, len);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) return false;
-        data += n, len -= (size_t)n;
-    }
-    return true;
 }
 
 static bool write_text(int fd, int64_t changed, const char *path, const char *text) {

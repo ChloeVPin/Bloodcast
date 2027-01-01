@@ -2,6 +2,16 @@
 #include "../../native/linux/files.c"
 #include <assert.h>
 #include "folded.inc"
+#include "marked.inc"
+
+// Texts that changed just now are not marked, and nobody wants to wait.
+static time_t later;
+time_t time(time_t *out) {
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    if (out) *out = now.tv_sec + later;
+    return now.tv_sec + later;
+}
 
 static char home[1024];
 const char *bloodcast_home(void) { return home; }
@@ -152,9 +162,34 @@ static void check_many(void) {
     tell_if("nothing found, and no long text there", !strstr(answer_to("w", "nowhere"), "?\tlong"));
 }
 
+static size_t marks_kept(void) {
+    char *file = bloodcast_format("%s/bloodcast/marks-home", bloodcast_cache_home());
+    Marks m = open_marks(file);
+    size_t n = m.count;
+    close_marks(&m), free(file);
+    return n;
+}
+
+// Texts that were read are marked, and a word that came since is found all the same.
+static void check_marks(void) {
+    char left_out[2048];
+    later = 10;
+    finds("nowhere", "");
+    size_t all = marks_kept();
+    tell_if("texts are marked once they were read", all >= 4100);
+    tell_if("a word in a marked text", strstr(answer_to("w", "kiwi"), "/budget.txt\t"));
+    make("budget.txt", "pear");
+    for (int i = 0; i < 20 && !finds("pear", "/budget.txt\t"); i++) sleep(1);
+    tell_if("a marked text that changed", finds("pear", "/budget.txt\t"));
+    snprintf(left_out, sizeof left_out, "home\x1F%s/code", home);
+    answer_in(left_out, "w", "nowhere");
+    tell_if("no marks of a folder that is left out", marks_kept() + 4000 < all);
+    later = 0;
+}
+
 int main(int count, char **args) {
     assert(count == 3 && snprintf(home, sizeof home, "%s", args[1]) < (int)sizeof home);
-    bad = wrongly_folded();
+    bad = wrongly_folded() | wrongly_marked();
     size_t len = 5;
     char *title = bloodcast_as_utf8(strdup("caf\xE9"), &len);
     tell_if("a title in Latin-1", len == 5 && !strcmp(title, "caf\xC3\xA9"));
@@ -169,5 +204,6 @@ int main(int count, char **args) {
     check_documents(args[2]);
     check_places();
     check_many();
+    check_marks();
     return bad;
 }

@@ -188,7 +188,7 @@ Files finds what Spotlight knows, by name. `kind:pdf` or `kind:folder` narrows i
 
 On a Mac, Settings, Files, Find files with Bloodcast works without Spotlight. Bloodcast then keeps a list of the names in your folders, only on this Mac, and looks at what changed when you search. macOS asks once for each folder it guards, such as Documents. Hidden folders, `node_modules` and what is inside apps are left out.
 
-Inside Files then reads plain texts of up to 1 MB as you search, the newest first. PDFs, e-books and documents of Word, Excel, PowerPoint and OpenDocument are read once, and their words are kept in a private file on this Mac. The first search takes longer for that. Pages, Numbers, Keynote and scanned PDFs are not read. Going back to Spotlight deletes the list and the words.
+Inside Files then reads plain texts of up to 1 MB as you search, the newest first. PDFs, e-books and documents of Word, Excel, PowerPoint and OpenDocument are read once, and their words are kept in a private file on this Mac. Of plain texts it keeps which beginnings of words may be in them, not the words, so that later searches open only the files that may fit. The first search takes longer for that. Pages, Numbers, Keynote and scanned PDFs are not read. Going back to Spotlight deletes all of this.
 
 Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
 
