@@ -87,6 +87,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 - **Faster.** Searching with several words is about three times as fast, and typing stays quick with thousands of apps, bookmarks, snippets and notes
 - Bloodcast stays small over a long day, and on a MacBook Pro with two graphics chips it stays with the one that saves power
 - Files in `~/.bloodcast` that you edit elsewhere or sync count at once, and one folder on two computers keeps the favorites of both
+- Join at an event never follows a made-up link to another site, and a command with a password in it can't be copied or shown in a terminal
 - An open search knows the time again after sleep, midnight or a new time zone
 - Inputs that stopped or froze Bloodcast no longer do, such as `alarm 7:30 between weekends and friday`
 
