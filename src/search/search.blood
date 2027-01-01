@@ -213,7 +213,7 @@ priv fn subseq_from(q: str, text: str, from: u64, ahead: bool) -> i64 {
 }
 
 /// Score a match of every word in `q` on its own, in any order, in `text` or `more`, or `-1`.
-priv fn words_score(q: str, text: str, more: str) -> i64 {
+pub fn words_score(q: str, text: str, more: str) -> i64 {
     let words: u64 = 0
     let from: u64 = 0
     while from < q.len() {
