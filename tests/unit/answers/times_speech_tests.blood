@@ -342,3 +342,13 @@ test "an alarm rings on the days that are said, also behind its name" {
     assert alarms_wrong("nl", [("wekker 7:30 yoga elke maandag", "alarm at 7:30 every monday for yoga"), ("wekker elke werkdag om 7:30", "alarm at 7:30 weekdays"), ("wekker maandag t/m vrijdag 7:30", "alarm at 7:30 every monday to friday"), ("wekker 's ochtends om 7", "alarm at 7am"), ("wekker 7:30 behalve zondag", "none")]) == ""
     assert alarms_wrong("ro", [("alarma 7:30 yoga luni", "alarm monday at 7:30 for yoga"), ("alarma 7:30 yoga in fiecare luni", "alarm at 7:30 every monday for yoga"), ("alarma weekend la 9:00", "alarm at 9:00 weekends"), ("alarma 7:30 in afara de duminica", "none"), ("alarmă din două în două zile la 7:30", "none")]) == ""
 }
+
+test "a reminder in some days at a time, and hours that an alarm does not take for its name" {
+    assert timed_wrong("de", [("erinnere mich in 2 tagen um 9 uhr an den tee", "remind me in 2 days at 9 about tee"), ("erinnere mich in 2 tagen an den tee", "remind me in 2 days about tee"), ("erinnere mich in einer woche um 18 uhr an den tee", "remind me in 1 weeks at 18 about tee")]) == ""
+    assert timed_wrong("fr", [("rappelle-moi dans 2 jours à 9h de payer", "remind me in 2 days at 9 about payer")]) == ""
+    assert timed_wrong("es", [("recuérdame en 2 días a las 9 pagar", "remind me in 2 days at 9 about pagar")]) == ""
+    assert timed_wrong("it", [("ricordami tra 2 giorni alle 9 di pagare", "remind me in 2 days at 9 about pagare")]) == ""
+    assert timed_wrong("pt", [("me lembre em 2 dias às 9 de pagar", "remind me in 2 days at 9 about pagar")]) == ""
+    assert timed_wrong("nl", [("herinner me over 2 dagen om 9 uur aan de huur", "remind me in 2 days at 9 about de huur")]) == ""
+    assert alarms_wrong("de", [("wecker 9 uhr bis 17:30", "none"), ("wecker 17:30", "alarm at 17:30")]) == ""
+}

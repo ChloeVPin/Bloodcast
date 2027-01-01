@@ -428,9 +428,13 @@ pub fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
 /// Read when something is, its day, time and how often in any order: morgen früh um 8, demain à 9h, dentro de 10 minutos.
 pub fn Spoken.when(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
     let from = q.at
-    if q.takes(s, "in") { if q.span(s) is .Some(after) { return .Some("in $after") } }
-    q.at = from
     let t = SaidTime { bare }
+    if q.takes(s, "in") { if q.span(s) is .Some(after) {
+        // In 2 Tagen um 9 Uhr
+        if !among(after.split(" ")[1u64], "day|days|week|weeks") { return .Some("in $after") }
+        t.day = "in $after"
+    } }
+    if t.day.len() == 0u64 { q.at = from }
     while !q.done() {
         if t.again.len() == 0u64 { if q.repeat(s) is .Some(again) {
             t.again = again
