@@ -752,3 +752,19 @@ test "a day in another language comes before names that have its letters" {
     update(mut s, .SetQuery("hoy"))
     assert s.results[0u64].kind is .Calculator
 }
+
+test "a mixed number is understood in every language, and in a name stays as typed" {
+    // With a comma before the decimals, 1.125 is over a thousand.
+    for comma in [false, true] {
+        let style = DateStyle { comma }
+        for (code, typed, want) in [("de", "1½ Stunden in Minuten", "90 minutes"), ("de", "1⅛ Zoll in cm", "2.8575 cm"), ("fr", "1½% de 200", "3"), ("es", "1 1/2 horas en minutos", "90 minutes"), ("ro", "1½ ore în minute", "90 minutes"), ("zh-Hans", "1½小时等于多少分钟", "90 minutes")] {
+            let s = State { tongue: Tongue { code: code.clone() }, style: .Some(style) }
+            learn_speeches(mut s)
+            let a = answer(as_asked(s, typed), moment_of(s)) ?? Answer { text: "none" }
+            assert "$typed ${a.text}" == "$typed $want"
+        }
+    }
+    let de = State { tongue: Tongue { code: "de" } }
+    learn_speeches(mut de)
+    assert as_asked(de, "erinnere mich um 8 an ½ Liter Milch") == "remind me at 8 about ½ Liter Milch"
+}

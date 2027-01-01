@@ -43,7 +43,7 @@ pub fn said_numbers(query: str, style: Option<DateStyle>) -> str {
         out.push(if is_letter(before) || before == 95u8 || before == 46u8 { s[i..last].clone() } else { plain_number_of(groups, signs, comma, i == 0u64 && last == s.len()) })
         i = last
     }
-    out
+    mixed_numbers(out)
 }
 
 /// `alone` is a number with nothing beside it, which may be an address as well.

@@ -407,12 +407,18 @@ pub fn learn_speeches(mut s: State) {
 pub fn as_asked(s: State, typed: str) -> str {
     let m = moment_of(s)
     if in_plain_digits(typed) is .Some(to) { return to }
-    if asked_in_chinese(typed, s.tongue.code, local_day(m)) is .Some(to) { return to }
+    // 1½ Stunden. A name with such a number stays as typed where that is understood.
+    let ways: Vec<str> = [typed.clone()]
+    let mixed = mixed_aloud(typed)
+    if mixed != typed { ways.push(mixed) }
+    for way in ways { if asked_in_chinese(way, s.tongue.code, local_day(m)) is .Some(to) { return to } }
     let own = bare_code(s.tongue.code)
     for speech in s.tongue.speeches {
         if speech.code != own && is_english(typed, m) { return typed.clone() }
-        let got = if speech.code == "ro" { asked_in_romanian(typed, "ro") } else { asked_in_speech(speech, typed) }
-        if got is .Some(to) { return to }
+        for way in ways {
+            let got = if speech.code == "ro" { asked_in_romanian(way, "ro") } else { asked_in_speech(speech, way) }
+            if got is .Some(to) { return to }
+        }
     }
     typed.clone()
 }

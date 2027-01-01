@@ -50,7 +50,8 @@ priv fn timer_span(words: Vec<str>, from: u64, to: u64, bare: bool) -> Option<i6
         secs = n * 60
     } else {
         // 10-minute, but nothing below zero
-        let r = read(if text.starts_with("-") { text.clone() } else { text.replace("-", " ") })
+        let said = mixed_numbers(text)
+        let r = read(if said.starts_with("-") { said.clone() } else { said.replace("-", " ") })
         let .Some(l) = r.length(true) else { return .None }
         if !r.done() { return .None }
         if says_twice(mut r) { return .Some(0) }
@@ -163,7 +164,7 @@ priv fn end_unit(mut words: Vec<str>) {
     if last.len() < digits + 2u64 { return }
     if digits == 0u64 {
         if n < 2u64 || among(words[n - 2u64], "a|an|half") { return }
-        let r = read(words[n - 2u64])
+        let r = read(mixed_numbers(words[n - 2u64]))
         if r.count() is .None || !r.done() { return }
     }
     for unit in ["seconds", "minutes", "hours"] { if find_ci(last[digits..], unit, 0u64) == .Some(0u64) { words[n - 1u64] = "${last[0u64..digits]}$unit" } }

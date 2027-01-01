@@ -526,7 +526,7 @@ priv fn is_plain_number(number: str) -> bool {
 
 /// `10 km` or `5 ft 11` in the unit that others would use for it. A sum needs an equal sign: `=2*3 km`.
 priv fn alone(query: str) -> Option<Answer> {
-    let q = mixed_numbers(plain_marks(query)).trim()
+    let q = plain_marks(query).trim()
     let sum = q.starts_with("=")
     if sum { q = q[1u64..].trim() }
     if q.len() < 2u64 || q.len() > 60u64 { return .None }
@@ -559,7 +559,7 @@ priv fn plain_words(query: str) -> str {
     let q = unasked(plain_marks(query))
     if q.ends_with("=") { q = q[0u64..q.len() - 1u64].trim() }
     if q.starts_with("=") { q = q[1u64..].trim() }
-    mixed_numbers(q).replace("->", " to ").replace("→", " to ").replace("=", " to ").replace("  ", " ").replace("  ", " ")
+    q.replace("->", " to ").replace("→", " to ").replace("=", " to ").replace("  ", " ").replace("  ", " ")
 }
 
 /// Signs as `plain_signs` has them, but with what belongs to units left alone.

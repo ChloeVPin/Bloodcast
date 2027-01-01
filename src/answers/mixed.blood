@@ -15,7 +15,12 @@ priv fn every_digit(v: f64) -> str {
 }
 
 /// `text` with every whole number and the fraction behind it as one number.
-pub fn mixed_numbers(text: str) -> str {
+pub fn mixed_numbers(text: str) -> str { with_decimals(text, false) }
+
+/// The same for a question in another language, which is read again as an English one: `1.125` can be thousands then, and `1.1250` not.
+priv fn mixed_aloud(text: str) -> str { with_decimals(text, true) }
+
+priv fn with_decimals(text: str, again: bool) -> str {
     // Most of what is typed has neither a stroke nor such a sign.
     let some = for i in 0..text.len() { if text.byte(i) == 47u8 || text.byte(i) >= 128u8 { break true } } else { false }
     if !some { return text.clone() }
@@ -23,16 +28,25 @@ pub fn mixed_numbers(text: str) -> str {
     let i: u64 = 0
     while i < text.len() {
         let before = if i > 0u64 { text.byte(i - 1u64) } else { 32u8 }
-        // 3.1 1/2 is no such number, and neither is 2/3 1/2.
-        if is_digit(text.byte(i)) && !is_digit(before) && before != 46u8 && before != 44u8 && before != 47u8 {
+        if is_digit(text.byte(i)) {
             let end = digits_end(text, i)
-            if fraction_at(text, end) is .Some(f) {
-                out.push(every_digit((std.num.parse_f64(text[i..end]) ?? 0.0) + f.0))
-                i = f.1
-                continue
-            }
             out.push(text[i..end])
+            // 3.1 1/2 is no such number, and neither is 2/3 1/2. In 1:50 1/2 m and 1,200 1/2 only a sign goes with the one before.
+            let part: Option<(f64, u64)> = match before {
+                46u8 | 47u8 => .None
+                44u8 | 58u8 => fraction_sign(text, end)
+                _ => fraction_at(text, end)
+            }
             i = end
+            if part is .Some(f) {
+                let decimals = every_digit(f.0)[1u64..].clone()
+                out.push(decimals)
+                if again && decimals.len() == 4u64 { out.push("0") }
+                i = f.1
+            } else if fraction_sign(text, end) is .Some(f) {
+                out.push(text[end..f.1])
+                i = f.1
+            }
             continue
         }
         if fraction_sign(text, i) is .Some(f) {

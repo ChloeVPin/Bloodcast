@@ -386,3 +386,13 @@ test "a clock behind the name goes with the day before it" {
         assert got.len() == 1u64 && got[0u64].ends == zero + ends && got[0u64].name == name
     }
 }
+
+test "a timer takes a mixed number, and a date behind an hour stays one" {
+    for q in ["timer 1½ hours", "timer 1 1/2 hours", "1½ hour timer", "remind me in 1 1/2 hours to call", "remind me to call in 1½ hours", "timer 1½ hou"] {
+        let all = asked_timers(q)
+        assert "$q ${all.len()} ${if all.len() > 0u64 { all[0u64].secs } else { 0 }}" == "$q 1 5400"
+    }
+    let m = Moment { now: 1798700400 }
+    let all = asked_alarms("alarm 9 1/2", m)
+    assert all.len() == 2u64 && civil(day_at(all[0u64].ends, m)).day == 2
+}
