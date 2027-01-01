@@ -1,4 +1,4 @@
-/// Mixed numbers, as inches and recipes have them: `3 1/2`, `3½`, and `3-1/2 in`.
+/// Mixed numbers, as inches and recipes have them: `3 1/2`, `3½`, and `3-1/2 in`, and parts of one: `1/2 million`.
 namespace bloodcast
 
 priv const FRACTIONS: Vec<(str, f64)> = [("½", 0.5), ("¼", 0.25), ("¾", 0.75), ("⅓", 0.3333333333333333), ("⅔", 0.6666666666666666), ("⅛", 0.125), ("⅜", 0.375), ("⅝", 0.625), ("⅞", 0.875), ("⅕", 0.2), ("⅖", 0.4), ("⅗", 0.6), ("⅘", 0.8), ("⅙", 0.16666666666666666), ("⅚", 0.8333333333333334)]
@@ -87,4 +87,29 @@ priv fn fraction_at(text: str, at: u64) -> Option<(f64, u64)> {
         if !(unit.starts_with("\"") || unit.starts_with("'") || units().any(|u| HALVED.split("|").contains(u.names[0]) && u.names.any(|n| n.len() > 1u64 && fits_at(n, unit, 0u64) > 0u64))) { return .None }
     }
     .Some((a / b, end))
+}
+
+/// Where the part of one that starts at `from` ends: 1/2 or 3/4, where 50/200 is a division.
+priv fn part_end(s: str, from: u64) -> Option<u64> {
+    let slash = digits_end(s, from)
+    let end = digits_end(s, slash + 1u64)
+    if slash >= s.len() || s.byte(slash) != 47u8 || (end < s.len() && (s.byte(end) == 47u8 || s.byte(end) == 46u8 || s.byte(end) == 44u8)) { return .None }
+    let a = std.num.parse_u64(s[from..slash]) ?? return .None
+    let b = std.num.parse_u64(s[slash + 1u64..end]) ?? return .None
+    if a > 0u64 && a < b && b <= 16u64 { .Some(end) } else { .None }
+}
+
+/// The half of `1/2 million`, `1/2k` and `1/2%`. In 10/1/2% and 4^1/2% the first number belongs to what is before it.
+priv fn parse_part(mut p: Parser) -> Option<f64> {
+    let from = p.pos
+    let before = p.src[0u64..from].trim_end()
+    if before.ends_with("/") || before.ends_with("^") { return .None }
+    let end = part_end(p.src, from)?
+    let slash = digits_end(p.src, from)
+    let v = (std.num.parse_f64(p.src[from..slash]) ?? 0.0) / (std.num.parse_f64(p.src[slash + 1u64..end]) ?? 1.0)
+    p.pos = end
+    let many = parse_scale(mut p, v)
+    if many != v || (peek(mut p) == 37u8 && !starts_operand(p, p.pos + 1u64)) { return .Some(many) }
+    p.pos = from
+    .None
 }

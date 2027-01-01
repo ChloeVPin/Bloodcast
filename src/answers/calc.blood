@@ -533,6 +533,7 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
         return v
     }
     if is_digit(b) || b == 46u8 {
+        if parse_part(mut p) is .Some(v) { return v }
         return parse_number(mut p)?
     }
     if is_alpha(b) {

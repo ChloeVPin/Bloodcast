@@ -154,7 +154,7 @@ priv fn many_at(s: str, end: u64) -> (f64, u64) {
 
 /// The two ends of `5-10 km`, each with the unit. A sum has the larger number first.
 priv fn range_ends(text: str) -> Option<(str, str)> {
-    let first = figures_end(text, 0u64)
+    let first = part_end(text, 0u64) ?? figures_end(text, 0u64)
     let from = if fits_at(" to ", text, first) > 0u64 { first + 4u64 } else {
         let dash = first
         while dash < text.len() && is_space(text.byte(dash)) { dash += 1 }
@@ -163,7 +163,7 @@ priv fn range_ends(text: str) -> Option<(str, str)> {
         while dash < text.len() && is_space(text.byte(dash)) { dash += 1 }
         dash
     }
-    let last = figures_end(text, from)
+    let last = part_end(text, from) ?? figures_end(text, from)
     let unit = text[last..].trim()
     if first == 0u64 || last == from || (unit.len() > 0u64 && ["+", "-", "*", "/", "^", "%", ")", "("].any(|c| unit.starts_with(c))) { return .None }
     let .Ok(a) = try evaluate(text[0u64..first]) else { return .None }

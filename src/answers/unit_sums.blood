@@ -119,14 +119,15 @@ priv fn Terms.families(mut r: Terms, at: u64) -> Vec<str> {
     out
 }
 
-/// Where the number at `from` ends. A fraction such as `3/4` is one when a unit follows it.
+/// Where the number at `from` ends. A fraction such as `3/4` is one when a unit or a `%` follows it.
 priv fn Terms.number(r: Terms, from: u64) -> u64 {
     let end = figures_end(r.text, from)
     if end == from || end >= r.text.len() || r.text.byte(end) != 47u8 { return end }
     let whole = digits_end(r.text, end + 1u64)
     let unit = whole
     while unit < r.text.len() && is_space(r.text.byte(unit)) { unit += 1 }
-    if whole > end + 1u64 && families_at(r.all, r.text, unit).len() > 0u64 { whole } else { end }
+    let percent = unit < r.text.len() && r.text.byte(unit) == 37u8 && part_end(r.text, from) is .Some(_)
+    if whole > end + 1u64 && (percent || families_at(r.all, r.text, unit).len() > 0u64) { whole } else { end }
 }
 
 /// `t` for each of a unit: the `/m2` of `80 W/m2`.
