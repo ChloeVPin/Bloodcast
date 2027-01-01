@@ -615,9 +615,9 @@ priv fn add_ordered(mut out: Vec<ResultItem>, s: State, o: Order, has_side: bool
         }
         if all.len() > 0u64 { out = all }
     }
+    if o.off || has_side { out.retain(|r| !(r.kind is .System) && !(o.off && r.kind is .App)) }
     let fits = out.any(|r| r.score >= SCATTERED)
     drop_scattered(mut out, fits)
-    if o.off || has_side { out.retain(|r| !(r.kind is .System) && !(o.off && r.kind is .App)) }
     if o.changes { for r in mut out { if r.kind is .System { r.score += MEANT } } }
     f
 }

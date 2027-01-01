@@ -115,6 +115,12 @@ test "an order does what it says, and not the opposite" {
     for typed in ["caffeinate off", "turn off keep awake", "turn off mail", "turn off all", "volume up a lot"] { assert leading_title(typed) == "Search Google" }
 }
 
+test "an order still offers the settings page below it" {
+    for (q, want) in [("dark mode on", "Turn Dark Mode On|Appearance"), ("dark mode off", "Turn Dark Mode Off|Appearance"), ("turn on dark mode", "Turn Dark Mode On|Appearance")] {
+        assert "$q ${told_to(q)}" == "$q $want"
+    }
+}
+
 test "an idle word does not turn a question into an order" {
     let s = talker()
     update(mut s, .SetQuery("day of the week"))
