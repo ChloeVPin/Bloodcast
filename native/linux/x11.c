@@ -21,6 +21,7 @@ typedef struct {
     xcb_colormap_t colors;
     uint32_t depth;
     bool mapped, rounded;
+    float shrink; // see `bloodcast_x_shrink`
     bool shifts; // we move it, and hear of each step later
     unsigned insist; // the timer that takes the keyboard when the window manager does not give it
     int asked; // how often it has asked GNOME for it since it was shown
@@ -561,11 +562,14 @@ static bool monitor_box(Window *w, bool at_pointer, Box *out, bool *primary) {
 
 // Draws it smaller for a display that it is too large for. Some window managers push a window aside until all of its
 // shadow is on the display too.
-static void make_room(Window *w, Box on) {
-    float scale = bloodcast_x_scale(), by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, true);
+static void make_room(Window *w, Box display, Box on) {
+    float scale = bloodcast_x_scale_at(display.x, display.y), by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, true);
     if (by < 1 && bloodcast_x_supports("_GTK_FRAME_EXTENTS")) by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, false);
+    ((XWindow *)w->own)->shrink = by;
     bloodcast_window_sized(w, w->w_pt, w->h_pt, scale * by);
 }
+
+float bloodcast_x_shrink(const Window *w) { return ((XWindow *)w->own)->shrink; }
 
 static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
     Box all, room;
@@ -583,7 +587,7 @@ static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
         if (r.w > all.w / 2 && r.h > all.h / 2) room = r;
     }
     free(work);
-    if (!((XWindow *)w->own)->mapped) make_room(w, room);
+    if (!((XWindow *)w->own)->mapped) make_room(w, all, room);
     float s = w->scale;
     *out = (DisplayMetrics){
         .frame = { all.x / s, all.y / s, all.w / s, all.h / s }, .visible = { room.x / s, room.y / s, room.w / s, room.h / s },
@@ -679,8 +683,8 @@ static uint32_t depth_of(xcb_visualid_t visual) {
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth) {
     Box all;
     bool primary;
-    *scale = bloodcast_x_scale();
     monitor_box(NULL, true, &all, &primary);
+    *scale = bloodcast_x_scale_at(all.x, all.y);
     *on = (xcb_rectangle_t){ (int16_t)all.x, (int16_t)all.y, (uint16_t)all.w, (uint16_t)all.h };
     *visual = screen->root_visual;
     *depth = screen->root_depth;
@@ -747,7 +751,9 @@ static bool x_open(Window *w) {
         visual = screen->root_visual;
         own->depth = screen->root_depth;
     }
+    bloodcast_x_learn_scales();
     w->scale = bloodcast_x_scale();
+    own->shrink = 1;
     w->margin_pt = !w->on.alpha || w->kind & WINDOW_STAGE ? 0 : panel ? PANEL_SHADOW_PT : SHADOW_PT;
     own->id = xcb_generate_id(x);
     own->colors = xcb_generate_id(x);
@@ -848,6 +854,13 @@ static void moved(Window *w) {
     if (own->mapped) bloodcast_draw_again(w);
 }
 
+// The user let go of it, maybe on a display with another scale.
+static void settled(void *window) {
+    Window *w = window;
+    ((XWindow *)w->own)->landed = bloodcast_x_pressed() ? bloodcast_after(200, settled, w) : 0;
+    if (!((XWindow *)w->own)->landed) bloodcast_x_rescale();
+}
+
 static void insist(void *window) {
     Window *w = window;
     XWindow *own = w->own;
@@ -871,7 +884,7 @@ static void center(Window *w) {
     Box on;
     bool primary;
     if (!monitor_box(w, true, &on, &primary)) return;
-    make_room(w, on);
+    make_room(w, on, on);
     w->x = floorf((on.x + (on.w - w->w_pt * w->scale) / 2) / w->scale);
     w->y = floorf((on.y + (on.h - w->h_pt * w->scale) / 2) / w->scale);
     w->placed = true;
@@ -933,8 +946,9 @@ static void x_hide(Window *w) {
 }
 
 static void x_resize(Window *w) {
-    place(w);
+    // First how wide the shadow is: GNOME counts where it is to go from that.
     shape(w);
+    place(w);
     xcb_flush(x);
 }
 
@@ -1051,7 +1065,10 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         }
         case XCB_CONFIGURE_NOTIFY: {
             xcb_configure_notify_event_t *c = (void *)ev;
-            if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) moved(w);
+            if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) {
+                moved(w);
+                if (bloodcast_wl() && own->mapped && !own->landed) own->landed = bloodcast_after(200, settled, w);
+            }
             float w_pt = c->width / w->scale - 2 * w->margin_pt, h_pt = c->height / w->scale - 2 * w->margin_pt;
             // Sizes that came from us come back rounded to pixels.
             if (fabsf(w_pt - w->w_pt) < 1.0f && fabsf(h_pt - w->h_pt) < 1.0f) break;
@@ -1087,11 +1104,18 @@ static xcb_window_t about(const xcb_generic_event_t *ev) {
     }
 }
 
-static void rescale(void) {
-    float scale = bloodcast_x_scale();
+void bloodcast_x_rescale(void) {
     for (Window **w = bloodcast_windows(); *w; w++) {
-        if ((*w)->with != &bloodcast_x11 || (*w)->scale == scale) continue;
-        bloodcast_window_sized(*w, (*w)->w_pt, (*w)->h_pt, scale);
+        if ((*w)->with != &bloodcast_x11) continue;
+        Box on = {};
+        bool primary, there = ((XWindow *)(*w)->own)->mapped && monitor_box(*w, false, &on, &primary);
+        // One that is not shown gets that of its display when it is.
+        float was = (*w)->scale, scale = (there ? bloodcast_x_scale_at(on.x, on.y) : bloodcast_x_scale()) * bloodcast_x_shrink(*w);
+        if (scale == was) continue;
+        if (there) make_room(*w, on, on);
+        else bloodcast_window_sized(*w, (*w)->w_pt, (*w)->h_pt, scale);
+        // Its corner stays where it is.
+        (*w)->x *= was / (*w)->scale, (*w)->y *= was / (*w)->scale;
         x_resize(*w);
     }
 }
@@ -1103,7 +1127,7 @@ void bloodcast_x_event(xcb_generic_event_t *ev) {
     if (type == XCB_BUTTON_PRESS && under && ((xcb_button_press_event_t *)ev)->event == under) return clicked_somewhere();
     if (type == XCB_GE_GENERIC && input_opcode && ((xcb_ge_generic_event_t *)ev)->extension == input_opcode) return pointer_event(ev);
     if (type == XCB_PROPERTY_NOTIFY && ((xcb_property_notify_event_t *)ev)->window == screen->root && ((xcb_property_notify_event_t *)ev)->atom == XCB_ATOM_RESOURCE_MANAGER) {
-        rescale();
+        bloodcast_x_rescale();
         bloodcast_x_pointers_changed();
     }
     xcb_window_t id = about(ev);

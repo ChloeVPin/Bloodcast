@@ -45,6 +45,60 @@ static int scaled(const char *what, float wanted) {
     return !ok;
 }
 
+// What GNOME says of two displays beside each other, as `GetCurrentState` answers.
+static DBusMessage *two_displays(uint32_t layout, int32_t first) {
+    DBusMessage *m = dbus_message_new(DBUS_MESSAGE_TYPE_METHOD_RETURN);
+    DBusMessageIter all, list, one, in, pair, value;
+    const uint32_t serial = 1, turned = 0;
+    const int32_t top = 0;
+    dbus_message_iter_init_append(m, &all);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_UINT32, &serial);
+    dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "((ssss)a(siiddada{sv})a{sv})", &list);
+    dbus_message_iter_close_container(&all, &list);
+    dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "(iiduba(ssss)a{sv})", &list);
+    for (int32_t i = 0; i < 2; i++) {
+        const int32_t left = i * 1600;
+        const double by = i ? 2 : 1;
+        const dbus_bool_t primary = !i;
+        dbus_message_iter_open_container(&list, DBUS_TYPE_STRUCT, NULL, &one);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_INT32, &left);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_INT32, &top);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_DOUBLE, &by);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_UINT32, &turned);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_BOOLEAN, &primary);
+        dbus_message_iter_open_container(&one, DBUS_TYPE_ARRAY, "(ssss)", &in);
+        dbus_message_iter_close_container(&one, &in);
+        dbus_message_iter_open_container(&one, DBUS_TYPE_ARRAY, "{sv}", &in);
+        dbus_message_iter_close_container(&one, &in);
+        dbus_message_iter_close_container(&list, &one);
+    }
+    dbus_message_iter_close_container(&all, &list);
+    dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "{sv}", &list);
+    for (int i = 0; i < 2; i++) {
+        const char *key = i ? "legacy-ui-scaling-factor" : "layout-mode";
+        dbus_message_iter_open_container(&list, DBUS_TYPE_DICT_ENTRY, NULL, &pair);
+        dbus_message_iter_append_basic(&pair, DBUS_TYPE_STRING, &key);
+        dbus_message_iter_open_container(&pair, DBUS_TYPE_VARIANT, i ? "i" : "u", &value);
+        if (i) dbus_message_iter_append_basic(&value, DBUS_TYPE_INT32, &first);
+        else dbus_message_iter_append_basic(&value, DBUS_TYPE_UINT32, &layout);
+        dbus_message_iter_close_container(&pair, &value);
+        dbus_message_iter_close_container(&list, &pair);
+    }
+    dbus_message_iter_close_container(&all, &list);
+    return m;
+}
+
+void bloodcast_x_rescale(void) {}
+
+static int beside(const char *what, DBusMessage *said, float left, float right) {
+    displays_told(said, NULL);
+    float a = bloodcast_x_scale_at(0, 0), b = bloodcast_x_scale_at(1600, 0);
+    bool ok = a == left && b == right;
+    printf("%s scale: %s\n", ok ? "ok  " : "FAIL", what);
+    if (!ok) printf("     got %g and %g, wanted %g and %g\n", (double)a, (double)b, (double)left, (double)right);
+    return !ok;
+}
+
 int main(void) {
     lay(NULL, 0);
     int bad = scaled("nothing is said", 1);
@@ -53,5 +107,11 @@ int main(void) {
     lay("Xft.hintstyle:\thintnone\n", 2);
     bad |= scaled("XFCE doubles everything", 2);
     lay("Xft.dpi:\t192\n", 2);
-    return bad | scaled("GNOME and Cinnamon say it twice", 2);
+    bad |= scaled("GNOME and Cinnamon say it twice", 2);
+    lay("Xft.dpi:\t96\n", 1);
+    bad |= beside("GNOME has the second display at double scale", two_displays(2, 1), 1, 2);
+    bad |= beside("GNOME enlarges programs of X11 itself", two_displays(1, 1), 1, 1);
+    bad |= beside("GNOME does not answer", NULL, 1, 1);
+    lay("Xft.dpi:\t192\n", 2);
+    return bad | beside("the second display counts for programs of X11", two_displays(2, 2), 1, 2);
 }

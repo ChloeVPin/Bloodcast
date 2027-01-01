@@ -260,12 +260,14 @@ uint64_t bloodcast_opening(uint64_t light, float right, float down, const uint8_
     // The processor would take half a minute for it, and answer the desktop too seldom.
     if (bloodcast_gpu_of(of) && bloodcast_gl_slow()) return 0;
     // A small display shows the search smaller, and all of this with it.
-    float by = of->with == &bloodcast_wayland ? bloodcast_wl_shrink(of) : of->scale / bloodcast_x_scale();
+    float by = of->with == &bloodcast_wayland ? bloodcast_wl_shrink(of) : bloodcast_x_shrink(of);
     show.o = opening_new(text, len, light, on.frame.z, on.frame.w, of->x + of->w_pt / 2 - on.frame.x - right, of->y + of->h_pt / 2 - on.frame.y - down, right, down);
     if (!show.o) return 0;
     uint64_t handle = __wrap_blood_ui_open((uint64_t)lroundf(on.frame.z * by), (uint64_t)lroundf(on.frame.w * by), (const uint8_t *)"Bloodcast", 9, WINDOW_PANEL | WINDOW_START_HIDDEN | WINDOW_STAGE);
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->handle == handle) show.on = *w;
     if (!handle || !show.on) return end(), 0;
+    // It is as sharp as that display.
+    if (of->with == &bloodcast_x11) of->with->display(show.on, true, &(DisplayMetrics){});
     show.on->x = on.frame.x * by;
     show.on->y = on.frame.y * by;
     show.on->placed = true;

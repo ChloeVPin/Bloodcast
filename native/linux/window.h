@@ -144,6 +144,14 @@ xcb_cursor_t bloodcast_x_no_pointer(void);
 void bloodcast_x_pointers_changed(void);
 // How much larger than usual the user wants everything there.
 float bloodcast_x_scale(void);
+// The same for the display that begins there, which differs on GNOME alone.
+float bloodcast_x_scale_at(int32_t x, int32_t y);
+// Asks GNOME for those, and listens for new ones.
+void bloodcast_x_learn_scales(void);
+// That may be new.
+void bloodcast_x_rescale(void);
+// How much smaller than usual `w` is drawn to fit on its display.
+float bloodcast_x_shrink(const Window *w);
 // One of the X resources, such as "Xft.dpi", to free, or NULL.
 char *bloodcast_x_resource(const char *key);
 // What the desktop's settings daemon tells X apps, such as "Net/ThemeName", to free, or NULL.
