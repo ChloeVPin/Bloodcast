@@ -115,6 +115,16 @@ test "an order does what it says, and not the opposite" {
     for typed in ["caffeinate off", "turn off keep awake", "turn off mail", "turn off all", "volume up a lot"] { assert leading_title(typed) == "Search Google" }
 }
 
+test "an idle word does not turn a question into an order" {
+    let s = talker()
+    update(mut s, .SetQuery("day of the week"))
+    assert !s.results.any(|r| r.key == "set:Language & Region")
+    for (q, title) in [("volume up please", "Volume Up"), ("volume down please", "Volume Down")] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == title && !s.results.any(|r| r.title == "Set Volume to 25%")
+    }
+}
+
 test "a page of the settings is found with the word settings" {
     let wrong = ""
     for (typed, title) in [("wifi settings", "Wi-Fi"), ("settings wifi", "Wi-Fi"), ("open bluetooth settings", "Bluetooth"), ("keyboard settings", "Keyboard"), ("display settings", "Displays"), ("network preferences", "Network"), ("dock settings", "Desktop & Dock"), ("lock screen settings", "Lock Screen Settings"), ("date and time", "Date & Time"), ("change wallpaper", "Wallpaper"), ("add printer", "Printers & Scanners"), ("bloodcast settings", "Bloodcast Settings")] {

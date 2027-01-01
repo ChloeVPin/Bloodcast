@@ -3,7 +3,7 @@ namespace bloodcast
 
 /// They say to do what a row does anyway. Longer ones go before those they begin with.
 priv const DO_WORDS: str = "open|launch|start|run|go to|show me|show|turn on|turn|switch on|switch to|switch|toggle|enable|increase|decrease|put"
-priv const DO_TAILS: str = "app|application|browser|on|off|up|down|enable|disable"
+priv const DO_TAILS: str = "app|application|browser|on|off|enable|disable"
 /// Of those, the ones that change something: a switch is meant then, and not its settings.
 priv const CHANGE_WORDS: str = "turn on|turn|switch on|toggle|enable"
 priv const OFF_WORDS: str = "turn off|switch off|shut off|disable|deactivate"
@@ -58,7 +58,13 @@ priv fn led_by(words: Vec<str>, from: u64, phrases: str) -> u64 {
 fn telling_words(typed: str) -> Vec<str> {
     let words = [word_alone(w) for w in said_words(typed)]
     let from = led_by(words, 0u64, "can you|could you")
-    [w.clone() for w in words[from..] if !among(w, IDLE_WORDS)]
+    let out: Vec<str> = []
+    for i in from..words.len() {
+        let w = words[i]
+        if among(w, IDLE_WORDS) && !(eq_ci(w, "the") && i > 0u64 && eq_ci(words[i - 1u64], "of")) { continue }
+        out.push(w.clone())
+    }
+    out
 }
 
 /// What a small sentence says to do with what it names.
@@ -74,7 +80,7 @@ pub fn order_in(typed: str) -> Option<Order> {
     let n = words.len()
     let off = led_by(words, 0u64, OFF_WORDS)
     let from = if off > 0u64 { off } else { led_by(words, 0u64, DO_WORDS) }
-    let to = if n > from + 1u64 && among(words[n - 1u64], DO_TAILS) && !(from > 0u64 && among(words[n - 1u64], "up|down")) { n - 1u64 } else { n }
+    let to = if n > from + 1u64 && among(words[n - 1u64], DO_TAILS) { n - 1u64 } else { n }
     if from >= to || to - from == said_words(typed).len() || (to == from + 1u64 && among(words[from], VAGUE_WORDS)) { return .None }
     let tail = if to < n { words[to].clone() } else { "" }
     .Some(Order { name: joined_words(words, from, to), off: off > 0u64 || among(tail, "off|disable"), changes: led_by(words, 0u64, CHANGE_WORDS) > 0u64 || among(tail, "on|off|enable|disable") })
