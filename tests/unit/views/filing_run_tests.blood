@@ -77,6 +77,25 @@ test "a second copy beside the original gets a number" {
 }
 
 @tag("mac")
+test "of two copies at once each gets a name of its own" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
+        // The other one is done while this one is under way.
+        for (deal, to, ended, left) in [(Deal.Copy, "a copy", "/a copy 2, code(0) a\na copy\na copy 2\n1\n0", "x"), (.Copy, "b/a", "code(17), code(0) a\nb\n0", "")] {
+            let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
+            let dir = tmp.path().clone()
+            let _ = ran(dir, "mkdir a b; echo 1 > a/x")
+            let script = filing_script(this_os(), deal, "$dir/a", "$dir/$to")
+            let begun = "half=$$new; copied"
+            assert script.contains(begun)
+            let got = ran(dir, script.replace(begun, "mkdir ${shell_quoted("$dir/$to")}; $begun"))
+            let there = ran(dir, "rmdir b 2>/dev/null; ls; ${if left.len() > 0u64 { "cat 'a copy 2/x'; " } else { "" }}ls -A '$to' | wc -l | tr -d ' '")
+            tmp.close_quiet()
+            assert "$got, $there".ends_with(ended)
+        }
+    }
+}
+
+@tag("mac")
 test "a name that only gets other capitals keeps what it names" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let file = filed_for_real("echo mine > plan", .Rename, "plan", "Plan", "ls; cat Plan")

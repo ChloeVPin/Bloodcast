@@ -132,9 +132,9 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     let source = if moves { "[ -w ${shell_quoted(parent_of(from))} ] || ends 20" } else { ":" }
     let end = ending_of(file_name(to))
     let beside = deal is .Copy && to == path_in(parent_of(from), copy_name(file_name(from)))
-    let next = if beside { "n=2; more=; while there \"$$to\"; do to=${shell_quoted("${to[0u64..to.len() - end.len()]} ")}$$n${shell_quoted(end)}; more=$$to; n=$$((n + 1)); done" } else { ":" }
+    let next = if beside { "while there \"$$to\"; do to=${shell_quoted("${to[0u64..to.len() - end.len()]} ")}$$n${shell_quoted(end)}; more=$$to; n=$$((n + 1)); done" } else { ":" }
     let out: Vec<str> = [
-        "from=${shell_quoted(from)}; to=${shell_quoted(to)}; dir=${shell_quoted(parent_of(to))}; how=-n; half=; mark="
+        "from=${shell_quoted(from)}; to=${shell_quoted(to)}; dir=${shell_quoted(parent_of(to))}; how=-n; half=; mark=; n=2; more="
         "there() { [ -e \"$$1\" ] || [ -L \"$$1\" ]; }"
         // What is locked or can't be written to would stay. For these two a link is the file it leads to.
         "drop() { [ -z \"$$mark\" ] || rm -f -- \"$$mark\"; drop_half; }"
@@ -143,9 +143,9 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         "may() { [ -d \"$$dir\" ] || ends 21; [ -w \"$$dir\" ] || ends 19; $source; }"
         "fails() { case \"$$why\" in *\"No space left on device\"*|*\"Disk quota exceeded\"*) ends 28;; esac; may; echo \"$${why##*: }\"; ends 1; }"
         // Not every `mv -n` says that it left something alone.
-        "named() { why=$$(LC_ALL=C command mv ${os.pick("", "-T ")}$$how -- \"$$1\" \"$$to\" 2>&1); code=$$?; if [ $$how = -n ] && there \"$$1\"; then there \"$$to\" && ends 17; code=1; fi; [ $$code = 0 ] || fails; }"
+        "named() { [ $$how = -n ] && there \"$$to\" && ends 17; why=$$(LC_ALL=C command mv ${os.pick("", "-T ")}$$how -- \"$$1\" \"$$to\" 2>&1); code=$$?; if [ $$how = -n ] && there \"$$1\"; then there \"$$to\" && ends 17; code=1; fi; [ $$code = 0 ] || fails; }"
         "there \"$$from\" || exit 18"
-        next
+        next.clone()
         "if there \"$$to\"; then $same && how=-f || exit 17; fi"
         "[ -d \"$$dir\" ] || exit 21"
     ]
@@ -169,6 +169,8 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     if os is .Mac { out.push("shut=; [ -L \"$$half\" ] || [ ! -d \"$$half\" ] || [ -w \"$$half\" ] || { shut=1; /bin/chmod u+w \"$$half\"; }") }
     // Nor does a copy of Documents, Desktop and the like, which macOS keeps from being deleted.
     if os is .Mac { out.push("[ -L \"$$half\" ] || /bin/chmod -a \"group:everyone deny delete\" \"$$half\" 2>/dev/null") }
+    // Another copy may have taken the name meanwhile.
+    out.push(next)
     // A link fails where a name was taken just now. Not every disk has them, and no folder can have two names.
     out.push("if [ -f \"$$half\" ] && [ ! -L \"$$half\" ] && ! there \"$$to\" && ln -- \"$$half\" \"$$to\"; then rm -f -- \"$$half\"; else named \"$$half\"; fi; half=")
     if os is .Mac { out.push("[ -z \"$$shut\" ] || /bin/chmod u-w \"$$to\"; [ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
