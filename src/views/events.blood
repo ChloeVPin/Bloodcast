@@ -186,7 +186,7 @@ priv fn event_row(s: State, e: Event, at: u64, note: str) -> ResultItem {
 
 /// Without them, the one row that says how to get them, if there is one.
 priv fn events_help(s: State) -> Option<ResultItem> {
-    if !s.prefs.calendar { return .Some(ResultItem { kind: .Command, title: "Turn On Upcoming Events", note: "Reads your calendar, and only when you look", payload: "sliders", action: .OpenPage(.Search), section: "Answer" }) }
+    if !s.prefs.calendar { return .Some(ResultItem { kind: .Command, title: "Turn On Upcoming Events", note: "Reads your calendar, and only when you look", payload: "sliders", action: .OpenPage(.Search), section: "Settings" }) }
     if s.events.may is .Unasked | .Refused { return .Some(ResultItem { kind: .Command, title: "Allow Bloodcast to Read Your Calendar", payload: "lock", action: .Allow(ALLOW_CALENDAR), section: "macOS wants your permission for this first" }) }
     .None
 }

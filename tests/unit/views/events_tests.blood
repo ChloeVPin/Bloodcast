@@ -46,7 +46,7 @@ test "off until it is turned on, and then the permission is asked for" {
     let s = with_events()
     s.prefs.calendar = Prefs {}.calendar
     update(mut s, .SetMode(.Events))
-    assert !events_pending(s) && s.results.len() == 1u64 && s.results[0].action == Action.OpenPage(.Search)
+    assert !events_pending(s) && s.results.len() == 1u64 && s.results[0].action == Action.OpenPage(.Search) && s.results[0].section == "Settings"
     update(mut s, .SetMode(.All))
     update(mut s, .SetQuery("next event"))
     assert s.results[0].title == "Turn On Upcoming Events"
