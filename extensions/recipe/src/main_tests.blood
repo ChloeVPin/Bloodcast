@@ -600,3 +600,7 @@ test "a line of a table is cut at its pipes" {
     let a = kit.Ask { command: "x", typed: "| K | Push |" }
     assert one("row {typed|replace: \\p =\\t|word:2|before: \\p}", a) == "row Push\n"
 }
+
+test "a recipe from a Windows editor is read as any other" {
+    assert cook("\u{FEFF}[x]\r\nrow One\r\n", "", kit.Ask { command: "x" }).text == "row One\n"
+}

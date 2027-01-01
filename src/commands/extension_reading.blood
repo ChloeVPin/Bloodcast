@@ -55,7 +55,7 @@ priv fn read_one(folder: str, name: str, secrets: str, mut why: str) -> Option<E
         why = if size == 0u64 { missing_part(head_of(name, 60u64), "about.txt", "extensions/${head_of(name, 60u64)}") } else { "The extension “${head_of(name, 60u64)}” can’t be used" }
         return .None
     }
-    let e = read_about(name, std.sys.Fs.read_text(about) ?? "", mut why)?
+    let e = read_about(name, without_mark(std.sys.Fs.read_text(about) ?? ""), mut why)?
     e.from_market = std.sys.Fs.exists("$folder/.market") ?? false
     if !["recipe.txt", "run"].any(|f| std.sys.Fs.exists("$folder/$f") ?? false) {
         why = missing_part(name, "run / recipe.txt", "extensions/$name")

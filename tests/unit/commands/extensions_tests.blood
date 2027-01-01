@@ -213,12 +213,12 @@ test "of thousands of commands the best are shown, and what is used is always li
     assert find_target(s, "ext:e698/a") is .Some(_)
 }
 
-test "a folder that is no extension is named with what it lacks" {
+test "a folder that is no extension is named with what it lacks, and a mark of a Windows editor does no harm" {
     provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
         std.sys.Env.Test.set("HOME", "/home/tester")
         let all = "${tester()}/extensions"
         for name in ["bare", "idle", "marked", "My Trees"] { std.sys.Fs.make_dir_all("$all/$name")? }
-        for name in ["idle", "marked", "My Trees"] { std.sys.write_text("$all/$name/about.txt", ABOUT)? }
+        for name in ["idle", "marked", "My Trees"] { std.sys.write_text("$all/$name/about.txt", if name == "marked" { "\u{FEFF}$ABOUT" } else { ABOUT })? }
         for name in ["marked", "My Trees"] { std.sys.write_text("$all/$name/recipe.txt", "[find]\n")? }
         let s = State {}
         s.reading = begin_reading()

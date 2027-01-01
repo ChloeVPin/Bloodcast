@@ -47,7 +47,8 @@ pub fn steps_in(text: str) -> Vec<Step> {
     let out: Vec<Step> = []
     // For each `each` and `when` that is open, how many `else when` it holds: each one is a `when` of its own, with its own end.
     let open: Vec<u64> = []
-    for line in text.lines() {
+    // Some editors on Windows begin a file with a mark.
+    for line in (std.text.strip_prefix(text, "\u{FEFF}") ?? text).lines() {
         let l = line.trim().clone()
         if l.len() == 0u64 || l.starts_with("#") { continue }
         if l.starts_with("[data ") { break }
