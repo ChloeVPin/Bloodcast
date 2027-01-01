@@ -757,7 +757,7 @@ test "a mixed number is understood in every language, and in a name stays as typ
     // With a comma before the decimals, 1.125 is over a thousand.
     for comma in [false, true] {
         let style = DateStyle { comma }
-        for (code, typed, want) in [("de", "1½ Stunden in Minuten", "90 minutes"), ("de", "1⅛ Zoll in cm", "2.8575 cm"), ("fr", "1½% de 200", "3"), ("es", "1 1/2 horas en minutos", "90 minutes"), ("ro", "1½ ore în minute", "90 minutes"), ("zh-Hans", "1½小时等于多少分钟", "90 minutes")] {
+        for (code, typed, want) in [("de", "1½ Stunden in Minuten", "90 minutes"), ("de", "1⅛ Zoll in cm", "2.8575 cm"), ("fr", "1½% de 200", "3"), ("es", "1 1/2 horas en minutos", "90 minutes"), ("ro", "1½ ore în minute", "90 minutes"), ("zh-Hans", "1½小时等于多少分钟", "90 minutes"), ("de", "1½ m bei 1:50", "3 cm"), ("de", "1½ m im Maßstab 1:50", "3 cm"), ("fr", "1½ m à 1:50", "3 cm"), ("fr", "1½ m à l'échelle 1:50", "3 cm"), ("es", "1½ m a escala 1:50", "3 cm")] {
             let s = State { tongue: Tongue { code: code.clone() }, style: .Some(style) }
             learn_speeches(mut s)
             let a = answer(as_asked(s, typed), moment_of(s)) ?? Answer { text: "none" }
