@@ -59,6 +59,11 @@ int main(int count, char **words) {
     expect("Sway gets an order with its path in quotation marks", sets("sway", folder) && says("swaymsg output * bg \"", folder, ".png\" fill\n"));
     expect("but none with a path that has one in it", !sets("sway", quoted) && !*told && !kept(quoted));
     expect("any other takes the next tool when one is not there", sets("river", folder) && says("feh --bg-fill ", folder, ".png\n"));
+    char *before = strdup(getenv("PATH")), *newer = bloodcast_format("%s/newer:%s", top, before);
+    setenv("PATH", newer, 1);
+    expect("swww is found by its newer name", sets("river", folder) && says("awww img ", folder, ".png\n") && !strstr(told, "feh"));
+    setenv("PATH", before, 1);
+    free(before), free(newer);
     for (int i = 0; i < 6; i++) sets("KDE", folder);
     expect("only the last ones stay", kept(folder) == WALLPAPERS_KEPT);
     mark("fails", true);

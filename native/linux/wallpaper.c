@@ -54,8 +54,8 @@ static bool show(const char *path) {
         set_by("org.gnome.desktop.background", "picture-uri-dark", uri);
         return light;
     }
-    // The others are set by what draws the background there.
-    return ran((char *[]){ "swww", "img", (char *)path, NULL }) || ran((char *[]){ "feh", "--bg-fill", (char *)path, NULL });
+    // The others are set by what draws the background there. swww is called awww since the end of 2025.
+    return ran((char *[]){ "awww", "img", (char *)path, NULL }) || ran((char *[]){ "swww","img", (char *)path, NULL }) || ran((char *[]){ "feh", "--bg-fill", (char *)path, NULL });
 }
 
 uint64_t bloodcast_wallpaper(const uint8_t *name, size_t len, const uint8_t *folder, size_t folder_len) {
