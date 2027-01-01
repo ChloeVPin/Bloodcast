@@ -233,7 +233,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
-| `native/mac/settings_mac.m` | The settings window, in AppKit |
+| `native/mac/settings_mac.m`, `native/mac/settings_page.m` | The settings window, in AppKit; what stands on its pages |
+| `native/mac/settings_flow.m` | How the search turns into that window, and back |
 | `native/mac/settings_way.inc` | Holding the arrow for Back in it, which lists the way |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
 | `native/mac/stage.m`, `native/mac/mark.m` | The pictures in Settings, and the choices side by side; the bolt in About |

@@ -1,6 +1,9 @@
 // Checks the Settings window: that all of it is in a new language at once, and that no menu is larger than it may be. It takes
 // the folder that `scripts/texts.py pack` wrote, and shows no window. With a second folder it leaves pictures there.
 #include "../../native/mac/settings_mac.m"
+uint64_t bloodcast_flow_state(void);
+void bloodcast_flow_back(void);
+void bloodcast_flow_reset(void);
 uint64_t bloodcast_less_motion(void) { return 0; }
 uint64_t bloodcast_more_contrast(void) { return 0; }
 #import <objc/runtime.h>

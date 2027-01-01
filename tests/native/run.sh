@@ -58,7 +58,7 @@ mac="-fobjc-arc -framework AppKit"
 build layouts $mac -framework Carbon tests/native/layouts.m
 build date_words -fobjc-arc -framework Foundation tests/native/date_words.m
 build menu_bar $mac -framework CoreText tests/native/menu_bar.m native/mac/type.m
-build settings $mac -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m
+build settings $mac -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_page.m native/mac/settings_flow.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m
 build films $mac -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m
 build liquid $mac -framework QuartzCore tests/native/liquid.m native/mac/liquid.m
 build glass $mac -framework QuartzCore tests/native/glass.m native/mac/glass.m native/mac/liquid.m

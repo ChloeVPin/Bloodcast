@@ -9,18 +9,15 @@
 #include <crt_externs.h>
 #include <dlfcn.h>
 #include <fcntl.h>
-#include <mach-o/dyld.h>
 #include <malloc/malloc.h>
 #include <math.h>
 #include <objc/runtime.h>
 #include <os/lock.h>
 #include <signal.h>
 #include <spawn.h>
-#include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
