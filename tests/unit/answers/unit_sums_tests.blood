@@ -78,7 +78,8 @@ test "tips, taxes and prices in any money" {
 
 test "paper, screens and cups" {
     assert wrong_sums([("us letter in mm", "215.9 × 279.4 mm"), ("dl envelope", "110 × 220 mm"), ("a4 landscape", "297 × 210 mm"), ("a4 area", "0.06237 m²"), ("4x6 at 300 dpi", "1200 × 1800 px"), ("1920x1080 at 50%", "960 × 540"), ("1920x1080 scaled to 1280", "1280 × 720"), ("4000x3000 megapixels", "12 MP")
-        ("1 cup of flour in grams", "≈ 120 g"), ("1 stick of butter in grams", "≈ 113 g"), ("100 g flour in cups", "≈ 0.83 cups"), ("1 cup of tea in grams", "none")]) == ""
+        ("1 cup of flour in grams", "≈ 120 g"), ("1 stick of butter in grams", "≈ 113 g"), ("100 g flour in cups", "≈ 0.83 cups"), ("1 cup of tea in grams", "none")
+        ("a cup of flour in grams", "≈ 120 g"), ("cup of sugar to grams", "≈ 198 g"), ("half a cup of butter in grams", "≈ 113 g"), ("a stick of butter in grams", "≈ 113 g"), ("stick of butter in grams", "≈ 113 g"), ("a piece of butter in grams", "none"), ("the milk in oz", "none"), ("bread and butter in kg", "none")]) == ""
 }
 
 test "colours that let something through, and those written otherwise" {

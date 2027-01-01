@@ -35,13 +35,16 @@ pub fn cooked(query: str) -> Option<Answer> {
         let (much, dense) = food_in(q[0u64..at])?
         let amount = if much.len() > 3u64 && eq_ci(much[much.floor_char_boundary(much.len() - 3u64)..], " of") { much[0u64..much.len() - 3u64].trim() } else { much }
         let all = units()
+        // Cup of flour
+        if among(amount, "stick") || named(all, amount).len() > 0u64 { amount = "1 $amount" }
         for to in named(all, q[at + sep.len()..].trim()) {
             if !among(all[to].family, "mass|volume") { continue }
             let words = amount.split(" ")
             let last = words[words.len() - 1u64].clone()
             let grams: f64 = if among(last, "stick|sticks") {
                 if !eq_ci(q[at - 6u64..at], "butter") { return .None }
-                (try evaluate(joined_words(words, 0u64, words.len() - 1u64))).ok()? * STICK
+                let count = joined_words(words, 0u64, words.len() - 1u64)
+                (if eq_ci(count, "a") { 1.0 } else { (try evaluate(count)).ok()? }) * STICK
             } else if quantity(all, "mass", amount) is .Some(m) { m.value } else { quantity(all, "volume", amount)?.value * 1000.0 * dense }
             let v = (if all[to].family == "mass" { grams } else { grams / dense / 1000.0 }) / all[to].factor
             let near = if std.f64.abs(v) >= 10.0 { std.f64.round(v) } else { rounded(v, 10.0) }

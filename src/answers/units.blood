@@ -696,9 +696,9 @@ pub fn answer(typed: str, m: Moment) -> Option<Answer> {
     let d = on_drawing(query)
     if d is .Some(_) { return d }
     if paper_size(query, true) is .Some(p) { return .Some(p) }
+    if cooked(query) is .Some(a) { return .Some(a) }
     // All of these are about a number, and most of what is typed has none.
     if has_digit(query) {
-        if cooked(query) is .Some(a) { return .Some(a) }
         if printed_dots(query) is .Some(p) { return .Some(p) }
         if picture_shape(query) is .Some(p) { return .Some(p) }
         if slope(query) is .Some(p) { return .Some(p) }
