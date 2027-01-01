@@ -191,7 +191,7 @@
 - Copying or moving something to another disk works on macOS 15 too
 - Words inside files are found in a moment without Spotlight too, also among hundreds of thousands of files. Only the first search reads them all
 - `8h00` is understood in French, and `alarma los lunes a las 8` rings every Monday, also in Portuguese and Dutch
-- `alarm` with a day in Dutch, German, Polish, Turkish and nine other languages rings on that day, and the day is no longer its name
+- `alarm` with a day in Dutch, German, Polish, Turkish and nine other languages rings on that day, and the day is no longer its name. Where the day is not clear there is no alarm instead of a wrong one
 - `days in this month` counts all its days, and `1:30:00 - 0:45:00` is one length less the other
 - Words in Excel cells and in the headers, footers and comments of Word documents are found, and words right behind an emoji or an Arabic comma too
 - `kind:pdf` no longer shows `annual.pdf.zip`
