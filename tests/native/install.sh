@@ -47,4 +47,24 @@ run "without the password it goes there too" "get v1.2.3/bloodcast-1.2.3-linux-x
 unset REFUSED
 ON=riscv64
 run "it says when there is none for a computer" "There is no Bloodcast for riscv64 yet, only for x86_64 and aarch64.;" apt-get
+
+# The install.sh that is in the .tar.gz, on a disk that is full: what was installed before still is.
+mkdir -p "$T/pack/bin" "$T/pack/share/icons" "$T/pack/share/doc/bloodcast" "$T/pack/share/bloodcast" "$T/pack/share/applications" "$T/full" "$T/me/.local/bin" "$T/me/.local/share/bloodcast"
+sed -n "/^cat > .*<<'INSTALL'\$/,/^INSTALL\$/p" scripts/make-linux.sh | sed '1d;$d' > "$T/pack/install.sh"
+printf '#!/bin/sh\necho new\n' > "$T/pack/bin/bloodcast"
+echo font > "$T/pack/share/bloodcast/font"
+echo 'Exec=/usr/bin/bloodcast %u' > "$T/pack/share/applications/bloodcast.desktop"
+printf '#!/bin/sh\necho old\n' > "$T/me/.local/bin/bloodcast"
+chmod +x "$T/me/.local/bin/bloodcast"
+echo old > "$T/me/.local/share/bloodcast/font"
+printf '#!/bin/sh\nfor A; do :; done\nrm -f "$A"\necho half > "$A"\nexit 1\n' > "$T/full/install"
+chmod +x "$T/full/install"
+there() { echo "$("$T/me/.local/bin/bloodcast" 2> /dev/null) $(cat "$T/me/.local/share/bloodcast/font" 2> /dev/null) $(ls -A "$T/me/.local/bin" "$T/me/.local/share" | grep -c new)"; }
+pack() {
+    (unset XDG_CONFIG_HOME XDG_DATA_HOME; HOME=$T/me PATH=$2/usr/bin:/bin:/sbin sh "$T/pack/install.sh" > /dev/null 2>&1) || true
+    if [ "$(there)" = "$3" ]; then echo "ok    the Linux installer: $1"; else echo "FAIL  the Linux installer: $1: $(there)"; FAILED=1; fi
+}
+pack "a full disk leaves the older one as it was" "$T/full:" "old old 0"
+pack "the new one takes the place of the older one" "" "new font 0"
+
 exit $FAILED

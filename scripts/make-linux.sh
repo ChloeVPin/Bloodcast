@@ -45,10 +45,18 @@ if [ "${1:-}" = --remove ]; then
     exit
 fi
 mkdir -p "$BIN" "$TO/applications"
-install -m755 bin/bloodcast "$BIN/bloodcast"
+# The new one is whole before the older one goes.
+NEW=$(mktemp -d "$TO/.bloodcast-new.XXXXXX")
+trap 'rm -rf "$NEW"; rm -f "$BIN/.bloodcast-new"' EXIT
+cp -R share/icons share/doc share/bloodcast "$NEW/"
+install -m755 bin/bloodcast "$BIN/.bloodcast-new"
+mkdir -p "$TO/doc" "$TO/icons"
+mv -f "$BIN/.bloodcast-new" "$BIN/bloodcast"
 # Drop what an older version put there, so nothing of it stays beside the new one.
 rm -rf "$TO/doc/bloodcast" "$TO/bloodcast"
-cp -R share/icons share/doc share/bloodcast "$TO/"
+mv "$NEW/doc/bloodcast" "$TO/doc/bloodcast"
+mv "$NEW/bloodcast" "$TO/bloodcast"
+cp -R "$NEW/icons/." "$TO/icons/"
 # The desktop may not look for programs in ~/.local/bin.
 bin=$(printf '%s' "$BIN" | sed 's/[\\"]/\\&/g; s/%/%%/g')
 while IFS= read -r line; do
