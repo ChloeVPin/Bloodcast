@@ -52,6 +52,8 @@ NSString *said_caps(NSString *caps) {
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
     self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : said_caps(caps);
     if (on && !was) [self.window makeFirstResponder:self];
+    // The shortcut of Bloodcast itself has a message once it is changed.
+    if (on != was && self.window && (on || self.target_.length)) announce(self.window, self.accessibilityValue);
 }
 - (BOOL)acceptsFirstResponder { return self.recording || super.acceptsFirstResponder; }
 - (BOOL)resignFirstResponder {

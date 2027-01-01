@@ -252,6 +252,25 @@ static void key_light(BloodcastMenu *m) {
 static NSString *g_heard;
 void NSAccessibilityPostNotificationWithUserInfo(id of, NSAccessibilityNotificationName name, NSDictionary *info) { (void)of; if ([name isEqual:NSAccessibilityAnnouncementRequestedNotification]) g_heard = info[NSAccessibilityAnnouncementKey]; }
 
+static void recording_is_said(void) {
+    BloodcastKeys *k = [[BloodcastKeys alloc] initWithTarget:@"app:Notes"], *own = [[BloodcastKeys alloc] initWithTarget:@""];
+    for (NSView *v in @[k, own]) [g_settings.window.contentView addSubview:v];
+    [k show:@"" recording:NO name:@"Notes"];
+    g_heard = nil;
+    [k show:@"" recording:YES name:@"Notes"];
+    check([g_heard isEqual:W(@"Recording, type a shortcut")], @"that a shortcut is being recorded is said");
+    [k show:@"\u2325 N" recording:NO name:@"Notes"];
+    check([g_heard isEqual:@"\u2325 N"], @"and which one it is then");
+    g_heard = nil;
+    [k show:@"\u2325 N" recording:NO name:@"Notes"];
+    check(!g_heard, @"once");
+    [own show:@"" recording:YES name:@"Bloodcast"];
+    g_heard = nil;
+    [own show:@"\u2325 Space" recording:NO name:@"Bloodcast"];
+    check(!g_heard, @"the one of Bloodcast has a message of its own");
+    for (NSView *v in @[k, own]) [v removeFromSuperview];
+}
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
@@ -700,6 +719,7 @@ int main(int argc, char **argv) {
         menus();
         first_beat();
         held_keys();
+        recording_is_said();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();
