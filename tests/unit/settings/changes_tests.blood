@@ -171,6 +171,34 @@ test "settings.txt that is edited beside the window counts at once, and what Blo
     }
 }
 
+@tag("mac")
+test "a word in settings.txt that Bloodcast reads in its own way does not have it read anew after every change" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let said = ""
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            for (line, language, keep, problem) in [
+                ("language = pt_BR", "pt-BR", "no", ""), ("language = klingon", "auto", "no", "settings.txt: language should be auto or a code such as de or pt-BR")
+                ("clipboard_keep = some", "auto", "all", "settings.txt: clipboard_keep should be no, pinned or all"), ("language = de", "pt-BR", "no", "")
+            ] {
+                let _ = try std.sys.write_text(own_path("settings.txt"), "$line\n")
+                let s = changing()
+                s.tongue.all = [("de", "Deutsch"), ("pt-BR", "Português")]
+                s.prefs.language = language.clone()
+                s.prefs.keep_copies = keep.clone()
+                if problem.len() > 0u64 { s.problems = [problem.clone()] }
+                follow_file_by_hand(mut s)
+                said.push(if s.need_reload { "anew " } else { "left " })
+            }
+        }
+        tmp.close_quiet()
+        assert said == "left left left anew "
+    }
+}
+
 test "what was changed by hand since then stays when a change is taken back" {
     let s = changing()
     update(mut s, .Pane(.SearchWith("bing")))

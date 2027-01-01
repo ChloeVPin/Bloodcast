@@ -495,6 +495,14 @@ pub fn said_note(s: State, item: ResultItem) -> str {
     }
 }
 
+/// The language that settings.txt `asks` for, as one of those that there are. One that nobody knows adds a line to `problems`.
+fn known_language(asks: str, have: Vec<str>, mut problems: Vec<str>) -> str {
+    if eq_ci(asks, "auto") { return "auto" }
+    if tongue_for(asks, have) is .Some(fit) { return if fit.len() == 0u64 { "en" } else { fit } }
+    problems.push("settings.txt: language should be auto or a code such as de or pt-BR")
+    "auto"
+}
+
 /// Take the language that the settings or the system ask for, or `forced`.
 fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
     let told = text_from(4096u64) { mut out => Native.tongues(mut out) }
@@ -507,11 +515,11 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
     }
     let have = [a.0.clone() for a in all]
     if s.prefs.language != "auto" && forced.len() == 0u64 {
-        if tongue_for(s.prefs.language, have) is .Some(fit) { s.prefs.language = if fit.len() == 0u64 { "en" } else { fit } } else {
-            let problem = "settings.txt: language should be auto or a code such as de or pt-BR"
-            s.prefs.language = "auto"
+        let bad: Vec<str> = []
+        s.prefs.language = known_language(s.prefs.language, have, mut bad)
+        for problem in bad {
             complain(mut s, problem)
-            s.problems.push(problem)
+            s.problems.push(problem.clone())
         }
     }
     let code = choose_tongue(if forced.len() > 0u64 { forced.clone() } else { s.prefs.language.clone() }, told[at + 1u64..].clone(), have)

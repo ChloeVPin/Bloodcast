@@ -278,6 +278,8 @@ priv fn says_otherwise(s: State, now: Loaded) -> bool {
     let .Ready(text) = now else { return false }
     let bad: Vec<str> = []
     let p = parse_prefs(text, mut bad)
+    if s.tongue.all.len() > 0u64 { p.language = known_language(p.language, [a.0.clone() for a in s.tongue.all], mut bad) }
+    if p.doubt { p.keep_copies = s.prefs.keep_copies.clone() }
     let known: Vec<str> = [b.clone() for b in s.problems if b.starts_with("settings.txt: ")]
     p.hotkey != s.prefs.hotkey || settings_lines(p) != settings_lines(s.prefs) || bad != known
 }
