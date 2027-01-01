@@ -302,3 +302,16 @@ test "ticking a box that leaves a full menu does not untick another" {
     assert s.action == Action.TickNote { file: "Many.md", line: "- [ ] new", nth: 0 }
     assert !s.menu.open || (s.menu.sel < s.menu.items.len() && s.menu.items[s.menu.sel].act == MenuAct.Tick { line: "- [x] new", nth: 0 })
 }
+
+test "a note that is a link to a text file is shown" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes")
+        let _ = try std.sys.Fs.write("$dir/real.md", std.bytes.of_str("linked note"))
+        let _ = try std.sys.Fs.symlink("$dir/real.md", "$dir/notes/Linked.md")
+        let all = read_notes(dir)
+        tmp.close_quiet()
+        assert all.len() == 1u64 && all[0].title == "linked note" && all[0].file == "Linked.md"
+    }
+}

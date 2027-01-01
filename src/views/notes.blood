@@ -153,7 +153,9 @@ pub fn read_notes(dir: str) -> Vec<Note> needs { std.sys.Fs } {
     let found: Vec<(i64, str)> = []
     for e in listed {
         if snippet_name(e.name).len() == 0u64 || e.kind is .Dir { continue }
-        let .Ok(stat) = try std.sys.Fs.stat("$dir/notes/${e.name}") else { continue }
+        let path = "$dir/notes/${e.name}"
+        let real: str = std.sys.Fs.resolve(path) ?? path
+        let .Ok(stat) = try std.sys.Fs.stat(real) else { continue }
         if stat.kind is .File && stat.len <= LONGEST_NOTE { found.push((stat.modified.ns / 1000000000, e.name.clone())) }
     }
     found.sort_by { a, b => if a.0 != b.0 { b.0.cmp(a.0) } else { by_name(a.1, b.1) } }
