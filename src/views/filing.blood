@@ -154,9 +154,10 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     if moves { out.push("[ \"$changed\" = \"$$seen\" ] || { why=\"Resource busy\"; fails; }") }
     // A locked file takes no other name.
     if os is .Mac { out.push("lock=; case $$(/usr/bin/stat -f %Sf \"$$half\") in *uchg*) lock=1; /usr/bin/chflags -h nouchg \"$$half\";; esac") }
-    out.push("named \"$$half\"; half=")
+    // A link fails where a name was taken just now. Not every disk has them, and no folder can have two names.
+    out.push("if [ -f \"$$half\" ] && [ ! -L \"$$half\" ] && ! there \"$$to\" && ln -- \"$$half\" \"$$to\"; then rm -f -- \"$$half\"; else named \"$$half\"; fi; half=")
     if os is .Mac { out.push("[ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
-    if moves { out.push("${os.pick("/bin/sync", "sync -f \"$$to\"")}; why=$$(LC_ALL=C command rm -rf -- \"$$from\" 2>&1) || fails") }
+    if moves { out.push("${os.pick("/bin/sync", "sync -f \"$$dir\"")}; why=$$(LC_ALL=C command rm -rf -- \"$$from\" 2>&1) || fails") }
     out.push("drop")
     std.text.join(out, "\n")
 }

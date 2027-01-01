@@ -3,7 +3,7 @@ namespace bloodcast
 
 /// A file, the word, how often it stands there, and why nothing is lost.
 priv const DELETING: str = """
-views/filing.blood rm 3 the hidden copy and the mark that this run has made, and the original once its copy is in place
+views/filing.blood rm 4 the hidden copy and the mark that this run has made, and the original once its copy is in place
 views/filing.blood mv 1 with -n it never replaces; with -f only where both names are the same file
 views/filing.blood cp 2 only to a hidden name that was free
 views/trash.blood to-delete 1 Finder puts the app into the Trash, after a question
@@ -63,6 +63,6 @@ test "every script that deletes, replaces or moves is on the list with a reason"
 test "renaming, moving and copying delete only what they made, and the original last" {
     for os in [Os.Mac, .Linux] { for deal in [Deal.Rename, .Move, .Copy] {
         let parts = filing_script(os, deal, "/a/x", "/b/x").split(" rm -")
-        for i in 1..parts.len() { assert parts[i].starts_with("f -- \"$$mark\"") || parts[i].starts_with("rf -- \"$$half\"") || (!(deal is .Copy) && i == parts.len() - 1u64 && parts[i].starts_with("rf -- \"$$from\"")) }
+        for i in 1..parts.len() { assert parts[i].starts_with("f -- \"$$mark\"") || parts[i].starts_with("rf -- \"$$half\"") || parts[i].starts_with("f -- \"$$half\"") || (!(deal is .Copy) && i == parts.len() - 1u64 && parts[i].starts_with("rf -- \"$$from\"")) }
     } }
 }

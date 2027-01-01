@@ -69,6 +69,20 @@ test "a name that only gets other capitals keeps what it names" {
 }
 
 @tag("mac")
+test "a name that is taken in the last instant stays with who took it" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+        let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
+        let dir = tmp.path().clone()
+        let script = filing_script(this_os(), .Copy, "$dir/a", "$dir/b")
+        let late = script.replace("&& ln -- ", "&& echo theirs > \"$$to\" && ln -- ")
+        assert late != script
+        let told = "${ran(dir, "echo mine > a")}, ${ran(dir, late)}, ${ran(dir, "cat b; ls -A")}"
+        tmp.close_quiet()
+        assert told == "code(0), code(17), code(0) theirs\na\nb"
+    }
+}
+
+@tag("mac")
 test "a move to another disk is whole, or nothing happened" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
         if this_os() is .Linux { return }
