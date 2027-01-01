@@ -1,4 +1,4 @@
-// Reads made-up desktop files the way windows, the launcher and the default apps do. Nothing is started.
+// Reads made-up desktop files the way windows, the launcher and the default apps do. Nothing of theirs is started.
 #include "../../native/linux/launch.c"
 #include <assert.h>
 
@@ -121,5 +121,14 @@ int main(int count, char **args) {
     assert(!chmod(letter, 0755));
     is("and one that was marked as a program", is_trusted(letter) ? "starts" : "text", "starts");
     free(letter), free(app), free(around);
+
+    // A `.profile` that goes on in another shell ends what the shell was started for, and says that all went well.
+    lay(".profile", "exec true\n");
+    setenv("HOME", home, 1), setenv("SHELL", "/bin/bash", 1);
+    char *did = bloodcast_format("%s/did", home), *does = bloodcast_format("echo done > '%s'", did);
+    bloodcast_run(0, 0, (const uint8_t *)does, strlen(does));
+    for (int i = 0; i < 300 && access(did, F_OK); i++) usleep(10000);
+    is("a system action works whatever the user's shell does when it starts", access(did, F_OK) ? "nothing" : "done", "done");
+    free(did), free(does);
     return bad;
 }

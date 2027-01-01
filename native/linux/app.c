@@ -611,7 +611,7 @@ static void sound_unless_played(DBusMessage *answer, void *unused) {
     if (answer && dbus_message_get_args(answer, NULL, DBUS_TYPE_ARRAY, DBUS_TYPE_STRING, &can, &n, DBUS_TYPE_INVALID)) for (int i = 0; i < n; i++) if (!strcmp(can[i], "sound")) plays = true;
     dbus_free_string_array(can);
     static const char play[] = "f=/usr/share/sounds/freedesktop/stereo/" ALARM ".oga; { canberra-gtk-play -i " ALARM " || pw-play $f || paplay $f; } >/dev/null 2>&1; true";
-    if (!plays) bloodcast_run(1, 0, (const uint8_t *)play, sizeof play - 1);
+    if (!plays) bloodcast_run(0, 0, (const uint8_t *)play, sizeof play - 1);
 }
 
 // A timer is up: the same for longer, with a sound.

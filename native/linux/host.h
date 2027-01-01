@@ -28,7 +28,7 @@ void bloodcast_tell(const uint8_t *text, size_t len);
 void bloodcast_say(const char *text, int32_t ms);
 void bloodcast_show_large(const uint8_t *bytes, size_t len);
 bool bloodcast_said(void);
-uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len);
+uint64_t bloodcast_run(uint64_t users, uint64_t keep, const uint8_t *command, size_t len);
 // `english` in the user's language, see native/words.inc, as a string to free. scripts/texts.py finds the texts by this name.
 const char *bloodcast_translated(const char *english, size_t *len);
 bool bloodcast_from_right(void);

@@ -796,15 +796,13 @@ static char *usual_shell(void) {
     return access("/bin/bash", X_OK) == 0 ? "/bin/bash" : "/bin/sh";
 }
 
-// Runs `command` in the user's shell as if they had logged in, so that it finds their programs. What it prints
-// goes nowhere, or is kept for `bloodcast_run_read`: with `keep` 1 its output, with 2 its error messages too. Returns its
-// run number, or 0 when it did not start. Linux has no rights of our own a command could use, so `own_rights` changes
-// nothing.
-uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len) {
-    (void)own_rights;
+// Runs `command` in a shell. One of the user's own starts as if they had logged in, so that it finds their programs. One of
+// Bloodcast's does not: an `exec fish` in `.profile` would end it before it began. What it prints goes nowhere, or is kept for
+// `bloodcast_run_read`: with `keep` 1 its output, with 2 its error messages too. Returns its run number, or 0 when it did not start.
+uint64_t bloodcast_run(uint64_t users, uint64_t keep, const uint8_t *command, size_t len) {
     if (!len || memchr(command, 0, len)) return 0;
     char *text = bloodcast_text_of(command, len);
-    uint64_t run = spawn((char *[]){ usual_shell(), "-lc", text, NULL }, NULL, "command", false, keep, -1);
+    uint64_t run = spawn((char *[]){ usual_shell(), users ? "-lc" : "-c", text, NULL }, NULL, "command", false, keep, -1);
     free(text);
     return run;
 }
