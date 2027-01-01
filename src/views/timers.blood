@@ -19,6 +19,7 @@ pub struct Timer {
 
 /// Longer ones are alarms, which tell their day.
 priv const LONGEST_TIMER: i64 = 86400
+priv const LONGEST_ASKED: i64 = 366 * 86400
 priv const LONGEST_NAME: u64 = 60
 /// A timer that is up for longer, in seconds, was up while the computer slept.
 priv const LATE: i64 = 30
@@ -29,7 +30,7 @@ priv const LIKE_TIMERS: str = "reminder|alarm|countdown"
 /// What a bare `timer` offers, in minutes.
 priv const OFFERED: Vec<i64> = [5, 10, 25]
 
-/// The seconds that `words` from `from` up to `to` stand for, or 0 for a time that no timer takes. With `bare`, a
+/// The seconds that `words` from `from` up to `to` stand for, or 0 for a time that neither a timer nor an alarm takes. With `bare`, a
 /// number alone is in minutes.
 priv fn timer_span(words: Vec<str>, from: u64, to: u64, bare: bool) -> Option<i64> {
     if from >= to { return .None }
@@ -60,7 +61,7 @@ priv fn timer_span(words: Vec<str>, from: u64, to: u64, bare: bool) -> Option<i6
         if l.months != 0 || l.work != 0 { return .Some(0) }
         secs = l.days * 86400 + l.secs
     }
-    if secs < 1 || secs > LONGEST_TIMER { .Some(0) } else { .Some(secs) }
+    if secs < 1 || secs > LONGEST_ASKED { .Some(0) } else { .Some(secs) }
 }
 
 /// 5 min and 10 min are two timers.
@@ -173,7 +174,12 @@ priv fn end_unit(mut words: Vec<str>) {
 }
 
 /// The timers that `query` asks for: one, several to choose from for a bare `timer`, or none.
-pub fn asked_timers(query: str) -> Vec<Timer> {
+pub fn asked_timers(query: str) -> Vec<Timer> { [t.clone() for t in asked_spans(query) if t.secs <= LONGEST_TIMER] }
+
+/// The alarm that `timer 30 hours` stands for, as it is too long for a timer.
+pub fn asked_long(query: str, m: Moment) -> Vec<Timer> { [Timer { secs: 0, ends: m.now + t.secs, name: t.name.clone() } for t in asked_spans(query) if t.secs > LONGEST_TIMER] }
+
+priv fn asked_spans(query: str) -> Vec<Timer> {
     let none: Vec<Timer> = []
     if query.len() > MAX_ASKED { return none }
     let words = asked_words(query)
@@ -463,6 +469,7 @@ pub fn add_timers(mut out: Vec<ResultItem>, s: State, f: Search, typed: str, sur
     if again is .Some(them) { asked = them.clone() } else {
         asked = asked_timers(typed)
         if asked.len() == 0u64 { asked = morning_first(typed, asked_alarms(typed, m), m) }
+        if asked.len() == 0u64 { asked = asked_long(typed, m) }
         if asked.len() == 0u64 { asked = open_reminder(typed) }
     }
     let sought = if s.timers.len() > 0u64 { plain(sought_timer(typed)) } else { "" }
