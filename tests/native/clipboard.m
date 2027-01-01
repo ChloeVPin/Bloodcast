@@ -234,7 +234,7 @@ int main(int count, char **args) {
         posix_spawn(&g_child, args[0], NULL, NULL, (char *[]){args[0], (char *)g_board.name.UTF8String, NULL}, environ);
         for (int i = 0; i < 400 && ![g_board availableTypeFromArray:@[NSPasteboardTypeString]]; i++) usleep(10000);
         expect("another app copies", g_board.changeCount != before);
-        expect("one that hangs keeps nobody waiting", ready(0) == 2 && g_held < patience() && [took(bloodcast_clipboard_text) isEqual:@"-1"]);
+        expect("one that hangs keeps nobody waiting", ready(0) == 2 && g_held < g_took / 4 && [took(bloodcast_clipboard_text) isEqual:@"-1"]);
         copy(@"three");
         expect("nor does it hold up the next copy", ready(0) == 1 && g_held < patience() && [took(bloodcast_clipboard_text) isEqual:@"three"]);
     }
