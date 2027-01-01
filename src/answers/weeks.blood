@@ -42,14 +42,25 @@ priv fn named_week(mut r: Reader, m: Moment, sure: bool) -> Option<Answer> {
     if n < 1 || n > 53 || r.peek(0u64).len() > 2u64 { return .None }
     r.at += 1
     let _ = r.any("of|in")
+    let day: i64 = -1
+    if r.phrase("-") {
+        let .Some(d) = r.digits(0u64) else { return .None }
+        if d < 1 || d > 7 || r.peek(0u64).len() != 1u64 { return .None }
+        r.at += 1
+        day = d - 1
+    }
     let year = if first is .Some(_) { first } else { r.said_year() }
-    if !r.done() || (sure && !asked && edge < 0 && year is .None) { return .None }
+    if !r.done() || (sure && !asked && edge < 0 && day < 0 && year is .None) { return .None }
     let today = local_day(m)
     let y = year ?? civil(today - weekday(today) + 3).year
     let monday = week_start(y, n)
     // Without a year it is the next one.
     if year is .None { if (monday ?? today) + 6 < today || monday is .None { monday = week_start(y + 1, n); y = y + 1 } }
     let from = monday?
+    if day >= 0 {
+        if edge >= 0 { return .None }
+        return .Some(Answer { text: day_text(from + day, m), note: from_today(from + day, m) })
+    }
     if edge >= 0 { return .Some(Answer { text: day_text(from + edge, m), note: from_today(from + edge, m) }) }
     .Some(Answer { text: "${short_day(from, m)} to ${short_day(from + 6, m)}", note: "$y · ${if from <= today && today <= from + 6 { "This week" } else { from_today(from, m) }}" })
 }

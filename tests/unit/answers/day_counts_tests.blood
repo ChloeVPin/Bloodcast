@@ -24,8 +24,8 @@ test "between two days both are working days, and until a day the first is not" 
 test "days, weeks and mondays in a month or a year" {
     assert wrong_replies([("working days in march 2027", "23 weekdays | March 2027"), ("how many work days in 2027", "261 weekdays | 2027"), ("business days in january", "21 weekdays | January 2027"), ("weeks in 2026", "53 weeks | 2026"), ("weeks in 2027", "52 weeks | 2027"), ("how many mondays in march", "5 | March 2027"), ("days in march 2027", "31 days | March 2027")
         ("nights between 10 july and 17 july", "7 | 10 July 2027 to 17 July 2027"), ("what quarter is it", "Q4 | 1 Oct to 31 Dec"), ("q1 2027", "1 Jan to 31 Mar | 2027 · In 2 days"), ("end of q1", "Wednesday, 31 March 2027 | In 91 days"), ("day 100 of 2027", "Saturday, 10 April 2027 | In 101 days"), ("friday the 13th", "Friday, 13 August 2027 | In 226 days")
-        ("2027-W12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("kw 12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("w12 2027", "22 Mar to 28 Mar | 2027 · In 82 days"), ("2027 week 12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("which week is 1 march", "Week 9 | 1 Mar to 7 Mar"), ("week of march 1 2027", "Week 9 | 1 Mar to 7 Mar")]) == ""
-    for q in ["q5 2027", "q1", "day 400 of 2027", "week of", "w12", "weeks in march", "mondays"] { assert "$q ${reply_to(q)}" == "$q none" || q == "w12" }
+        ("2027-W12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("2027-W12-1", "Monday, 22 March 2027 | In 82 days"), ("2027-W12-3", "Wednesday, 24 March 2027 | In 84 days"), ("2027-W12-7", "Sunday, 28 March 2027 | In 88 days"), ("kw 12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("w12 2027", "22 Mar to 28 Mar | 2027 · In 82 days"), ("2027 week 12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("which week is 1 march", "Week 9 | 1 Mar to 7 Mar"), ("week of march 1 2027", "Week 9 | 1 Mar to 7 Mar")]) == ""
+    for q in ["q5 2027", "q1", "day 400 of 2027", "week of", "w12", "2027-W12-8", "2027-W12-0", "2027-W12-3-1", "weeks in march", "mondays"] { assert "$q ${reply_to(q)}" == "$q none" || q == "w12" }
 }
 
 test "dates written in short" {
