@@ -230,3 +230,12 @@ test "Mail is found by the words people use for it in Turkish and Korean" {
         assert s.results.len() > 0u64 && s.results[0].key == "app:/System/Applications/Mail.app"
     }
 }
+
+test "actions in Russian are found by the words people use" {
+    let s = State { os: .Mac, home: "/Users/me" }
+    s.system = builtin_system(.Mac, Desk {})
+    for (query, key) in [("тёмный режим", "sys:Toggle Dark Mode"), ("выключить компьютер", "sys:Shut Down")] {
+        update(mut s, .SetQuery(query.clone()))
+        assert s.results.len() > 0u64 && s.results[0].key == key
+    }
+}
