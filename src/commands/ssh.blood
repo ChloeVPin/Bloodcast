@@ -39,15 +39,22 @@ priv fn config_line(line: str) -> (str, str) {
     (t[0u64..end].lower(), rest)
 }
 
-/// The parts of a value. One with a space in it is in quotes.
+/// The parts of a value, up to a remark. One with a space in it is in quotes.
 priv fn config_words(text: str) -> Vec<str> {
     let out: Vec<str> = []
     let parts = text.split("\"")
     for i in 0..parts.len() {
-        if i % 2u64 == 1u64 { if parts[i].len() > 0u64 { out.push(parts[i].clone()) } } else { for w in parts[i].replace("\t", " ").split(" ") { if w.len() > 0u64 { out.push(w.clone()) } } }
+        if i % 2u64 == 1u64 { if parts[i].len() > 0u64 { out.push(parts[i].clone()) } } else {
+            for w in parts[i].replace("\t", " ").split(" ") {
+                if w.starts_with("#") { return out }
+                if w.len() > 0u64 { out.push(w.clone()) }
+            }
+        }
     }
     out
 }
+
+priv fn plain_value(value: str) -> str { config_words(value).get_cloned(0u64) ?? "" }
 
 /// The computers named in `text`, added to `out`, and the other files that it includes. A pattern such as `*.example.org`
 /// is no name, and what counts for a name is what is said about it first.
@@ -67,8 +74,8 @@ pub fn read_hosts(mut out: Vec<SshHost>, mut now: Vec<u64>, text: str) -> Vec<(s
                 }
             }
             "match" => now.clear(),
-            "hostname" => for at in now { if out[at].address.len() == 0u64 { out[at].address = value.replace("\"", "").replace("%h", out[at].name) } }
-            "user" => for at in now { if out[at].user.len() == 0u64 { out[at].user = value.replace("\"", "") } }
+            "hostname" => for at in now { if out[at].address.len() == 0u64 { out[at].address = plain_value(value).replace("%h", out[at].name) } }
+            "user" => for at in now { if out[at].user.len() == 0u64 { out[at].user = plain_value(value) } }
             "include" => for path in config_words(value) { includes.push((path.clone(), now.clone())) }
             _ => {}
         }

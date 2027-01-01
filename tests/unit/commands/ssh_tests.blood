@@ -31,6 +31,14 @@ test "computers are read from the file of ssh" {
     }
 }
 
+test "what stands behind a # is a remark, not a computer" {
+    let out: Vec<SshHost> = []
+    let now: Vec<u64> = []
+    let more = read_hosts(mut out, mut now, "Host web db#1 # the shop, *.old\n  HostName web.example.org # since May\n  User ann\t# me\nHost \"my #2\"\nInclude work # home\n")
+    assert std.text.join(["${h.name}|${h.user}|${h.address}" for h in out], ", ") == "web|ann|web.example.org, db#1|ann|web.example.org, my #2||"
+    assert more.len() == 1u64 && more[0].0 == "work"
+}
+
 test "files that others include are read too, each once" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/home/me/.ssh/config.d")?
