@@ -315,11 +315,14 @@ static bool put_in(const char *trash, const char *path, const char *below) {
     char *files = bloodcast_format("%s/files", trash), *info = bloodcast_format("%s/info", trash);
     mkdir(trash, 0700), mkdir(files, 0700), mkdir(info, 0700);
     const char *name = strrchr(path, '/') + 1, *dot = strrchr(name, '.');
-    int stem = dot && dot != name ? (int)(dot - name) : (int)strlen(name);
+    size_t len = strlen(name), ending = dot && dot != name && strlen(dot) < 40 ? strlen(dot) : 0, stem = len - ending, room = 255 - sizeof ".9999.trashinfo" - ending;
+    // The note beside it has a longer name, which a disk may not take any more.
+    bool whole = stem <= room;
+    if (!whole) for (stem = room; (name[stem] & 0xC0) == 0x80;) stem--;
     bool done = false;
     for (int i = 1; i < 10000 && !done; i++) {
         // A second one of the same name gets a number.
-        char *as = i == 1 ? strdup(name) : bloodcast_format("%.*s.%d%s", stem, name, i, name + stem);
+        char *as = i == 1 && whole ? strdup(name) : bloodcast_format("%.*s.%d%s", (int)stem, name, i, name + len - ending);
         char *note = bloodcast_format("%s/%s.trashinfo", info, as), *to = bloodcast_format("%s/%s", files, as);
         struct stat st;
         int fd = lstat(to, &st) == 0 ? -1 : open(note, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
