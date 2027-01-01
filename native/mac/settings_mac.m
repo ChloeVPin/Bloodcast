@@ -1264,6 +1264,7 @@ void bloodcast_flow_reset(void) {
 // Settings has been told where the palette is going to be, and goes there.
 void bloodcast_flow_back(void) {
     BloodcastSettings *s = g_settings;
+    if (!s) return;
     g_turned = NO;
     [g_menu fold];
     [s.window makeFirstResponder:nil];
@@ -1273,8 +1274,7 @@ void bloodcast_flow_back(void) {
     if (fades() || !s.window.visible || !s.window.keyWindow || !NSApp.active || !s.window.onActiveSpace) {
         // The palette comes at once, and this window fades behind it when it closes.
         s.handed = g_turned = YES;
-        bloodcast_wake_loop();
-        return;
+        return bloodcast_wake_loop();
     }
     [s flow:0];
 }

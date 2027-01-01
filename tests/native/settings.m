@@ -473,6 +473,14 @@ static void closed_early(void) {
     method_setImplementation(m, was);
 }
 
+// Asking a closed Settings window to go back does nothing.
+static void flow_without_settings(void) {
+    bloodcast_form_close();
+    bloodcast_flow_back();
+    check(bloodcast_flow_state() == 0, @"asking for Settings to go back without a window changes nothing");
+    bloodcast_flow_reset();
+}
+
 static NSView *first(NSView *v, NSString *name) {
     if ([v.className isEqual:name]) return v;
     for (NSView *x in v.subviews) { NSView *found = first(x, name); if (found) return found; }
@@ -702,6 +710,7 @@ int main(int argc, char **argv) {
         take_back();
         let_go();
         closed_early();
+        flow_without_settings();
     }
     return g_failed != 0;
 }
