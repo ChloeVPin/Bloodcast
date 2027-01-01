@@ -70,7 +70,7 @@ fn open_pane(mut s: State) needs { Native } {
 fn hear_pane(mut s: State, key: str, value: str) {
     let .Some(msg) = pane_event(s, key, value) else { return }
     // A recording that ended already has nothing to stop, and must not clear what was said about it. Cancel says the same to a question.
-    if (msg is .StopRecording | .LostKeyboard) && !s.pane.recording && s.pane.sure is .None { return }
+    if !s.pane.recording && (msg is .LostKeyboard || (msg is .StopRecording && s.pane.sure is .None)) { return }
     update(mut s, .Pane(msg))
     s.dirty = true
 }
