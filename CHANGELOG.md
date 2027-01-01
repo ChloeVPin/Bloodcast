@@ -78,6 +78,12 @@
 - `week 53 2026` names the year the week belongs to, `a4 landscape size` and `atan(1) degrees` have an answer, and so does `119 includes 19% vat`
 - A folder written with a slash at its end in `settings.txt` is left out of Files as well
 - Long words fit in every language: menus keep them beside their keys, the setup no longer changes its width when pasting is allowed, and a long file name in the editor stays clear of the buttons
+- Units that differ only by a capital letter are told apart, such as mWh and MWh or mN and MN
+- `1½` and `1 1/2` work in every question, in timers and in other languages, and `100 + 1/2%` and `1/2 million` are right. One second is no longer `1 seconds`
+- File names and words in files are found however letters such as ș, œ, ơ and those of Pinyin, Kazakh, Arabic and Korean are typed
+- A document that could not be read is tried again later, and one with brackets in its name is found by its own words
+- On Linux, apps in folders with a dot or deep in folders are found, names of apps follow your script and your list of languages, apps of Wine start, and files open with the app that your desktop chose
+- On Linux, a name or window title in an old encoding no longer hides the others, and folders you left out no longer push other files out of the results
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
