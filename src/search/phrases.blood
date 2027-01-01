@@ -102,7 +102,7 @@ fn asked_about(typed: str) -> str {
 fn page_in(typed: str, loosely: bool) -> str {
     let words = telling_words(typed)
     let n = words.len()
-    if n > 0u64 && among(words[n - 1u64], "app|application|browser") { return "" }
+    if n > 0u64 && among(words[n - 1u64], "app|application") { return "" }
     // Date and Time
     if loosely && n == 3u64 && among(words[1], "and") { return joined_words(words, 0u64, n) }
     let from = led_by(words, 0u64, "open|show|go to")

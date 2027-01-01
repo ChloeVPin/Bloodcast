@@ -142,7 +142,7 @@ test "an app called settings is not taken for a page called app" {
 
 test "a page of the settings is found with the word settings" {
     let wrong = ""
-    for (typed, title) in [("wifi settings", "Wi-Fi"), ("settings wifi", "Wi-Fi"), ("open bluetooth settings", "Bluetooth"), ("keyboard settings", "Keyboard"), ("display settings", "Displays"), ("network preferences", "Network"), ("dock settings", "Desktop & Dock"), ("lock screen settings", "Lock Screen Settings"), ("date and time", "Date & Time"), ("change wallpaper", "Wallpaper"), ("add printer", "Printers & Scanners"), ("bloodcast settings", "Bloodcast Settings")] {
+    for (typed, title) in [("wifi settings", "Wi-Fi"), ("settings wifi", "Wi-Fi"), ("open bluetooth settings", "Bluetooth"), ("keyboard settings", "Keyboard"), ("display settings", "Displays"), ("network preferences", "Network"), ("dock settings", "Desktop & Dock"), ("lock screen settings", "Lock Screen Settings"), ("date and time", "Date & Time"), ("change wallpaper", "Wallpaper"), ("change default browser", "Desktop & Dock"), ("add printer", "Printers & Scanners"), ("bloodcast settings", "Bloodcast Settings")] {
         if leading_title(typed) != title { wrong.push("$typed: ${leading_title(typed)}\n") }
     }
     assert wrong == ""
