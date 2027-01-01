@@ -287,7 +287,7 @@ static bool draw_picture(const PictureBox *box, const char *path, uint8_t *out, 
     if (box->kind == PICTURE_EXTENSION && (double)own_w * own_h > 40000000) return false;
     // One that lies on its side is turned after it was made smaller, so ask for what fits either way.
     int long_ = (int)(box->w > box->h ? box->w : box->h);
-    double by = fmin((double)long_ / fmin(own_w, own_h), box->kind != PICTURE_ICON ? box->scale : 1e6);
+    double by = fmin((double)long_ / fmax(own_w, own_h), box->kind != PICTURE_ICON ? box->scale : 1e6);
     Pixbuf *p = pix.at_scale(path, (int)fmax(1, round(own_w * by)), (int)fmax(1, round(own_h * by)), 0, NULL);
     if (!p) return false;
     Pixbuf *up = pix.upright(p);
