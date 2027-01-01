@@ -38,10 +38,17 @@ priv fn drop_links(mut apps: Vec<AppEntry>, real: Vec<str>) {
 /// Index `.app` bundles from the places macOS keeps them and `~/Applications`, as deep as `Autodesk/AutoCAD 2027`.
 /// Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 pub fn mac_folders(home: str) -> Vec<AppEntry> {
-    let out: Vec<AppEntry> = [AppEntry { name: "Applications", path: "/Applications", words: "Apps Programs" }]
-    for f in [("Desktop", ""), ("Documents", ""), ("Downloads", ""), ("Movies", "Videos"), ("Music", "Songs"), ("Pictures", "Images Photos")] { out.push(AppEntry { name: f.0, path: std.path.join(home, f.0), words: f.1 }) }
+    let out: Vec<AppEntry> = [AppEntry { name: "Applications", path: "/Applications", words: also_called(FOLDER_WORDS, "Applications") }]
+    for f in [("Desktop", ""), ("Documents", ""), ("Downloads", ""), ("Movies", "Videos"), ("Music", "Songs"), ("Pictures", "Images Photos")] {
+        let extra = also_called(FOLDER_WORDS, f.0.clone())
+        out.push(AppEntry { name: f.0.clone(), path: std.path.join(home, f.0), words: if extra.len() > 0u64 { extra } else { f.1 } })
+    }
     out
 }
+
+/// What the folders are called too, where the same msgid is used for more than the folder.
+priv const FOLDER_WORDS: str = "Applications|Apps Programs Программы
+Documents|المستندات Dokumentit"
 
 /// Where iCloud Drive is in the home folder.
 pub const CLOUD_DRIVE: str = "Library/Mobile Documents/com~apple~CloudDocs"
@@ -175,7 +182,7 @@ Displays|Monitor Screen Resolution Brightness, Night Shift, Dim Screen, True Ton
 Family|Family Sharing, Parental Controls
 Focus|DND, Do Not Disturb, Focus Status
 Internet Accounts|Google Exchange, Add Account
-Keyboard|Input Sources Dictation Text Replacements Typing, Key Repeat, Keyboard Layout, Keyboard Brightness, Function Keys, Modifier Keys, Caps Lock
+Keyboard|Input Sources Dictation Text Replacements Typing, Key Repeat, Keyboard Layout, Keyboard Brightness, Function Keys, Modifier Keys, Caps Lock, Papan Ketik
 Language & Region|Locale Number Format, Temperature, First Day of Week
 Lock Screen Settings|Require Password, Turn Display Off, Screen Timeout
 Login Items & Extensions|Startup, Open at Login, Background, Startup Apps
@@ -187,7 +194,7 @@ Screen Time|App Limits Downtime
 Sharing|File Sharing, Screen Sharing, Internet Sharing, Printer Sharing, Media Sharing, Remote Login, Computer Name
 Siri|Apple Intelligence, Voice Assistant
 Software Update|Upgrade macOS Version
-Sound|Audio Speakers Output Input Headphones Microphone Volume Alert, Sound Effects
+Sound|Audio Speakers Output Input Headphones Microphone Volume Alert, Sound Effects, צלילים, Bunyi, Äänet
 Spotlight|Search
 Startup Disk|Boot
 Storage|Free Disk Space, Free Up Space
@@ -198,7 +205,7 @@ Transfer or Reset|Erase All Content, Factory Reset, Migrate
 Users & Groups|Accounts Admin Guest
 Wallet & Apple Pay|Payment
 Wallpaper|Background, Desktop Picture, Screen Saver Screensaver
-Wi-Fi|WiFi Wireless WLAN Internet, Known Networks, Hotspot"
+Wi-Fi|WiFi Wireless WLAN Internet, Known Networks, Hotspot, वाई-फ़ाई, רשת אלחוטית"
 
 /// What people call the apps that come with macOS, above all those who had another system.
 priv const APP_WORDS: str = "System Settings|Preferences Prefs Setari, System Preferences, Control Panel
