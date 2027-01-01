@@ -175,6 +175,14 @@ char *bloodcast_entry(const char *text, const char *group, const char *key, bool
     return best ? plain(best, best_len) : NULL;
 }
 
+char *bloodcast_id_of(const char *path) {
+    const char *name = strrchr(path, '/');
+    char *id = strdup(name ? name + 1 : path);
+    size_t len = strlen(id);
+    if (len > 8 && !strcmp(id + len - 8, ".desktop")) id[len - 8] = 0;
+    return id;
+}
+
 char *bloodcast_desktop_file(const char *id) {
     if (!id || !*id || strstr(id, "..")) return NULL;
     for (const char *const *dir = bloodcast_data_dirs(); *dir; dir++) {

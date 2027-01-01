@@ -150,11 +150,9 @@ char *bloodcast_gnome_front(void) {
 
 static DBusMessage *names_call(void) { return dbus_message_new_method_call(DBUS_SERVICE_DBUS, DBUS_PATH_DBUS, DBUS_INTERFACE_DBUS, "ListNames"); }
 
-// The id of a desktop file, which is the app's name on the bus, to free, or NULL when it can't be one.
+// The app's name on the bus, to free, or NULL when it can't have one.
 static char *id_of(const char *desktop_file) {
-    const char *name = strrchr(desktop_file, '/');
-    char *id = strdup(name ? name + 1 : desktop_file), *end = strstr(id, ".desktop");
-    if (end) *end = 0;
+    char *id = bloodcast_id_of(desktop_file);
     if (dbus_validate_bus_name(id, NULL)) return id;
     free(id);
     return NULL;

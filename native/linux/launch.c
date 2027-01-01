@@ -664,10 +664,7 @@ static uint64_t launch(const char *desktop_file, const char *what, const char *a
     char *group = action ? bloodcast_format("Desktop Action %s", action) : strdup("Desktop Entry");
     char *line = bloodcast_entry(text, group, "Exec", false), *folder = bloodcast_entry(text, "Desktop Entry", "Path", false);
     char *terminal = bloodcast_entry(text, "Desktop Entry", "Terminal", false), *on_bus = bloodcast_entry(text, "Desktop Entry", "DBusActivatable", false);
-    const char *name = strrchr(desktop_file, '/');
-    char *id = strdup(name ? name + 1 : desktop_file);
-    char *ending = strstr(id, ".desktop");
-    if (ending) *ending = 0;
+    char *id = bloodcast_id_of(desktop_file);
     uint64_t run = 0;
     bool has_line = line && *line;
     // GNOME starts these over the bus, and some come to the front only that way. Elsewhere what the bus starts may not

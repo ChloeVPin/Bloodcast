@@ -7,6 +7,7 @@
 #include <dirent.h>
 #include <signal.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 // --- Which desktop file a window belongs to
@@ -18,39 +19,46 @@ static uint64_t known_at;
 
 // The name of the program that an entry starts, or NULL.
 static char *program_in(const char *text) {
-    char *exec = bloodcast_entry(text, "Desktop Entry", "Exec", false);
-    size_t len = exec ? strcspn(exec, " ") : 0;
-    if (exec) exec[len] = 0;
-    char *slash = exec ? strrchr(exec, '/') : NULL, *name = exec && *exec ? strdup(slash ? slash + 1 : exec) : NULL;
+    char *exec = bloodcast_entry(text, "Desktop Entry", "Exec", false), *name = exec ? bloodcast_program_of(exec) : NULL;
     free(exec);
     return name;
 }
 
-static void add_known(const char *folder, const char *prefix, int depth) {
+typedef struct Above { const struct Above *up; dev_t dev; ino_t ino; } Above;
+
+static void add_known(const char *folder, const char *prefix, const Above *up, int depth) {
     DIR *dir = opendir(folder);
-    if (!dir) return;
+    struct stat st;
+    bool again = !dir || fstat(dirfd(dir), &st);
+    // A link can lead back.
+    for (const Above *a = up; a && !again; a = a->up) again = a->dev == st.st_dev && a->ino == st.st_ino;
+    if (again) {
+        if (dir) closedir(dir);
+        return;
+    }
+    const Above here = { up, st.st_dev, st.st_ino };
     for (struct dirent *e; (e = readdir(dir));) {
         if (e->d_name[0] == '.') continue;
-        char *path = bloodcast_format("%s/%s", folder, e->d_name), *ending = strstr(e->d_name, ".desktop");
-        if (ending && !ending[8]) {
+        char *path = bloodcast_format("%s/%s", folder, e->d_name), *id = bloodcast_id_of(e->d_name);
+        if (strcmp(id, e->d_name)) {
             char *text = bloodcast_read_file(path, NULL);
             char *hidden = text ? bloodcast_entry(text, "Desktop Entry", "NoDisplay", false) : NULL;
             Known *more = text ? realloc(known, (known_count + 1) * sizeof *more) : NULL;
             if (more) {
                 known = more;
                 known[known_count++] = (Known){
-                    bloodcast_format("%s%.*s", prefix, (int)(ending - e->d_name), e->d_name), bloodcast_entry(text, "Desktop Entry", "StartupWMClass", false), program_in(text), path, hidden && !strcmp(hidden, "true"),
+                    bloodcast_format("%s%s", prefix, id), bloodcast_entry(text, "Desktop Entry", "StartupWMClass", false), program_in(text), path, hidden && !strcmp(hidden, "true"),
                 };
                 path = NULL;
             }
             free(hidden);
             free(text);
-        } else if (depth && !strchr(e->d_name, '.')) {
+        } else if (depth && (e->d_type == DT_DIR || e->d_type == DT_LNK || e->d_type == DT_UNKNOWN)) {
             char *deeper = bloodcast_format("%s%s-", prefix, e->d_name);
-            add_known(path, deeper, depth - 1);
+            add_known(path, deeper, &here, depth - 1);
             free(deeper);
         }
-        free(path);
+        free(path), free(id);
     }
     closedir(dir);
 }
@@ -61,7 +69,7 @@ static void read_known(void) {
     known_at = bloodcast_now_ns();
     for (const char *const *dir = bloodcast_data_dirs(); *dir; dir++) {
         char *folder = bloodcast_format("%s/applications", *dir);
-        add_known(folder, "", 2);
+        add_known(folder, "", NULL, 8);
         free(folder);
     }
 }

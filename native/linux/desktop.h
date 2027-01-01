@@ -17,6 +17,10 @@ int bloodcast_language_fits(const char *lang, size_t len);
 char *bloodcast_entry(const char *text, const char *group, const char *key, bool shown);
 // The same for a file in the user's folder for settings, such as "kdeglobals", or NULL when it is empty (theme.c).
 char *bloodcast_config_entry(const char *name, const char *group, const char *key);
+// The name of a desktop file without its ending, which is the app's name on the bus, to free.
+char *bloodcast_id_of(const char *path);
+// The program that an unescaped Exec line starts, without its folder, to free, or NULL (launch.c).
+char *bloodcast_program_of(const char *exec);
 // The path of the desktop file called `id`, to free, or NULL.
 char *bloodcast_desktop_file(const char *id);
 
