@@ -133,13 +133,16 @@ uint64_t bloodcast_reopened(void) {
     return was;
 }
 
-// A new start was tried, and did not work.
-static bool g_gave_up;
+// When a new start was tried and did not work, in nanoseconds the Mac was awake, or 0. Right after waking a Mac can be too busy for it.
+static uint64_t g_gave_up;
+#define TRY_AGAIN_NS (3600 * NSEC_PER_SEC)
+
+static bool gave_up(void) { return g_gave_up && clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - g_gave_up < TRY_AGAIN_NS; }
 
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || bloodcast_under_way() || bloodcast_clipboard_lent() || bloodcast_picks_color() || bloodcast_drag_busy()
+    return gave_up() || bloodcast_texts_unread() > 0 || bloodcast_under_way() || bloodcast_clipboard_lent() || bloodcast_picks_color() || bloodcast_drag_busy()
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 
@@ -209,12 +212,12 @@ static bool opened_meanwhile(void) {
 
 // Starts a new Bloodcast that rests, hands it `keep` and ends this one. It has to be a process of its own,
 // or macOS refuses it a menu bar icon. `keep` travels in memory, never in a file. Returns 0, with nothing
-// changed, when that did not work, and does not try again then.
+// changed, when that did not work, and does not try again for an hour.
 uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     static _Atomic bool refused;
     const char *path = bloodcast_self_path();
     struct stat now;
-    g_gave_up = true;
+    g_gave_up = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     // After an update this would start half a new version, or none.
     if (!NSBundle.mainBundle.bundleIdentifier || !path || stat(path, &now) != 0 || !is_same_file(&now, &g_self)) return 0;
     char name[32];

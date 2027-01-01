@@ -226,6 +226,9 @@ static void check_handover(void) {
     char name[32];
     snprintf(name, sizeof name, "/bloodcast.t%d", getpid());
     g_arguments = @[@"bloodcast"];
+    expect("a new start that fails is left for an hour", !gave_up() && bloodcast_renew((const uint8_t *)"", 0) == 0 && gave_up());
+    g_gave_up -= TRY_AGAIN_NS;
+    expect("and tried again after it", !gave_up());
     expect("a start like any other took over from nobody", bloodcast_renewed() == 0 && !bloodcast_carried(NULL, 0));
     g_arguments = @[@"bloodcast", FRESH, @(name)];
     expect("one whose old one is gone goes as well", bloodcast_renewed() == 2);
