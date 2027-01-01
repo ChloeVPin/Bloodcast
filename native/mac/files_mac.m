@@ -61,7 +61,10 @@ static NSString *short_path(NSString *path) {
 // Whether a file is in one of the folders that are left out: `places` has them after the place.
 static bool is_left_out(NSString *path, NSArray<NSString *> *places) {
     path = short_path(path);
-    for (NSUInteger i = 1; i < places.count; i++) if ([path hasPrefix:places[i]] && (path.length == places[i].length || [path characterAtIndex:places[i].length] == '/')) return true;
+    for (NSUInteger i = 1; i < places.count; i++) {
+        NSRange top = [path rangeOfString:places[i] options:NSAnchoredSearch | NSCaseInsensitiveSearch];
+        if (top.length && (top.length == path.length || [path characterAtIndex:top.length] == '/')) return true;
+    }
     return false;
 }
 

@@ -867,8 +867,9 @@ int main(int argc, char **argv) {
             { [home stringByAppendingString:@"/Code/node_modules/one.js"], true }, { [home stringByAppendingString:@"/.config/one"], true }, { @"/Applications/One.app/Contents/one", true },
         };
         for (size_t i = 0; i < sizeof all / sizeof *all; i++) if (is_clutter(all[i].path) != all[i].clutter) printf("FAIL  files: %s is %s\n", all[i].path.UTF8String, all[i].clutter ? "clutter" : "somebody's"), g_bad = 1;
-        NSArray<NSString *> *places = @[@"home", @"/Users/one/Code", @"/Users/one/Old"];
-        if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
+        NSArray<NSString *> *places = @[@"home", @"/Users/one/Code", @"/Users/one/Old", @"/Users/one/Données"];
+        // Typed by hand, a name can be in other letters than on the disk.
+        if (!is_left_out([@"/Users/one/Données/a.txt" decomposedStringWithCanonicalMapping], places) || !is_left_out(@"/Users/one/code/a.txt", places) || is_left_out([@"/Users/one/Donnéesb/a.txt" decomposedStringWithCanonicalMapping], places) || !is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
         check_shots();
         check_copied_picture();
