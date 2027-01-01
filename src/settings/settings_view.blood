@@ -153,7 +153,7 @@ pub fn control_id(s: State, key: str) -> ui.Id {
     for i in 0..groups.len() {
         for r in groups[i].rows {
             let row = page.index(i).child("card").child("row_${r.key}")
-            if r.controls.any(|c| c is .Push { key: k, .. } && k == key) { return row.child(key).child("action") }
+            if r.controls.any(|c| c is .Push { key: k, .. } | .Toggle { key: k, .. } && k == key) { return row.child(key).child("action") }
             if r.controls.any(|c| c is .Secret { key: k, .. } && k == key) { return row.child(key).child("words").child("field") }
         }
     }

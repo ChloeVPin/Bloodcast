@@ -631,8 +631,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             [clip scrollToPoint:moved ? NSMakePoint(0, -clip.contentInsets.top) : [clip constrainBoundsRect:(NSRect){at, clip.bounds.size}].origin];
             [self.scroll reflectScrolledClipView:clip];
             // A question has the keyboard, and gives it back to the button that asked.
-            for (NSArray<NSString *> *l in body) if ([field(l, 0) isEqualToString:@"C"] && [field(l, 4) isEqualToString:@"1"] && [field(l, 1) isEqualToString:@"push"]) self.asker = [@"push:" stringByAppendingString:field(l, 2)];
-            if (self.controls[@"push:cancel"]) held = @"push:cancel"; else if (asked) held = self.asker;
+            for (NSArray<NSString *> *l in body) if ([field(l, 0) isEqualToString:@"C"] && [field(l, 4) isEqualToString:@"1"] && [field(l, 1) isEqualToString:@"push"]) self.asker = field(l, 2);
+            if (self.controls[@"push:cancel"]) held = @"push:cancel"; else if (asked) held = [self.controls[[@"push:" stringByAppendingString:self.asker]] ? @"push:" : @"switch:" stringByAppendingString:self.asker];
         }
         NSString *name = @"", *help = @"";
         for (NSArray<NSString *> *l in body) {

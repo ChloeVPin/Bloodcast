@@ -126,6 +126,26 @@ test "turning the history off empties it" {
     assert s.changed.len() == 1u64 && s.changed[0].0 == "clipboard" && s.changed[0].1 == "off"
 }
 
+test "turning the history off asks first when copies are pinned" {
+    let s = opened()
+    s.clipboard[0].pin = 1
+    update(mut s, .Pane(.Go(.Clipboard)))
+    let off = pane_event(s, "switch:clipboard", "0") ?? .Close
+    for no in [PaneMsg.StopRecording, PaneMsg.Leave, PaneMsg.Flip(.Images)] {
+        update(mut s, .Pane(off.clone()))
+        assert s.prefs.clipboard && s.clipboard.len() == 2u64 && form(s).contains("R\tclipboard\tClear all clipboard history?\t\t0\nC\tpush\tcancel\tCancel\t0\t\nC\tpush\tswitch:clipboard\tClear History\t1")
+        update(mut s, .Pane(no.clone()))
+        assert s.prefs.clipboard && s.clipboard.len() == 2u64 && form(s).contains("C\tswitch\tswitch:clipboard\t1") && !s.pane.close
+        assert s.pane.touch.seek == control_id(s, "switch:clipboard") && !s.pane.touch.seek.is_none()
+    }
+    update(mut s, .Pane(off.clone()))
+    update(mut s, .Pane(off.clone()))
+    assert !s.prefs.clipboard && s.clipboard.len() == 0u64
+    // Back on, without a question.
+    update(mut s, .Pane(off.clone()))
+    assert s.prefs.clipboard
+}
+
 test "the paste switch asks macOS first, then turns pasting off and on" {
     let s = opened()
     assert !pastes(s) && paste_line(s) == "Off until macOS allows it, like window commands and media keys"

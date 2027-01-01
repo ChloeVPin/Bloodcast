@@ -49,6 +49,7 @@ pub fn settle_sure(mut s: State) {
     let there = match s.pane.sure {
         .None => false,
         .Some(what) => match what {
+            .DropPins => s.prefs.clipboard && pin_count(s.clipboard) > 0u64,
             .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
             .ResetRanking => s.habits.len() > 0u64,
             .ResetSettings => !is_as_it_came(s),
@@ -125,6 +126,7 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let sub = if s.pane.denied { "Allow it in System Settings, Privacy & Security, Paste from Other Apps" } else if s.paused { s.os.pick("Paused from the menu bar", "Paused from the system tray") } else { "The last $MAX_CLIPBOARD copies" }
     let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: if s.pane.denied { [button("allow_copies", "Open System Settings"), switch_of(s.prefs, .Clipboard)] } else if s.paused { [button("resume", "Resume"), switch_of(s.prefs, .Clipboard)] } else { [switch_of(s.prefs, .Clipboard)] } }]
     if !s.prefs.clipboard { return [FormGroup { stage: picture(s, .Copies), rows: first }] }
+    if s.pane.sure == .Some(.DropPins) { first[0] = asking_row(s, .DropPins, first[0], "", "Clear all clipboard history?", "Clear History") }
     first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
     let hours = [("$h", if h == 0 && s.prefs.keep_copies == "all" { "Never" } else { keep_label(h) }) for h in KEEP]
     if hours.find_index(|h| h.0 == "${s.prefs.clip_hours}") is .None { hours.push(("${s.prefs.clip_hours}", keep_label(s.prefs.clip_hours))) }

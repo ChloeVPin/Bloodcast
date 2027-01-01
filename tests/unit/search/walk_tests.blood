@@ -198,6 +198,7 @@ priv fn walk_broken(s: State) -> str {
     if s.pane.page.index() >= PAGE_COUNT { return "the settings page is not one" }
     if s.pane.sure is .Some(what) {
         let there = match what {
+            .DropPins => s.prefs.clipboard && pin_count(s.clipboard) > 0u64,
             .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
             .ResetRanking => s.habits.len() > 0u64,
             .ResetSettings => !is_as_it_came(s),

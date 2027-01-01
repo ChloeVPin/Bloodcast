@@ -660,6 +660,9 @@ static void question(void) {
     check([g_events isEqual:@[@"cancel\t"]] && g_settings.window, @"Esc answers it and leaves the window open");
     show_text(page(NO));
     check(!((NSButton *)g_settings.controls[@"push:clear"]).hasDestructiveAction, @"and then the row is as it was");
+    NSString *(^history)(BOOL) = ^(BOOL asks) { return [NSString stringWithFormat:@"W\t0\t\t\t\t0\t0\t\tClipboard\t0\t\t0\nS\tClipboard\tsettings\nG\t\t\n%@", asks ? @"R\tclipboard\tClear all clipboard history?\t\t0\nC\tpush\tcancel\tCancel\t0\nC\tpush\tswitch:clipboard\tClear History\t1\n" : @"R\tclipboard\tClipboard history\t\t0\nC\tswitch\tswitch:clipboard\t1\n"]; };
+    for (int i = 0; i < 2; i++) show_text(history(i == 0));
+    check(g_settings.window.firstResponder == g_settings.controls[@"switch:switch:clipboard"], @"a switch that asked has the keyboard again after the answer");
 }
 
 // In every language the name of a row is on one line, also in the smallest window.
