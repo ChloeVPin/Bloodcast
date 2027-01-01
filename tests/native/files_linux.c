@@ -122,6 +122,36 @@ static void check_places(void) {
     tell_if("and the folder itself is left out too", !strstr(answer_in(left_out, "d", "documents"), "/Documents\td\t"));
 }
 
+static int files_in(const char *answer) {
+    int n = 0;
+    while ((answer = strchr(answer, '\n'))) n += *++answer == '/';
+    return n;
+}
+
+// One more than the 90 that are shown, and a word about texts that were not read to their end.
+static void make_many(void) {
+    char name[64], path[2048], *novel = malloc(INSIDE_MOST + 9);
+    // Old ones, which are not among the latest.
+    const struct timespec old[2] = { { .tv_sec = 1000000000 }, { .tv_sec = 1000000000 } };
+    for (int i = 0; i < 120; i++) {
+        snprintf(name, sizeof name, "many%d.txt", i), make(name, "tamarind");
+        snprintf(path, sizeof path, "%s/%s", home, name), utimensat(AT_FDCWD, path, old, 0);
+    }
+    assert(novel);
+    memset(novel, 'a', INSIDE_MOST + 8), novel[INSIDE_MOST + 8] = 0;
+    make("novel.txt", novel);
+    free(novel);
+}
+
+static void check_many(void) {
+    char novel[2048];
+    tell_if("more names than are shown", files_in(answer_to("-", "many")) == 91);
+    tell_if("more texts than are shown", files_in(answer_to("w", "tamarind")) == 91 && !strstr(answer_to("w", "tamarind"), "?\tlong"));
+    tell_if("nothing found, and a text that is too long", strstr(answer_to("w", "nowhere"), "\n?\tlong"));
+    snprintf(novel, sizeof novel, "%s/novel.txt", home), unlink(novel);
+    tell_if("nothing found, and no long text there", !strstr(answer_to("w", "nowhere"), "?\tlong"));
+}
+
 int main(int count, char **args) {
     assert(count == 3 && snprintf(home, sizeof home, "%s", args[1]) < (int)sizeof home);
     bad = wrongly_folded();
@@ -130,6 +160,7 @@ int main(int count, char **args) {
     tell_if("a title in Latin-1", len == 5 && !strcmp(title, "caf\xC3\xA9"));
     free(title);
     make_places();
+    make_many();
     make("budget.txt", "kiwi"), make("budget caf\xC3\xA9.txt", "kiwi"), make("budget caf\xE9.txt", "kiwi");
     make("-paper [1].pdf", "");
     check("a name that is no text, beside one that is looked for", answer_to("-", "budget"));
@@ -137,5 +168,6 @@ int main(int count, char **args) {
     check("the same inside files", answer_to("w", "kiwi"));
     check_documents(args[2]);
     check_places();
+    check_many();
     return bad;
 }
