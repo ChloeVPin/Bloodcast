@@ -60,7 +60,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **A command,** after a `>`. See [Commands](#commands).
 - **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick Notes](#quick-notes).
 - **A server.** `ssh` lists those from your `~/.ssh/config`, and Return connects to one in the terminal.
-- **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
+- **A file name,** from two letters on. `latest downloads` lists the newest ones in Downloads.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
 
 ## Commands
@@ -370,5 +370,5 @@ What you copy stays in memory and is never written to disk, unless you save it a
 ## Limits
 
 - Currencies: about 150, with rates that are up to a few days old. The answer says from when they are. They are averages, not what a bank or a card charges.
-- On Linux, the words in PDFs and office documents are not searched.
+- On Linux, PDFs need Poppler, and e-books and office documents need unzip.
 - Lock Screen uses a private macOS call, because there is no public one.
