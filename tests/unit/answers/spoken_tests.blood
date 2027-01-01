@@ -867,3 +867,10 @@ el primero de mayo = may 1
     // Names, and numbers that stand beside each other, stay what they are.
     for (code, all) in [("de", "jahrhundert|tausendsassa|ein halber"), ("fr", "demi|cent ans de solitude|premier"), ("es", "medio|cien años de soledad|media")] { assert taken_for(code, all.split("|")) == "" }
 }
+
+test "letters beyond English after a number never stop a question in another language" {
+    let fr = speech_of("fr", speech_text("fr"))
+    assert asked_in_speech(fr, "volume 1 éé") is .None
+    assert asked_in_speech(fr, "volume 1 日本") is .None
+    assert asked_in_speech(fr, "volume 1 🙂") is .None
+}
