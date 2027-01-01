@@ -34,10 +34,13 @@ static inline void new_nth(char name[NEW_NAME], const char *stem, const char *en
     char last[NEW_NAME + 16] = "";
     if (nth > 1) snprintf(last, sizeof last, " %d", nth);
     if (*end) snprintf(last + strlen(last), sizeof last - strlen(last), ".%s", end);
+    utf8_end(last, strlen(last));
     size_t len = strlen(last);
     // A name that is too long loses what stands before its ending.
-    utf8_copy(name, len < NEW_NAME ? NEW_NAME - len : 1, stem);
-    snprintf(name + strlen(name), NEW_NAME - strlen(name), "%s", last);
+    if (len < NEW_NAME) {
+        utf8_copy(name, NEW_NAME - len, stem);
+        snprintf(name + strlen(name), NEW_NAME - strlen(name), "%s", last);
+    } else utf8_copy(name, NEW_NAME, last);
 }
 
 // Gives the finished file `temp` in `folder` the first name that is free: `stem.end`, `stem 2.end` and so on. `name` becomes that.

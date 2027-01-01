@@ -712,6 +712,41 @@ static void check_long_names(const char *folder) {
             if (!f || !new_end(f, wanted, name) || strlen(name) < 250 || !is_utf8((const unsigned char *)name, strlen(name)) || !strstr(name, nth > 1 ? " 2.txt" : ".txt")) printf("FAIL  files: one with a name that is too long is not kept: %s\n", f ? name : ""), g_bad = 1;
         }
     }
+    // A name of 254, 255 or 256 bytes, with and without an ending, and an ending longer than a disk takes, of letters of three bytes or only marks.
+    char stem[300], wanted[700], name[NEW_NAME], long_end[400], marks[400];
+    for (int bytes = 254; bytes <= 256; bytes++) {
+        for (int form = 0; form < 2; form++) {
+            int at = 0;
+            while (at + 3 <= bytes) memcpy(stem + at, "\xE6\x97\xA5", 3), at += 3;
+            memset(stem + at, 'x', (size_t)(bytes - at)), stem[bytes] = 0;
+            if (form) snprintf(wanted, sizeof wanted, "%s.txt", stem); else snprintf(wanted, sizeof wanted, "%s", stem);
+            NewFile *f = new_begin(open(folder, O_RDONLY | O_DIRECTORY));
+            if (!f || !new_end(f, wanted, name) || strlen(name) == 0 || strlen(name) > 255 || !is_utf8((const unsigned char *)name, strlen(name))) printf("FAIL  files: a name of %d bytes is not kept whole: %s\n", bytes, f ? name : ""), g_bad = 1;
+        }
+    }
+    for (int bytes = 254; bytes <= 256; bytes++) {
+        int at = 0;
+        while (at + 2 <= bytes) memcpy(marks + at, "\xCC\x81", 2), at += 2;
+        memset(marks + at, 'x', (size_t)(bytes - at)), marks[bytes] = 0;
+        new_nth(name, marks, "", 1);
+        if (strlen(name) == 0 || strlen(name) > 255 || !is_utf8((const unsigned char *)name, strlen(name))) printf("FAIL  files: a name of %d bytes of marks is not kept whole: %s\n", bytes, name), g_bad = 1;
+    }
+    // An ending longer than a disk takes, of letters of three bytes or only marks.
+    {
+        int at = 0;
+        while (at + 3 <= 300) memcpy(long_end + at, "\xE6\x97\xA5", 3), at += 3;
+        long_end[at] = 0;
+        snprintf(wanted, sizeof wanted, "note.%s", long_end);
+        NewFile *f = new_begin(open(folder, O_RDONLY | O_DIRECTORY));
+        if (!f || !new_end(f, wanted, name) || strlen(name) == 0 || strlen(name) > 255 || !is_utf8((const unsigned char *)name, strlen(name)) || name[0] != '.') printf("FAIL  files: a name with an ending that is too long is not kept whole: %s\n", f ? name : ""), g_bad = 1;
+    }
+    {
+        int at = 0;
+        while (at + 3 <= 255) memcpy(long_end + at, "\xE2\x83\x90", 3), at += 3;
+        long_end[at] = 0;
+        new_nth(name, "note", long_end, 1);
+        if (strlen(name) == 0 || strlen(name) > 255 || !is_utf8((const unsigned char *)name, strlen(name)) || name[0] != '.') printf("FAIL  files: a name with an ending of marks that is too long is not kept whole: %s\n", name), g_bad = 1;
+    }
 }
 
 int main(int argc, char **argv) {
