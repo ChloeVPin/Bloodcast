@@ -11,6 +11,7 @@
 - German, French and Spanish take numbers over a hundred, halves and the first of a month in words, such as `minuteur cent vingt minutes` and `ein halber Liter`
 - Everyday orders in Italian, Portuguese, Dutch and Japanese too, such as `svuota il cestino`, `modo escuro` and `画面をロック`
 - Italian, Portuguese and Dutch also ask about the Mac, the day, sums, units and money, such as `quanto spazio è rimasto`, `10 reais em dólares` and `hoe laat is het`, and Japanese about the Mac and the day
+- Timers, alarms, reminders and dates in Italian, Portuguese and Dutch: `sveglia alle sette e mezza`, `timer de uma hora e meia` and `wek me morgen om half zeven`
 - On a Mac in another language, the pages of System Settings and the folders have the names that macOS gives them, and Japanese names are found in Latin letters, such as `tokei`
 - Names and files in Arabic, Hindi and Thai are found without their marks, such as `الرسايل`
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
@@ -107,7 +108,7 @@
 - Renaming, moving and copying a file say why they failed: it is gone, or which folder may not be written to
 - An empty clipboard history says when macOS keeps the clipboard away, and longer messages on the screen stay long enough to be read
 - Shortcuts inside Bloodcast and in Settings are right on every keyboard, such as Dvorak - QWERTY Command, Hebrew and Hindi
-- In Hebrew and Arabic the arrow keys move the cursor to where they point
+- In Hebrew and Arabic the arrow keys move the cursor to where they point, and held down they go on to the end of a mixed line
 - Holding Escape or Delete a moment too long no longer leaves the view, the search or Settings as well
 - While you compose Japanese, Chinese or Korean, keys with Control leave the search alone
 - With one folder on two computers, favorites and hidden items changed on both are kept, and each system keeps the copies of its own password apps out
@@ -170,6 +171,10 @@
 - On Linux, Control held in a window that closes no longer counts as held, and on GNOME an app that was updated while it ran is still known
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
+- `today` and `tomorrow` name the year in Chinese, Japanese, Korean and five other languages, where they said so many days
+- Pictures of extensions show when their site has moved them, and an extension says which command line tool is missing
+- On Linux, extensions can change a file that they wrote before, such as today's note in Obsidian, and on Fedora those that use Node start
+- On Linux, WebP pictures show on Ubuntu and Debian, a picture that an extension copies can be pasted into every app, and the home install says which libraries are missing
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux.
 
