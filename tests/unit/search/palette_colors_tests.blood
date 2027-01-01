@@ -1,0 +1,23 @@
+namespace bloodcast
+
+test "Increase Contrast strengthens selection and small text on painted panels and glass" {
+    for light in [false, true] {
+        for glass in [false, true] {
+            let s = State { os: .Mac, native_glass: glass }
+            s.prefs.appearance = if light { "light" } else { "dark" }
+            let usual = inks_of(s)
+            s.more_contrast = true
+            let more = inks_of(s)
+            assert usual.light == light && more.light == light
+            assert more.selection.a > usual.selection.a && more.tile_selection.a > usual.tile_selection.a
+            assert more.menu_selection.a > usual.menu_selection.a
+            assert more.quiet.a > usual.quiet.a && more.hint.a > usual.hint.a
+            assert more.cap_text.a > usual.cap_text.a && more.cap.a > usual.cap.a
+            assert more.hover.a > usual.hover.a && more.pressed.a > usual.pressed.a
+            for k in [usual, more] {
+                assert k.pressed.a > k.hover.a && k.hover.a > 0.0
+                assert k.action_hover.a > k.action.a
+            }
+        }
+    }
+}

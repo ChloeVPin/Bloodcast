@@ -33,7 +33,6 @@ struct RowPaint {
     printed: ui.StyleId
     /// Whether a menu is open. It says it all, so the rows step back.
     menu: bool
-    faded: f32
     /// How wide each part of the notes is, or none where they are not below each other.
     columns: Vec<f32>
 }
@@ -45,10 +44,10 @@ priv fn row_paint(mut v: ui.View<Msg>, s: State, k: Inks, menu: bool, grown: f32
     let title_font = ui.Font.sized(13.0, TYPE_TITLE)
     let quiet_font = ui.Font.sized(12.0, TYPE_NOTE)
     let section_font = ui.Font.sized(11.0, TYPE_LABEL)
-    // A white desktop shows through the painted panel and can wash out the selection.
-    let highlight = wash(k.base, 0.034, if k.base is .Paint { 0.16 } else { 0.065 })
-    let row = ui.Style { pressed_bg: .Some(press_ink(k.base)), radius: 10.0, corners: .Squircle, clip_children: true }
+    let (cap, cap_letters) = cap_styles(mut v, k, 1.0)
+    let row = ui.Style { pressed_bg: .Some(k.pressed), radius: 10.0, corners: .Squircle, clip_children: true }
     let more_lit = v.is_hovered(selected_more_id(s))
+    let face = if more_lit { k.action_hover } else { k.action }
     let more_in = face_shown(s, menu || grown > 0.01, grown, open)
     let sum_font = ui.Font.sized(12.0, TYPE_NOTE)
     let answer_font = ui.Font.sized(28.0, TYPE_LARGE)
@@ -58,7 +57,6 @@ priv fn row_paint(mut v: ui.View<Msg>, s: State, k: Inks, menu: bool, grown: f32
         columns: note_columns(mut v, s, quiet_font)
         k: k.clone()
         menu: menu
-        faded: faded
         title_font: title_font
         title_sel: v.style(ui.Style { font: title_font, color: .Some(k.ink) })
         title: v.style(ui.Style { font: title_font, color: .Some(k.title) })
@@ -71,18 +69,18 @@ priv fn row_paint(mut v: ui.View<Msg>, s: State, k: Inks, menu: bool, grown: f32
         row: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), pad: ui.Insets { left: ROW_PAD, right: ROW_PAD }, opacity: faded, ..row })
         dot: v.style(ui.Style { bg: .Some(ink_of(k.base, 0.45, 0.55)), radius: 1.5 })
         // The shape of the icon in it, and as far from it on every side.
-        glide: v.style(ui.Style { bg: .Some(highlight), radius: ROW_RADIUS, corners: .Squircle })
-        tile: v.style(tile_face(s, faded))
-        tile_sel: v.style(tile_face(s, 1.0))
-        tile_glide: v.style(ui.Style { bg: .Some(wash(k.base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
+        glide: v.style(ui.Style { bg: .Some(k.selection), radius: ROW_RADIUS, corners: .Squircle })
+        tile: v.style(tile_face(s, k.pressed, faded))
+        tile_sel: v.style(tile_face(s, k.pressed, 1.0))
+        tile_glide: v.style(ui.Style { bg: .Some(k.tile_selection), radius: s.mode.grid().round, corners: .Squircle })
         unseen: v.style(unseen_face())
-        actions: v.style(ui.Style { pressed_bg: .Some(press_ink(k.base)), bg: .Some(ui.Color.clear()), inherit_hover: true, corners: .Circle, overlay: s.native_glass || linux, blocks_input: false })
-        more_face: v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(if s.native_glass { if more_lit { ink_of(k.base, 0.020 * more_in, 0.07 * more_in) } else { ui.Color.clear() } } else if more_lit { wash(k.base, 0.110 * more_in, 0.13 * more_in) } else { wash(k.base, 0.045 * more_in, 0.07 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
+        actions: v.style(ui.Style { pressed_bg: .Some(k.pressed), bg: .Some(ui.Color.clear()), inherit_hover: true, corners: .Circle, overlay: s.native_glass || linux, blocks_input: false })
+        more_face: v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(face.with_alpha(face.a * more_in)), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
         // The dots are there again just before it is a button again.
         dots: v.style(ui.Style { overlay: s.native_glass || linux, blocks_input: false, opacity: step_back(grown) * more_shown(s) * covered(open) })
         command: v.style(ui.Style { font: quiet_font, color: .Some(k.soft), pad: ui.Insets { left: 4.0, top: NOTE_DROP } })
-        cap: v.style(ui.Style { bg: .Some(ink_of(k.base, 0.007, 0.06)), radius: CAP_D / 2.0 })
-        cap_letters: v.style(ui.Style { font: cap_font(), color: .Some(k.soft) })
+        cap
+        cap_letters
         sum_font: sum_font
         sum: v.style(ui.Style { font: sum_font, color: .Some(k.soft) })
         answer_font: answer_font
@@ -128,7 +126,7 @@ fn draw_rows(s: State, mut v: ui.View<Msg>, k: Inks, list_w: f32, menu: bool, gr
             }
             if is_grid(s) {
                 if s.results[i].col > 0u64 { continue }
-                if s.mode is .Emoji { draw_emoji_line(s, mut v, i, p.faded) } else if s.mode is .Screenshots | .Extension { draw_tiles(s, mut v, p, i) } else { draw_app_line(s, mut v, i, p.faded) }
+                if s.mode is .Emoji { draw_emoji_line(s, mut v, p, i) } else if s.mode is .Screenshots | .Extension { draw_tiles(s, mut v, p, i) } else { draw_app_line(s, mut v, p, i) }
             } else { draw_row(s, mut v, p, i, list_w - TITLE_X - EDGE, note_shown(lit, top + head + (tall - ROW_GAP) / 2.0)) }
             v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })
         }
@@ -297,8 +295,8 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
     }
     // An open menu says it all, so the row says nothing.
     if caps.len() > 0u64 && !(item.kind is .MenuItem) && !p.menu {
-        let fading = clear_of < 1.0
-        keycaps(mut v, s.tongue.right, "caps", caps, if fading { v.style(ui.Style { bg: .Some(ink_of(p.k.base, 0.007, 0.06)), radius: CAP_D / 2.0, opacity: clear_of }) } else { p.cap }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(p.k.soft), opacity: clear_of }) } else { p.cap_letters })
+        let (cap, letters) = if clear_of < 1.0 { cap_styles(mut v, p.k, clear_of) } else { (p.cap, p.cap_letters) }
+        keycaps(mut v, s.tongue.right, "caps", caps, cap, letters)
     }
     if !on && is_arriving(s, item) { draw_arriving(mut v, s, p.k.title) }
     if word.len() > 0u64 && !p.menu && !columns {

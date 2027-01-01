@@ -5,9 +5,10 @@ lines that credit a tool, in the commits too.
 
 ## While working
 
-`make verify` runs the checks, the tests and the palette without opening a window, so you can keep typing
-elsewhere. `make test-ui` runs the palette alone. Its pictures go to `dist/`. `make test-mac` checks the native code on a Mac,
-with what it needs made up.
+`make verify` runs the checks, the tests and both palette appearances without opening a window, so you can keep typing
+elsewhere. `make test-ui` runs the dark palette alone. Use `BLOODCAST_LIGHT=1 make test-ui` for light.
+The English sample frames check contrast against black and white backgrounds. Pictures go to `dist/`.
+`make test-mac` checks the native code on a Mac, with what it needs made up.
 
 Settings, Quick Look, the menus and the glass need real windows: `make test-native` runs the live
 self-check below.

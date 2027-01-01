@@ -1,0 +1,85 @@
+/// Colors shared by the search, its results and their actions.
+namespace bloodcast
+
+/// What the inks are laid on: the dark panel, light glass, or a light panel that `draw` paints by itself.
+@derive(Copy)
+enum Ground {
+    Dark
+    Glass
+    Paint
+}
+
+fn ground(s: State) -> Ground { if !is_light(s) { .Dark } else if s.native_glass || s.os is .Linux { .Glass } else { .Paint } }
+
+/// Black at `alpha` as it looks over glass. On what `draw` paints it blends in linear light, where it takes more of it.
+priv fn black(g: Ground, alpha: f32) -> ui.Color {
+    ui.Color.srgb(0u8, 0u8, 0u8, if g is .Paint { 1.0 - (1.0 - alpha) * (1.0 - alpha) } else { alpha })
+}
+
+/// White at `dark` on the dark panel, and black at `on_light` on the light one. The two are not the same number: white
+/// blends in linear light over a transparent layer, where a little goes a long way.
+fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
+    if g is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, dark) } else { black(g, on_light) }
+}
+
+/// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
+/// below the contrast of 4.5 to 1 that small text needs.
+pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.52, 0.80) } else { (0.32, 0.70) } }
+fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
+
+/// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
+fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
+    if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
+}
+
+struct Inks {
+    light: bool
+    base: Ground
+    ink: ui.Color
+    title: ui.Color
+    soft: ui.Color
+    quiet: ui.Color
+    hint: ui.Color
+    selection: ui.Color
+    tile_selection: ui.Color
+    menu_selection: ui.Color
+    hover: ui.Color
+    pressed: ui.Color
+    filter_pressed: ui.Color
+    cap: ui.Color
+    cap_text: ui.Color
+    action: ui.Color
+    action_hover: ui.Color
+}
+
+fn inks_of(s: State) -> Inks {
+    let base = ground(s)
+    let more = s.more_contrast
+    // On a painted panel the desktop shows through both the scrim and the highlight.
+    // The glass on macOS and Linux already has a shade of its own.
+    let painted = !s.native_glass && !(s.os is .Linux)
+    let selection = if more { wash(base, 0.19, 0.24) } else if painted { wash(base, 0.12, 0.21) } else { wash(base, 0.034, 0.065) }
+    let quiet = quiet_ink(s, base)
+    let hover = if more { wash(base, 0.10, 0.15) } else { wash(base, 0.055, 0.09) }
+    let pressed = if more { wash(base, 0.21, 0.26) } else { wash(base, 0.13, 0.17) }
+    Inks {
+        light: is_light(s)
+        base
+        ink: ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
+        title: if more { ink_of(base, 0.96, 0.94) } else { ink_of(base, 0.80, 0.84) }
+        soft: if more { ink_of(base, 0.88, 0.88) } else { ink_of(base, 0.62, 0.76) }
+        quiet
+        hint: quiet
+        selection
+        tile_selection: if painted || more { selection } else { wash(base, 0.050, 0.08) }
+        menu_selection: if more { ink_of(base, 0.08, 0.20) } else if painted { ink_of(base, 0.045, 0.14) } else { ink_of(base, 0.014, 0.085) }
+        hover
+        pressed
+        filter_pressed: if more { wash(base, 0.34, 0.34) } else { wash(base, 0.22, 0.24) }
+        cap: if more { ink_of(base, 0.025, 0.11) } else { ink_of(base, 0.012, 0.07) }
+        // A key can sit on top of the selection as well as on the panel.
+        cap_text: if more { ink_of(base, 1.0, 0.94) } else { ink_of(base, 0.72, 0.82) }
+        action: if s.native_glass { ui.Color.clear() } else { hover }
+        action_hover: if s.native_glass { hover } else { pressed }
+    }
+}

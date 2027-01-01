@@ -200,16 +200,15 @@ priv fn filter_words(mut v: ui.View<Msg>, s: State) -> str {
 
 /// The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing
 /// pulls the eye from the results. Then it is as wide as the button of a row, and its sign stands over the one of that.
-fn draw_filter(s: State, mut v: ui.View<Msg>) {
+fn draw_filter(s: State, mut v: ui.View<Msg>, k: Inks) {
     if !has_filter(s) { return }
-    let base = ground(s)
     let quiet = is_quiet(s)
     let font = ui.Font.sized(12.0, TYPE_TITLE)
-    let st = v.style(ui.Style { bg: .Some(if quiet { ui.Color.clear() } else { wash(base, 0.024, 0.05) }), hover_bg: .Some(press_ink(base)), pressed_bg: .Some(wash(base, 0.110, 0.16)), radius: MORE_D / 2.0, pad: ui.Insets.xy(if quiet { (MORE_D - filter_art().size) / 2.0 } else { 11.0 }, 0.0) })
+    let st = v.style(ui.Style { bg: .Some(if quiet { ui.Color.clear() } else { k.hover }), hover_bg: .Some(k.pressed), pressed_bg: .Some(k.filter_pressed), radius: MORE_D / 2.0, pad: ui.Insets.xy(if quiet { (MORE_D - filter_art().size) / 2.0 } else { 11.0 }, 0.0) })
     v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: MORE_D }, align: .Center, gap: 6.0, style: st }) { mut v =>
         v.on_click(.OpenFilter)
         v.describe(0u8, s.tongue.say("Filter: ${filter_name(s)}"))
-        if !quiet { words(mut v, "words", filter_words(mut v, s), font, v.style(ui.Style { font, color: .Some(ink_of(base, 0.72, if s.more_contrast { 0.92 } else { 0.80 })) })) }
+        if !quiet { words(mut v, "words", filter_words(mut v, s), font, v.style(ui.Style { font, color: .Some(k.title) })) }
         icon(mut v, s, "ic", filter_art(), ui.StyleId.none())
     }
 }

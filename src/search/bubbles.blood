@@ -74,16 +74,15 @@ fn necks_of(s: State, w: ui.Scene<Msg>) -> Vec<f32> {
 
 fn bubble_art(m: Mode) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(m.symbol(), 20.0, INK_SOFT) } }
 
-fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
+fn draw_bubbles(s: State, mut v: ui.View<Msg>, k: Inks, melted: f32) {
     v.spacer("melted", .Fixed { pt: OPENED_W * melted }, .Fixed { pt: 0.0 })
     let n = bubbles_of(s)
     // Its sign goes at once, or it would stand on the bar for a moment.
     let left = 1.0 - melted * 3.0
     if n == 0u64 || left <= 0.0 { return }
-    let base = ground(s)
     let clear = ui.Color.clear()
     let sign = v.style(ui.Style { opacity: left })
-    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(press_ink(base)), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
+    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(k.hover), pressed_bg: .Some(k.pressed), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
     v.row("bubbles", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, gap: BUBBLE_GAP, justify: .End }) { mut v =>
         for i in 0..n {
             v.stack("bubble_$i", ui.Box { w: .Fixed { pt: HEADER_H }, h: .Fill }) { mut v =>

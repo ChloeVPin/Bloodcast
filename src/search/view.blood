@@ -47,37 +47,6 @@ fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("
 /// Whether the search window is light.
 pub fn is_light(s: State) -> bool { s.pane.words_light ?? pane_light(s) }
 
-/// What the inks are laid on: the dark panel, light glass, or a light panel that `draw` paints by itself.
-@derive(Copy)
-enum Ground {
-    Dark
-    Glass
-    Paint
-}
-
-fn ground(s: State) -> Ground { if !is_light(s) { .Dark } else if s.native_glass || s.os is .Linux { .Glass } else { .Paint } }
-
-/// Black at `alpha` as it looks over glass. On what `draw` paints it blends in linear light, where it takes more of it.
-priv fn black(g: Ground, alpha: f32) -> ui.Color {
-    ui.Color.srgb(0u8, 0u8, 0u8, if g is .Paint { 1.0 - (1.0 - alpha) * (1.0 - alpha) } else { alpha })
-}
-
-/// White at `dark` on the dark panel, and black at `on_light` on the light one. The two are not the same number: white
-/// blends in linear light over a transparent layer, where a little goes a long way.
-fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
-    if g is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, dark) } else { black(g, on_light) }
-}
-
-/// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
-/// below the contrast of 4.5 to 1 that small text needs.
-pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.42, 0.68) } else { (0.16, 0.55) } }
-fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
-
-/// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
-fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
-    if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
-}
-
 /// The round button that opens the menu of a result. Its glass is native where there is some.
 fn more_button(mut v: ui.View<Msg>, s: State, face: ui.StyleId, dots: ui.StyleId, end: f32) {
     v.row("more", ui.Box { w: .Fixed { pt: 13.0 + MORE_D + end }, h: .Fill, align: .Center, justify: .End, pad: ui.Insets { right: end } }) { mut v =>
@@ -396,6 +365,12 @@ const CAP_D: f32 = 18.0
 
 fn cap_font() -> ui.Font { ui.Font.aligned(11.0, TYPE_KEY, ui.TextAlign.Center) }
 
+fn cap_styles(mut v: ui.View<Msg>, k: Inks, opacity: f32) -> (ui.StyleId, ui.StyleId) {
+    let cap = v.style(ui.Style { bg: .Some(k.cap), radius: CAP_D / 2.0, opacity })
+    let ink = v.style(ui.Style { font: cap_font(), color: .Some(k.cap_text), opacity })
+    (cap, ink)
+}
+
 /// How wide the small key for `cap` is: a circle for a sign, and a capsule around a word.
 fn cap_width(mut v: ui.View<Msg>, cap: str) -> f32 {
     if text_counts(cap).0 < 2u64 { CAP_D } else { std.f32.ceil(v.measure_text(cap, cap_font())) + 12.0 }
@@ -436,32 +411,6 @@ fn skin_radius(grown: f32) -> f32 { MORE_D / 2.0 + (FLOAT_RADIUS - MORE_D / 2.0)
 /// It is the button itself, or else it comes out of nothing.
 fn skin_shown(s: State, grown: f32) -> f32 { if s.root.button { 1.0 } else { std.f32.max(0.0, std.f32.min(1.0, grown * 4.0)) } }
 
-/// The colors of words on the panel, from the clearest to the faintest.
-struct Inks {
-    light: bool
-    base: Ground
-    ink: ui.Color
-    title: ui.Color
-    soft: ui.Color
-    quiet: ui.Color
-    hint: ui.Color
-}
-
-fn inks_of(s: State) -> Inks {
-    // Alphas blend in linear light over a transparent layer, so faint washes need tiny values.
-    let base = ground(s)
-    let more = s.more_contrast
-    Inks {
-        light: is_light(s)
-        base: base
-        ink: ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
-        title: ink_of(base, 0.72, if more { 0.92 } else { 0.80 })
-        soft: if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
-        quiet: quiet_ink(s, base)
-        hint: if more { ink_of(base, 0.36, 0.60) } else { ink_of(base, 0.09, 0.36) }
-    }
-}
-
 /// Without native glass the controls fall back to Blood's own lit pill.
 /// Control labels go on the overlay layer, above the native glass.
 priv fn float_glass(s: State, k: Inks) -> ui.Style {
@@ -487,14 +436,13 @@ priv fn draw_menu(s: State, mut v: ui.View<Msg>, k: Inks, grown: f32, menu_in: f
     let red = ui.Color.from_rgb(if k.light { INK_DANGER_LIGHT } else { INK_DANGER }, 1.0)
     let section_font = ui.Font.sized(11.0, TYPE_LABEL)
     let title_font = ui.Font.sized(13.0, TYPE_TITLE)
-    let cap_st = v.style(ui.Style { bg: .Some(ink_of(k.base, 0.007, 0.06)), radius: CAP_D / 2.0 })
-    let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(k.soft) })
-    let menu_glide_st = v.style(ui.Style { bg: .Some(ink_of(k.base, 0.014, 0.085)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
+    let (cap_st, cap_ink) = cap_styles(mut v, k, 1.0)
+    let menu_glide_st = v.style(ui.Style { bg: .Some(k.menu_selection), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
     let room_in = std.f32.max(0.0, std.f32.min(1.0, (grown - 0.965) / 0.03))
     let menu_st = v.style(ui.Style { pad: ui.Insets.xy(MENU_PAD, MENU_PAD), opacity: if menu_in < room_in { menu_in } else { room_in }, overlay: true, blocks_input: false })
     let menu_title_st = v.style(ui.Style { font: section_font, color: .Some(k.soft) })
-    let menu_row_st = v.style(ui.Style { pressed_bg: .Some(press_ink(k.base)), bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
+    let menu_row_st = v.style(ui.Style { pressed_bg: .Some(k.pressed), bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(k.ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
     let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(if k.light { INK_DANGER_LIGHT } else { INK_DANGER_LIT }, 1.0)) })
@@ -547,14 +495,13 @@ priv fn draw_foot(s: State, mut v: ui.View<Msg>, k: Inks, open: f32) {
     let word_st = v.style(ui.Style { font: word_font, color: .Some(k.title) })
     let quiet_soft_st = v.style(ui.Style { font: quiet_font, color: .Some(k.soft) })
     let name_st = v.style(ui.Style { font: quiet_font, color: .Some(k.ink) })
-    let cap_st = v.style(ui.Style { bg: .Some(ink_of(k.base, 0.007, 0.06)), radius: CAP_D / 2.0 })
-    let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(k.soft) })
+    let (cap_st, cap_ink) = cap_styles(mut v, k, 1.0)
     // Icons on native glass go on the overlay layer with the labels.
     let over_st = v.style(ui.Style { overlay: true, blocks_input: false })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: ROW_PAD }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(k.base, 0.020, 0.07)), pressed_bg: .Some(ink_of(k.base, 0.05, 0.14)), ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(k.hover), pressed_bg: .Some(k.pressed), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { k.title }) })
     v.stack("foot", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H } }) { mut v =>
         if strip_h(s) == FOOTER_H { miss(mut v) }
@@ -695,7 +642,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(field_font), style: field_st }
     let quiet_font = ui.Font.sized(12.0, TYPE_NOTE)
-    let press_st = v.style(ui.Style { hover_bg: .Some(wash(k.base, 0.024, 0.05)), pressed_bg: .Some(press_ink(k.base)), radius: 12.0, ..unseen_face() })
+    let press_st = v.style(ui.Style { hover_bg: .Some(k.hover), pressed_bg: .Some(k.pressed), radius: 12.0, ..unseen_face() })
     // What cannot be seen at all takes no scrolling, and a list may open further down. Native glass fades the rest, see `sync_shape`.
     let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else if s.native_glass { 1.0 } else { view_in } })
 
@@ -710,7 +657,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     search_field(mut v, s, field_font, field_spec)
                     field_keys(s, mut v)
                     draw_view_hint(s, mut v, quiet_font, k.quiet)
-                    draw_filter(s, mut v)
+                    draw_filter(s, mut v, k)
                 }
             }
             if asks_long(s) { draw_long(mut v, s, view_st) } else if coming(s) || is_bar(s) {
@@ -749,8 +696,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 draw_foot(s, mut v, k, open)
             }
         }
-        draw_drop(s, mut v, open, view_in)
-        draw_bubbles(s, mut v, melted)
+        draw_drop(s, mut v, k, open, view_in)
+        draw_bubbles(s, mut v, k, melted)
     }
 }
 
