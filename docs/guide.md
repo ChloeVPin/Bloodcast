@@ -35,11 +35,11 @@ On a Mac, drag a file, an app or a copy out of the list into another app, a fold
 
 Bloodcast shows examples itself: type `?`, or `help timer` for those about something. Return tries the selected one, and Esc goes back to the list.
 
-- **An app name.** Favorites and what you use most come first. A dot marks what is running.
+- **An app name.** Favorites and what you use most come first. A dot marks what is running, and `quit safari`, `hide safari` and `restart safari` do just that.
   Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
 - **A sum.** `1,000 x 3`, `100 + 10%`, `100 eur + 19%`, `sqrt(81)`, `atan(0.05) in degrees`, `255 in hex`, `XIV to number`. Start with `=` when it could be something else, as in `=24/7`.
-- **A conversion.** `500 km to mi`, `5'11" in cm`, `3 1/2 in to cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area. `3.5 m at 1:50` is its length on a drawing, and `7 cm at 1:50 to real` the way back.
+- **A conversion.** `500 km to mi`, `5'11" in cm`, `3 1/2 in to cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area. `a cup of flour in grams` is rounded. `3.5 m at 1:50` is its length on a drawing, and `7 cm at 1:50 to real` the way back.
 - **A size or a shape.** `a4 size` and `letter size` for paper, `210 mm in px at 300 dpi` for a print, `1920x1080 to 1280` and `16:9 of 1920` for a picture, `slope 1:20` for a ramp.
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `week 12 2027`, `orthodox easter`, `time in tokyo`, `3pm london in new york`.
@@ -56,7 +56,8 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **Speakers and microphones.** Sound Output and Sound Input list what is connected, and Return switches. `use airpods`, `sound output airpods` and `airpods microphone` do it from the search. On Linux this needs PipeWire or PulseAudio.
-- **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. `wifi off`, `dark mode on` and `unmute` do just that, whatever it was before. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
+- **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. `volume 30`, `wifi off`, `dark mode on` and `unmute` do just that, whatever it was before. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
+- **Your computer.** `battery`, `my ip`, `disk space` and `uptime` tell how it is.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
 - **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick Notes](#quick-notes).
@@ -133,7 +134,7 @@ The search shows both on the results that have them.
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `events`, `projects`, `processes`, `sound-output`, `sound-input`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus` on a Mac, `bookmarks`, `events`, `projects`, `processes`, `sound-output`, `sound-input`, `notes`, `market`, `examples`, `downloads`, `settings` and `new` for What’s New
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
@@ -206,7 +207,7 @@ Each note is a text file in `~/.bloodcast/notes/`. To keep them in a folder that
 
 ## Menu Items
 
-Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists what you can choose now in the menus of the app in front, with the shortcut of each. Return chooses it. Words from the menus count too: `file pdf` finds Export as PDF. It needs the permission below.
+On a Mac, search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists what you can choose now in the menus of the app in front, with the shortcut of each. Return chooses it. Words from the menus count too: `file pdf` finds Export as PDF. It needs the permission below.
 
 ## Upcoming events
 
@@ -214,7 +215,7 @@ Turn them on in Settings, Search, and macOS asks once whether Bloodcast may read
 
 ## Bookmarks
 
-Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium, Firefox and Zen by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox and Zen save theirs once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
+Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium, Firefox, Zen, LibreWolf, Waterfox and Floorp by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox and those made from it save theirs once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
 
 ## Recent Projects
 
@@ -256,6 +257,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Sn
 | `snippets/` | One `.md` or `.txt` file per snippet, also in folders |
 | `notes/` | The same for your [quick notes](#quick-notes) |
 | `scripts/` | Your [scripts](#scripts), also in folders |
+| `extensions/`, `secrets/` | Your extensions, and the keys and passwords in their settings |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports changed, so that you can undo them |
 | `favorites.txt`, `hidden.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
@@ -286,7 +288,7 @@ view:clipboard	cb	cmd+shift+v
 
 ## Scripts
 
-Every script in `scripts/` is in the search, in whatever language it is. Copy yours there, or link their folder, as in `ln -s ~/my-scripts ~/.bloodcast/scripts/mine`. Comments at the top say what a script is called and how it runs:
+Every script in `scripts/` is in the search, in whatever language it is. Copy yours there, or link their folder, as in `ln -s ~/my-scripts ~/.bloodcast/scripts/mine`. Those made for the launcher you used before run as they are. Comments at the top say what a script is called and how it runs:
 
 ```
 #!/bin/bash
@@ -300,11 +302,11 @@ Every script in `scripts/` is in the search, in whatever language it is. Copy yo
 | `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
 | `mode` | `fullOutput` shows what it prints. `compact` and `silent` tell the last line in a message. `inline` shows it in the row of the script, until Bloodcast has been closed for a while. With an argument it is a message too |
 | `icon` | An emoji, or the path of an image |
-| `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
+| `argument1` to `argument3` | What to ask for: `text`, `password`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
 | `needsConfirmation` | `true` asks before it runs |
 | `currentDirectoryPath` | The folder it runs in, otherwise its own |
 
-`refreshTime` and icons from the web do nothing, and what you type for a `password` can be seen.
+`refreshTime` and icons from the web do nothing. What you type for a `password` is not shown.
 
 ## Placeholders
 
