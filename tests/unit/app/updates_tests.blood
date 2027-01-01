@@ -137,3 +137,47 @@ test "what is new is offered once, to whoever knew an older version" {
     greet(mut n)
     assert !has_news(n) && is_new_here(n)
 }
+
+priv fn offers_pasting(s: State) -> bool { in_section(s, "Suggestions").contains("Turn On Pasting") }
+
+test "after an update that made macOS forget it, the search offers to turn pasting on again" {
+    let s = State { now: 5000000 }
+    s.news.own = "0.2.0"
+    greet(mut s)
+    // Somebody new who never allowed it is not asked here.
+    note_pasting(mut s, false)
+    rebuild(mut s)
+    assert !offers_pasting(s)
+    note_pasting(mut s, true)
+    s.habits_dirty = false
+    note_pasting(mut s, true)
+    assert !s.habits_dirty
+    note_pasting(mut s, false)
+    assert s.habits_dirty
+    rebuild(mut s)
+    assert offers_pasting(s)
+    let .Some(at) = s.results.find_index(|r| r.title == "Turn On Pasting") else { assert false }
+    assert s.results[at].action is .AllowPaste && at > 0u64
+    // It goes once it is allowed, when pasting is not wanted, and after some days.
+    let allowed = s.clone()
+    note_pasting(mut allowed, true)
+    rebuild(mut allowed)
+    assert !offers_pasting(allowed)
+    s.prefs.paste = false
+    rebuild(mut s)
+    assert !offers_pasting(s)
+    s.prefs.paste = true
+    s.now += 3 * 86400
+    note_pasting(mut s, false)
+    rebuild(mut s)
+    assert !offers_pasting(s)
+}
+
+test "the first update of somebody whose Bloodcast did not note it yet offers it too" {
+    let s = State { now: 5000000, habits: [Habit { key: "news:0.1.5", heat: 1.0, at: 4000000 }] }
+    s.news.own = "0.2.0"
+    greet(mut s)
+    note_pasting(mut s, false)
+    rebuild(mut s)
+    assert in_section(s, "Suggestions").contains("Turn On Pasting") && in_section(s, "Suggestions").contains("New in 0.2.0")
+}

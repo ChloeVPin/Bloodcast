@@ -439,7 +439,9 @@ fn poll_around(mut s: State) needs { Native } {
     let lines = text_from(n) { mut out => Native.around(mut out) }.lines()
     let rights = if lines.len() > 0u64 { lines[0].split("\t") } else { [] }
     if rights.len() != 2u64 { return }
-    take_around(mut s, rights[0] == "1", std.text.parse_u64(rights[1]) ?? s.windows.powers, [lines[i].clone() for i in 1..lines.len()])
+    let powers = std.text.parse_u64(rights[1]) ?? s.windows.powers
+    if s.os is .Mac { note_pasting(mut s, powers & MUST_ASK == 0u64) }
+    take_around(mut s, rights[0] == "1", powers, [lines[i].clone() for i in 1..lines.len()])
 }
 
 /// Give freshly scanned `apps` the names that macOS shows. Those in `known` keep theirs, which saves asking.
