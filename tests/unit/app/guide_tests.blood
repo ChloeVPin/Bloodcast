@@ -1,0 +1,96 @@
+/// What docs/guide.md promises, typed as it stands there.
+namespace bloodcast
+
+/// A computer that has what the guide speaks of, for somebody who also speaks `also`, or whose Bloodcast speaks `code`.
+priv fn guided(also: str, code: str) -> State {
+    let s = with_currency()
+    heard_rates(mut s, SENT.replace("\"quote\":\"IDR\"", "\"quote\":\"CNY\""), MONDAY)
+    s.apps.push(AppEntry { name: "Safari", path: "/Applications/Safari.app" })
+    s.running = ["/Applications/Safari.app"]
+    s.folders = [AppEntry { name: "Downloads", path: "/Users/me/Downloads" }]
+    s.windows.powers = ~0u64
+    s.ssh = SshBook { all: [SshHost { name: "web" }], read: true }
+    s.notes = Notes { all: [make_note("Shopping\n- milk", "Shopping.md", MONDAY)], read: true }
+    take_sounds(mut s, MADE_UP_SOUNDS, 1u64)
+    if also.len() > 0u64 { s.tongue.also = [also.clone()] }
+    s.tongue.code = code.clone()
+    learn_speeches(mut s)
+    s
+}
+
+priv fn part_of_guide(guide: str, from: str, to: str) -> str {
+    let at = guide.find(from) ?? return ""
+    let rest = guide[at..].clone()
+    rest[0u64..rest.find(to) ?? rest.len()].clone()
+}
+
+/// What stands between backticks in `text`.
+priv fn in_backticks(text: str) -> Vec<str> {
+    let parts = text.split("`")
+    [parts[i].clone() for i in 0..parts.len() if i % 2u64 == 1u64]
+}
+
+/// Those that are only a piece of a question, or that the disk answers.
+priv const NO_QUESTION: str = "dc|=|to hsl|wordnet|every day|weekdays|weekends|every monday and friday|>|~/|~/Documents/ta|~/.|~/.ssh/config"
+
+test "every question in the guide is understood" {
+    provide { std.sys.SystemFs } {
+        let guide = std.sys.Fs.read_text("docs/guide.md") ?? ""
+        let asked: u64 = 0
+        let wrong = ""
+        let s = guided("", "")
+        for line in part_of_guide(guide, "## What you can type", "\n## Aliases").lines() {
+            if !line.starts_with("- ") && !line.starts_with("  ") { continue }
+            for (name, code) in [("German", "de"), ("French", "fr"), ("Spanish", "es")] { if line.starts_with("- **$name:**") { s = guided(code, "") } }
+            if line.starts_with("- **Timers and reminders:**") { s = guided("", "zh-Hans") }
+            for q in in_backticks(line) {
+                if NO_QUESTION.split("|").contains(q) { continue }
+                asked += 1u64
+                update(mut s, .SetQuery(""))
+                s.chance.bytes = mixed(7u64)
+                s.meaning.wanted = false
+                s.machine.wanted = false
+                update(mut s, .SetQuery(q.clone()))
+                let outside = s.meaning.wanted || s.machine.wanted
+                if !outside && (s.results.len() == 0u64 || among(s.results[0].section, "Look elsewhere|Did you mean")) { wrong.push("$q\n") }
+            }
+        }
+        assert wrong == "" && asked > 90u64
+    }
+}
+
+test "every link in the guide opens something" {
+    provide { std.sys.SystemFs } {
+        let links = in_backticks(part_of_guide(std.sys.Fs.read_text("docs/guide.md") ?? "", "- `bloodcast://clipboard`", "\n- "))
+        assert links.len() > 15u64
+        for name in links { assert "$name ${wanted_by(if name.starts_with("bloodcast:") { name } else { "bloodcast://$name" }).unknown}" == "$name " }
+    }
+}
+
+/// The blocks of code in the page at `path`.
+priv fn blocks_in(path: str) -> Vec<str> needs { std.sys.Fs } {
+    let parts = (std.sys.Fs.read_text(path) ?? "").split("\n```")
+    [parts[i].clone() for i in 0..parts.len() if i % 2u64 == 1u64]
+}
+
+test "every line of a file that the guide and the page about extensions show is read" {
+    provide { std.sys.SystemFs } {
+        let lines: u64 = 0
+        for block in blocks_in("docs/guide.md") {
+            if !block.contains("\t") { continue }
+            let skipped: Vec<u64> = []
+            let problems: Vec<str> = []
+            lines += if block.contains("\ncmd:") { parse_bindings(block, DEFAULT_HOTKEY, mut problems).len() } else { parse_commands(block, mut skipped).len() }
+            assert problems.len() == 0u64 && skipped.len() == 0u64
+        }
+        assert lines == 7u64
+        let extensions: u64 = 0
+        for block in blocks_in("docs/extensions.md") {
+            if !block.starts_with("\nname ") { continue }
+            let why = ""
+            assert read_about("shown", block, mut why) is .Some(_) && why == ""
+            extensions += 1u64
+        }
+        assert extensions == 2u64
+    }
+}
