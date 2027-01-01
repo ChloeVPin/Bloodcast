@@ -392,7 +392,7 @@ fn market_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
         let path = "${s.own_dir}/extensions/${p.extension}"
         if item.note == "Update available" { items.push(MenuItem { label: "Update", act: .Run(.Market { index: item.source, step: .Choose }) }) }
         items.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())) })
-        items.push(MenuItem { label: "Remove", act: .AskFirst { question: "Trash its files, settings and secrets too?", act: .Trash(path) }, danger: true, apart: true })
+        items.push(MenuItem { label: "Remove", act: .AskFirst { question: "Remove ${item.title} with its files, settings and secrets?", act: .Trash(path) }, danger: true, apart: true })
     }
     items
 }

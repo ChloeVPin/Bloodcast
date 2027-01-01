@@ -131,7 +131,7 @@ test "market keeps updates first, asks for new access and confirms removal with 
     update(mut s, .OpenActions)
     assert s.menu.items.len() == 4u64 && s.menu.items[1].label == "Update"
     update(mut s, .Pick(3u64))
-    assert s.menu.asks && s.menu.sel == 0u64 && s.menu.items[0].label == "Cancel" && s.menu.title.contains("files, settings and secrets")
+    assert s.menu.asks && s.menu.sel == 0u64 && s.menu.items[0].label == "Cancel" && s.menu.title == "Remove ${s.results[0].title} with its files, settings and secrets?"
     update(mut s, .Pick(0u64))
     assert s.action is .None
     update(mut s, .OpenActions)
