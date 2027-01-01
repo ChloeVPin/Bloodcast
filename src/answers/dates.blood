@@ -378,6 +378,7 @@ priv fn moved(from: When, by: Length, n: i64, m: Moment) -> Option<When> {
 }
 
 priv fn when_answer(r: Reader, m: Moment, w: When) -> Answer {
+    if !w.timed && r.tokens.any(|t| among(t.text, "tomorrow|yesterday") && t.text == away(w.day, m)) { return about_day(w.day, m) }
     if !w.timed { return Answer { text: day_text(w.day, m), note: "${from_today(w.day, m)} · week ${week_number(w.day)}" } }
     let time = clock_text(w.secs, r.twelve(m))
     if w.day == local_day(m) { return Answer { text: time, note: "Today, ${day_text(w.day, m)}" } }
@@ -646,7 +647,7 @@ priv fn which_day(mut r: Reader, m: Moment) -> Option<Answer> {
     let today = local_day(m)
     if r.any("what time is it right now|what time is it now|what time is it|what is the current time|what is the time now|what is the time|whats the current time|whats the time now|whats the time|current time|time now|the time now") && r.done() { return .Some(clock_now(r, m)) }
     r.at = 0
-    if r.any("what day is it today|what day is it|what day is today|what is todays date|whats todays date|todays date|what is the date today|whats the date today|what is the date|whats the date|what date is it today|what date is it|date today|current date|what is today") && r.done() { return .Some(about_today(m)) }
+    if r.any("what day is it today|what day is it|what day is today|what is todays date|whats todays date|todays date|what is the date today|whats the date today|what is the date|whats the date|what date is it today|what date is it|date today|current date|what is today") && r.done() { return .Some(about_day(local_day(m), m)) }
     r.at = 0
     let past = r.any("what day of the week was|what weekday was|what day was|what date was|when was")
     let asked = past || r.any("what day of the week will|what day of the week is|what weekday is|what day will|what day is|what date will|what date is|when is|when does|when do|day of the week of|day of the week for|day of week for|day of week of|weekday for|day of the week|weekday of|date of")
@@ -661,10 +662,9 @@ priv fn which_day(mut r: Reader, m: Moment) -> Option<Answer> {
     .Some(when_answer(r, m, w))
 }
 
-priv fn about_today(m: Moment) -> Answer {
-    let today = local_day(m)
-    let c = civil(today)
-    Answer { text: day_text(today, m), note: "Week ${week_number(today)} · day ${today - (day_of(c.year, 1, 1) ?? 0) + 1} of ${c.year}" }
+priv fn about_day(day: i64, m: Moment) -> Answer {
+    let c = civil(day)
+    Answer { text: day_text(day, m), note: "Week ${week_number(day)} · day ${day - (day_of(c.year, 1, 1) ?? 0) + 1} of ${c.year}" }
 }
 
 /// `march 3`, `2027-03-03` or `tomorrow` and nothing else.
@@ -682,7 +682,7 @@ priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.peek(1u64) == "." && r.tokens[n - 1u64].text.len() == 2u64 && !(n == 5u64 && r.peek(0u64).len() == 2u64 && r.peek(2u64).len() == 2u64) { return .None }
     let .Some(d) = r.day(m, .Ahead, local_day(m)) else { return .None }
     if !r.done() || d.bare { return .None }
-    .Some(if d.day == local_day(m) { about_today(m) } else { when_answer(r, m, When { day: d.day }) })
+    .Some(if d.day == local_day(m) { about_day(d.day, m) } else { when_answer(r, m, When { day: d.day }) })
 }
 
 /// `December 27, 2024, 7:00 PM`, for seconds since 1970.

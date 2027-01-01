@@ -17,7 +17,8 @@ test "a day without a year is the next one" {
 }
 
 test "a holiday that is asked for is the next one, or today" {
-    assert wrong_replies([("what day is christmas", "Saturday, 25 December 2027 | In 360 days · week 51"), ("when is boxing day", "Sunday, 26 December 2027 | In 361 days · week 51"), ("what date is christmas eve", "Friday, 24 December 2027 | In 359 days · week 51"), ("what day was christmas", "Friday, 25 December 2026 | 5 days ago · week 52"), ("what day is christmas 2026", "Friday, 25 December 2026 | 5 days ago · week 52")]) == ""
+    assert wrong_replies([("what day is christmas", "Saturday, 25 December 2027 | In 360 days · week 51"), ("when is boxing day", "Sunday, 26 December 2027 | In 361 days · week 51"), ("what date is christmas eve", "Friday, 24 December 2027 | In 359 days · week 51"), ("what day was christmas", "Friday, 25 December 2026 | 5 days ago · week 52"), ("what day is christmas 2026", "Friday, 25 December 2026 | 5 days ago · week 52")
+        ("what day is tomorrow", "Thursday, 31 December 2026 | Week 53 · day 365 of 2026")]) == ""
     let on_the_day = Moment { now: 1798200000, offset: 3600, zone: "Europe/Berlin" }
     assert (answer("what day is christmas", on_the_day) ?? Answer { text: "" }).text == "Friday, 25 December 2026"
 }
