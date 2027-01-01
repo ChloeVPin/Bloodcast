@@ -650,7 +650,8 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     if (!n) return;
     [self light:MAX(0, MIN(n - 1, to)) jump:YES];
     [self reveal];
-    announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
+    NSString *place = [[W(@"{1} of {2}") stringByReplacingOccurrencesOfString:@"{1}" withString:@(self.sel + 1).stringValue] stringByReplacingOccurrencesOfString:@"{2}" withString:@(n).stringValue];
+    announce(self.owner.window, [NSString stringWithFormat:@"%@, %@", self.lines[(NSUInteger)self.sel].accessibilityLabel, place]);
 }
 // Scrolls as little as it takes to have the lit line in full, and a part of the next one.
 - (void)reveal {

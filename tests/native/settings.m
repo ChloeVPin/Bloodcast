@@ -31,6 +31,7 @@ static void speak(NSString *code) {
             if (key.count == 2 && [said[i + 1] length]) [words appendFormat:@"%@\t%@\n", key[1], said[i + 1]];
         }
     }
+    [words replaceOccurrencesOfString:@"\\x01.([0-9])" withString:@"{$1}" options:NSRegularExpressionSearch range:NSMakeRange(0, words.length)];
     NSData *all = [words dataUsingEncoding:NSUTF8StringEncoding];
     bloodcast_words(all.bytes, all.length, [@[@"ar", @"he", @"fa", @"ur"] containsObject:code], (const uint8_t *)code.UTF8String, strlen(code.UTF8String));
 }
@@ -247,6 +248,10 @@ static void key_light(BloodcastMenu *m) {
     [m see:key(NSHomeFunctionKey)];
 }
 
+// What VoiceOver was told last.
+static NSString *g_heard;
+void NSAccessibilityPostNotificationWithUserInfo(id of, NSAccessibilityNotificationName name, NSDictionary *info) { (void)of; if ([name isEqual:NSAccessibilityAnnouncementRequestedNotification]) g_heard = info[NSAccessibilityAnnouncementKey]; }
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
@@ -264,6 +269,9 @@ static void picker(NSString *code) {
     check(in_sight(now) && m.sel == now, @"and starts at the language there is");
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu.png", code]);
     check(b.accessibilityChildren.count == 2 && b.accessibilityChildren[0] == b.cell && b.accessibilityChildren[1] == m.sheet && m.sheet.accessibilityParent == b && m.sheet.accessibilityChildren.count >= (NSUInteger)n, @"and is read as part of its button");
+    [m see:key(NSEndFunctionKey)];
+    NSString *place = [[W(@"{1} of {2}") stringByReplacingOccurrencesOfString:@"{1}" withString:@(n).stringValue] stringByReplacingOccurrencesOfString:@"{2}" withString:@(n).stringValue];
+    check([g_heard hasSuffix:[@", " stringByAppendingString:place]], [@"where it is in the list is said in the user's language: " stringByAppendingString:g_heard ?: @""]);
     [m see:key(NSHomeFunctionKey)];
     check(in_sight(0) && m.sel == 0 && m.above == 0 && [m.lines[0].accessibilityLabel isEqual:W(@"Same as the system")], [@"Home leads to the first: " stringByAppendingString:m.lines[0].accessibilityLabel]);
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu-top.png", code]);
