@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "behind.h"
+#include "gl.h"
 #include <ctype.h>
 #include <dlfcn.h>
 #include <math.h>
@@ -271,7 +272,20 @@ void bloodcast_behind_leave(Behind *b, uint8_t *own) {
     g_gone.timer = bloodcast_after(GONE_MS, gone, NULL);
 }
 
+// As our own pictures are. Without a graphics card Mesa makes programs of their own for any other order, for a third of a
+// second each.
+static void red_first(Behind *b) {
+    uint8_t *p = b->own;
+    for (size_t n = (size_t)b->picture.w * (size_t)b->picture.h; n; n--, p += 4) {
+        const uint8_t first = p[0];
+        if (b->picture.bgr) p[0] = p[2], p[2] = first;
+        p[3] = 255;
+    }
+    b->picture.bgr = false;
+}
+
 static void mend(Behind *b) {
+    if (bloodcast_gl_slow()) red_first(b);
     const BehindPicture *from = &g_gone.picture, *to = &b->picture;
     if (!g_gone.own || from->bgr != to->bgr || strcmp(g_gone.output, b->at.output) != 0) return;
     float each = from->scale / to->scale;

@@ -1,7 +1,6 @@
 #include "gpu.h"
 #include "behind.h"
 #include "gl.h"
-#include "host.h"
 #include "glass.h"
 #include "host.h"
 #include "text.h"
@@ -620,9 +619,8 @@ static void quiet_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) 
 // that takes a twentieth of a second. So nothing lies there.
 #define LEAD 2048
 
-static void draw(Shared *s, Pass layout, size_t at, uint32_t count) {
+static void draw(Pass layout, size_t at, uint32_t count) {
     const Layout *l = &LAYOUTS[layout];
-    (void)s;
     if (!count) return;
     for (GLuint i = 0; i < LANES; i++) {
         const Lane *n = &l->lanes[i];
@@ -723,7 +721,7 @@ static void draw_shadow(BloodcastGpu *g, size_t at, uint32_t count, GlassKind ki
     const Program *p = o->cast > 0.0f || o->side != 0.0f ? use_glass(g, P_GLASS_SHADOW, kind) : NULL;
     if (!p) return;
     say_run(p, run);
-    draw(g->s, P_QUAD, at, count);
+    draw(P_QUAD, at, count);
 }
 
 // Pieces of glass that don't lie on each other, or one that `run` makes of them. What is under them is drawn already:
@@ -766,7 +764,7 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         bool wide = kind == GLASS_REGULAR && g->near_level;
         if (wide) bind(5, g->near.level[g->near_level].tex);
         p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, 0.0f, 0.0f);
-        draw(g->s, P_QUAD, at, count);
+        draw(P_QUAD, at, count);
     }
     p_glEnable(GL_BLEND);
     if (lens) draw_shadow(g, at, count, kind, run, &o);
@@ -779,7 +777,7 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         if (q[i].kind != QUAD_GLASS && q[i].kind != QUAD_GLASS_PILL) {
             while (n < count && q[n].kind != QUAD_GLASS && q[n].kind != QUAD_GLASS_PILL) n++;
             in_layer(g);
-            if (use(g->s, P_QUAD, w, h, scale)) draw(g->s, P_QUAD, at + i * sizeof *q, n - i);
+            if (use(g->s, P_QUAD, w, h, scale)) draw(P_QUAD, at + i * sizeof *q, n - i);
         } else {
             float kind = q[i].border.y;
             if (kind == GLASS_FLUID) {
@@ -811,7 +809,7 @@ static void draw_images(BloodcastGpu *g, const ImageInst *all, size_t at, uint32
         const Image *image = find_image(g, all[i].image);
         if (!image || !use(g->s, P_IMAGE, g->on.w_pt, g->on.h_pt, g->on.scale)) continue;
         bind(0, image->tex);
-        draw(g->s, P_IMAGE, at + i * sizeof *all, n - i);
+        draw(P_IMAGE, at + i * sizeof *all, n - i);
     }
 }
 
@@ -880,10 +878,11 @@ static void draw_pane(BloodcastGpu *g, const BloodcastLook *l, const Picture *to
         const BehindPicture *b = bloodcast_behind_picture(g->behind);
         bind(0, g->desktop);
         bind(4, soft->level[level].tex);
+        bind(5, soft->level[level].tex); // Without one there Mesa makes a program of its own for this.
         p_glUniform4f(p->at, b->x - aside * b->scale, b->y - aside * b->scale, b->scale, b->scale);
         p_glUniform4f(p->part, (float)g->desktop_w, (float)g->desktop_h, 1.0f / (float)(1 << level), 0.0f);
     }
-    draw(g->s, P_QUAD, LEAD, 1);
+    draw(P_QUAD, LEAD, 1);
 }
 
 static void drop_pane(BloodcastGpu *g) {
@@ -980,13 +979,13 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
         if (n) draw_quads(g, (const QuadInst *)(stream.bytes + quads.at) + from, quads.at + from * sizeof(QuadInst), n);
         if (tris.first[k + 1] + images.first[k + 1] + strokes.first[k + 1] + glyph_first[k + 1] > tris.first[k] + images.first[k] + strokes.first[k] + glyph_first[k]) in_layer(g);
         n = tris.first[k + 1] - tris.first[k];
-        if (n && use(s, P_TRIANGLE, w, h, scale)) draw(s, P_TRIANGLE, tris.at + tris.first[k] * sizeof(TriInst), n);
+        if (n && use(s, P_TRIANGLE, w, h, scale)) draw(P_TRIANGLE, tris.at + tris.first[k] * sizeof(TriInst), n);
         n = images.first[k + 1] - (from = images.first[k]);
         if (n) draw_images(g, (const ImageInst *)(stream.bytes + images.at) + from, images.at + from * sizeof(ImageInst), n);
         n = strokes.first[k + 1] - strokes.first[k];
-        if (n && use(s, P_STROKE, w, h, scale)) draw(s, P_STROKE, strokes.at + strokes.first[k] * sizeof(StrokeInst), n);
+        if (n && use(s, P_STROKE, w, h, scale)) draw(P_STROKE, strokes.at + strokes.first[k] * sizeof(StrokeInst), n);
         n = glyph_first[k + 1] - glyph_first[k];
-        if (n && use(s, P_GLYPH, w, h, scale)) draw(s, P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
+        if (n && use(s, P_GLYPH, w, h, scale)) draw(P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
     }
     lay_down(g, false);
     p_glDisable(GL_BLEND);
@@ -1341,8 +1340,7 @@ void bloodcast_gpu_prepare(BloodcastGpuKind kind, void *display) {
         bloodcast_behind_pretend(g->behind, white, 100, 100, 0.0f, 0.0f, 0.4f);
         take_behind(g);
         // As the screen's own pictures come.
-        p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE);
-        p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+        if (!bloodcast_gl_slow()) p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE), p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
         bloodcast_gpu_present(g, &f);
         look.backdrop = false;
         bloodcast_gpu_look(g, &look);
@@ -1442,7 +1440,7 @@ static void take_behind(BloodcastGpu *g) {
     bind(0, g->desktop);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, b->bgr ? GL_BLUE : GL_RED);
     p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, b->bgr ? GL_RED : GL_BLUE);
-    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
+    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, bloodcast_gl_slow() ? GL_ALPHA : GL_ONE);
     p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, b->w, b->h, GL_RGBA, GL_UNSIGNED_BYTE, b->pixels);
     bloodcast_behind_taken(g->behind);
