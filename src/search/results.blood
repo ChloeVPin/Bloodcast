@@ -433,6 +433,8 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             "clipboard" | "screenshots" | "snippets" | "emoji" => 5
             // First of those that are called Bloodcast.
             "settings" => -5
+            // Behind Sound Output, which is meant more often.
+            "sound-input" => -15
             // An app whose name begins the same way is meant more often: Messages for "me", Books for "book".
             _ => -10
         }, key) else { continue }

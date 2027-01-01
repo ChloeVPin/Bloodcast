@@ -57,6 +57,14 @@ test "an app that is meant comes before a sound device that begins like it" {
     assert with_sounds("switch to airpods").results[0].action == Action.Hear { id: "pods", input: false }
 }
 
+test "the sound that is played comes before the sound that is heard" {
+    let s = fixture()
+    for typed in ["sound", "audio", "change sound"] {
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.results[0].title == "Sound Output"
+    }
+}
+
 test "sound devices in other scripts are found by a part of them" {
     assert is_device_called("外部スピーカー", "スピーカー") && is_device_called("Écouteurs d’Ada", "ecouteurs") && is_device_called("WH-1000XM5", "1000xm5") && is_device_called("Family 17h (HDMI)", "hdmi")
     assert !is_device_called("WH-1000XM5", "xm5") && !is_device_called("USB Audio", "dio") && !is_device_called("USB Audio", "")
