@@ -383,3 +383,12 @@ test "exchange rates stay a link when they are changed" {
         assert (std.sys.Fs.read_text("$dir/real-rates.tsv") ?? "").starts_with("# Exchange rates")
     }
 }
+
+test "NTD is the New Taiwan dollar" {
+    let s = with_currency()
+    heard_rates(mut s, SENT.replace("\"quote\":\"AED\",\"rate\":3.9278", "\"quote\":\"TWD\",\"rate\":32.085"), MONDAY)
+    for q in ["300 ntd to usd", "300 twd to usd"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results.len() > 0u64 && s.results[0].title.contains("10.00")
+    }
+}
