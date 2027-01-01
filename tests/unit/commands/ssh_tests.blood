@@ -21,11 +21,12 @@ Host nas
 
 test "computers are read from the file of ssh" {
     let out: Vec<SshHost> = []
-    assert read_hosts(mut out, CONFIG) == ["config.d/*.conf", "~/.orb/ssh", "my hosts"]
+    let now: Vec<u64> = []
+    assert [i.0.clone() for i in read_hosts(mut out, mut now, CONFIG)] == ["config.d/*.conf", "~/.orb/ssh", "my hosts"]
     assert std.text.join(["${h.name}|${h.user}|${h.address}" for h in out], ", ") == "web-server|deploy|web.example.org, web|deploy|web.example.org, old box||old box.example.org, nas||"
     for n in 0..CONFIG.len() {
         let some: Vec<SshHost> = []
-        let _ = read_hosts(mut some, CONFIG[0u64..n].clone())
+        let _ = read_hosts(mut some, mut now, CONFIG[0u64..n].clone())
         assert some.len() <= 5u64
     }
 }
@@ -43,6 +44,16 @@ test "files that others include are read too, each once" {
     }
 }
 
+test "an include inside a host block applies to that host" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home/me/.ssh/conf.d")?
+        std.sys.write_text("/home/me/.ssh/config", "Host web\n  User deploy\n  Include conf.d/web.conf\n")?
+        std.sys.write_text("/home/me/.ssh/conf.d/web.conf", "  HostName web.example.org\n  Port 2222\n")?
+        let all = load_hosts("/home/me")
+        assert all.len() == 1u64 && all[0].name == "web" && all[0].user == "deploy" && all[0].address == "web.example.org"
+    }
+}
+
 test "ssh is asked for by its name only" {
     assert asked_host("ssh") == .Some("") && asked_host(" SSH  web ") == .Some("web") && asked_host("ssh to web") == .Some("web")
     assert asked_host("sshuttle") is .None && asked_host("") is .None && asked_host("open ssh") is .None
@@ -53,7 +64,8 @@ priv fn ssh_desk() -> State {
     update(mut s, .SetQuery("ssh"))
     assert hosts_pending(s)
     let all: Vec<SshHost> = []
-    let _ = read_hosts(mut all, CONFIG)
+    let now: Vec<u64> = []
+    let _ = read_hosts(mut all, mut now, CONFIG)
     s.ssh = SshBook { all, read: true }
     rebuild(mut s)
     s

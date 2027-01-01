@@ -51,9 +51,8 @@ priv fn config_words(text: str) -> Vec<str> {
 
 /// The computers named in `text`, added to `out`, and the other files that it includes. A pattern such as `*.example.org`
 /// is no name, and what counts for a name is what is said about it first.
-pub fn read_hosts(mut out: Vec<SshHost>, text: str) -> Vec<str> {
-    let includes: Vec<str> = []
-    let now: Vec<u64> = []
+pub fn read_hosts(mut out: Vec<SshHost>, mut now: Vec<u64>, text: str) -> Vec<(str, Vec<u64>)> {
+    let includes: Vec<(str, Vec<u64>)> = []
     for line in text.lines() {
         let (key, value) = config_line(line)
         match key {
@@ -70,7 +69,7 @@ pub fn read_hosts(mut out: Vec<SshHost>, text: str) -> Vec<str> {
             "match" => now.clear(),
             "hostname" => for at in now { if out[at].address.len() == 0u64 { out[at].address = value.replace("\"", "").replace("%h", out[at].name) } }
             "user" => for at in now { if out[at].user.len() == 0u64 { out[at].user = value.replace("\"", "") } }
-            "include" => for path in config_words(value) { includes.push(path.clone()) }
+            "include" => for path in config_words(value) { includes.push((path.clone(), now.clone())) }
             _ => {}
         }
     }
@@ -95,9 +94,15 @@ pub fn load_hosts(home: str) -> Vec<SshHost> needs { std.sys.Fs } {
     if home.len() == 0u64 { return out }
     let dir = "$home/.ssh"
     let files: Vec<str> = ["$dir/config"]
+    let starts: Vec<Vec<u64>> = [Vec.new<u64>()]
     let at: u64 = 0
     while at < files.len() && at < MOST_INCLUDES {
-        for more in read_hosts(mut out, small_file(files[at], MOST_CONFIG)) { for f in included(dir, home, more) { if files.len() < MOST_INCLUDES && !files.contains(f) { files.push(f.clone()) } } }
+        let now = starts[at].clone()
+        for (more, start) in read_hosts(mut out, mut now, small_file(files[at], MOST_CONFIG)) {
+            for f in included(dir, home, more) {
+                if files.len() < MOST_INCLUDES && !files.contains(f) { files.push(f.clone()); starts.push(start.clone()) }
+            }
+        }
         at += 1
     }
     out
