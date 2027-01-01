@@ -212,6 +212,25 @@ test "a new file is never written through a link left at its half name" {
     }
 }
 
+@tag("mac")
+test "a script that comes in may be run, a snippet may not" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all("${own_in(home)}/scripts")
+            let _ = try std.sys.Fs.make_dir_all("${own_in(home)}/snippets")
+            let ok = make_file("scripts/a.sh", "echo hi") && make_file("snippets/b.md", "hi")
+            let sm = try std.sys.Fs.stat("${own_in(home)}/scripts/a.sh")
+            let sn = try std.sys.Fs.stat("${own_in(home)}/snippets/b.md")
+            let told = if ok && sm is .Ok(s) && sn is .Ok(n) { "${s.mode % 512u16} ${n.mode % 512u16}" } else { "no" }
+            assert told == "448 384"
+        }
+        tmp.close_quiet()
+    }
+}
+
 test "a new file is made on a disk that cannot give a file two names" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

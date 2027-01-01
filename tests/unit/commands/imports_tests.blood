@@ -93,10 +93,10 @@ test "a damaged file is refused as a whole, and says why" {
 }
 
 test "a damaged entry is left out, and the others come in" {
-    let rows = snippets(r#"[7, null, {"name":"", "text":"x"}, {"name":5,"text":"x"}, {"name":"a","text":["x"]}, {"name":"b","text":"  "}, {"name":"ok","text":"x","keyword":9}]"#, Own {})
-    assert rows.len() == 7u64 && fate_count(rows, .Skipped) == 6u64
+    let rows = snippets(r#"[7, null, {"name":"", "text":"x"}, {"name":"  ","text":"y"}, {"name":5,"text":"x"}, {"name":"a","text":["x"]}, {"name":"b","text":"  "}, {"name":"ok","text":"x","keyword":9}]"#, Own {})
+    assert rows.len() == 8u64 && fate_count(rows, .Skipped) == 7u64
     for r in rows { assert r.fate is .New || r.note.len() > 0u64 }
-    assert rows[6].name == "ok" && rows[6].fate is .New && rows[6].alias == ""
+    assert rows[7].name == "ok" && rows[7].fate is .New && rows[7].alias == ""
 }
 
 test "a quicklink becomes a line, or says why not" {
