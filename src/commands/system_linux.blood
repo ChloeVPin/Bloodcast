@@ -86,7 +86,8 @@ pub fn linux_system(d: Desk) -> Vec<SystemEntry> {
     // These desktops show a question of their own, which also names the apps that hold on to unsaved work.
     let asks = d.is_gnome() || d.is("x-cinnamon") || d.is("mate")
     // On other Wayland desktops nothing would wake them again.
-    let dim: Vec<(str, str)> = if !d.wayland { [("xset", "sleep 1; xset dpms force off")] } else if d.is("kde") { [("kscreen-doctor", "sleep 1; kscreen-doctor --dpms off")] } else { [] }
+    // KDE's tool of 5.27.6 does it and then never ends.
+    let dim: Vec<(str, str)> = if !d.wayland { [("xset", "sleep 1; xset dpms force off")] } else if d.is("kde") { [("kscreen-doctor", "sleep 1; timeout 3 kscreen-doctor --dpms off || [ $$? = 124 ]")] } else { [] }
     let trash: Vec<(str, str)> = if d.is("kde") { [("xdg-open", "xdg-open trash:/")] } else { [("gio", "gio open trash:///")] }
     let empty: Vec<(str, str)> = if d.is("kde") { [("ktrash6", "ktrash6 --empty"), ("ktrash5", "ktrash5 --empty"), ("gio", "gio trash --empty")] } else { [("gio", "gio trash --empty")] }
     offer(mut out, d, SystemEntry { name: "Lock Screen", symbol: "lock" }, lock_ways(d))

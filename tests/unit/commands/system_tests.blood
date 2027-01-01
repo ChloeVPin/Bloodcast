@@ -78,6 +78,20 @@ test "GNOME before 42 has dark mode in the name of its theme" {
     }
 }
 
+test "a tool of KDE that turns the displays off and never ends is ended" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
+        let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
+        let dir = tmp.path().clone()
+        let does = command_of(linux_system(Desk { names: "kde", wayland: true, tools: ["kscreen-doctor"] }), "Sleep Displays")
+        // Nothing waits here: `timeout` says at once that the time was over, and the tool alone would not end well.
+        let made = ran(dir, "printf '#!/bin/sh\\nshift; \"$$@\"; exit 124' > timeout; printf '#!/bin/sh\\necho $$* >> told; exit 1' > kscreen-doctor; echo '#!/bin/sh' > sleep; chmod +x timeout kscreen-doctor sleep")
+        let ended = ran(dir, "PATH=.:$$PATH; $does")
+        let told = ran(dir, "cat told")
+        tmp.close_quiet()
+        assert is_as_told("$made, $ended, $told", "code(0), code(0), code(0) --dpms off")
+    }
+}
+
 test "what can't work is left out" {
     let bare = linux_system(Desk { names: "sway", wayland: true, tools: ["loginctl"] })
     for gone in ["Toggle Wi-Fi", "Toggle Bluetooth", "Sleep Displays", "Toggle Dark Mode", "Eject All Disks", "Open Trash", "Empty Trash"] { assert command_of(bare, gone) == "" }
