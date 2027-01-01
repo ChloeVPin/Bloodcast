@@ -50,19 +50,25 @@ fn mind_arriving(mut s: State, came: u64, now: u64) {
     s.dirty = true
 }
 
-/// Whether the row of `item` shows the ring or the check mark now.
+/// Whether the row of `item` shows the ring or the check mark now. The ring of one that waits for another is empty.
 fn is_arriving(s: State, item: ResultItem) -> bool {
-    if s.market.arriving.id.len() == 0u64 || !(item.kind is .Market) || s.market.review is .Some(_) { return false }
+    if !(item.kind is .Market) || s.market.review is .Some(_) { return false }
+    waits(s, item.source) || has_come(s, item)
+}
+
+priv fn has_come(s: State, item: ResultItem) -> bool {
+    if s.market.arriving.id.len() == 0u64 { return false }
     if s.market.catalog.entries.get_view(item.source) is .Some(o) { o.id == s.market.arriving.id } else { false }
 }
 
 /// Whether it is on its way still, for who can't see the ring.
-fn still_comes(s: State, item: ResultItem) -> bool { s.market.arriving.at == 0u64 && is_arriving(s, item) }
+fn still_comes(s: State, item: ResultItem) -> bool { is_arriving(s, item) && (s.market.arriving.at == 0u64 || !has_come(s, item)) }
 
-fn draw_arriving(mut v: ui.View<Msg>, s: State, ink: ui.Color) {
-    let a = s.market.arriving
-    let share = v.spring("came_${a.id}", a.share, ui.motion.MORPH)
+fn draw_arriving(mut v: ui.View<Msg>, s: State, item: ResultItem, ink: ui.Color) {
+    let id = if s.market.catalog.entries.get_view(item.source) is .Some(o) { o.id.clone() } else { "" }
+    let a = if has_come(s, item) { s.market.arriving.clone() } else { Arriving {} }
+    let share = v.spring("came_$id", a.share, ui.motion.MORPH)
     // The ring closes first, however fast it came.
-    let done = v.spring("there_${a.id}", if a.at > 0u64 && share > 0.985 { 1.0 } else { 0.0 }, ui.motion.MORPH)
+    let done = v.spring("there_$id", if a.at > 0u64 && share > 0.985 { 1.0 } else { 0.0 }, ui.motion.MORPH)
     ring(mut v, "ring", share, done, ink, 1.0)
 }

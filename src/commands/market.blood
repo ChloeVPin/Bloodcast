@@ -57,11 +57,12 @@ pub struct Market {
     /// Frozen until Cancel or Install. The list may have been narrowed before this.
     pub review: Option<u64> = .None
     pub query: str = ""
-    pub pending: Option<u64> = .None
+    /// Those to install next, and whether the user has agreed that it goes on running by itself, with all that is new.
+    pub pending: Vec<(u64, bool)> = []
     /// The ID of one that was offered in the search, until the list is there.
     pub wanted: str = ""
     pub changing: str = ""
-    /// The user has just agreed that the one on its way goes on running by itself, with all that is new.
+    /// The same for the one on its way.
     pub alone: bool = false
     pub arriving: Arriving = Arriving {}
 }
@@ -388,7 +389,7 @@ fn market_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
     if s.market.review is .Some(_) || item.action is .None { return [] }
     let items: Vec<MenuItem> = [MenuItem { label: market_label(s, item), act: .Run(item.action.clone()) }]
     if item.action is .Enter(p) {
-        if s.market.changing == p.extension || s.market.pending is .Some(_) { return items }
+        if s.market.changing == p.extension || waits(s, item.source) { return items }
         let path = "${s.own_dir}/extensions/${p.extension}"
         if item.note == "Update available" { items.push(MenuItem { label: "Update", act: .Run(.Market { index: item.source, step: .Choose }) }) }
         items.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())) })
@@ -408,6 +409,9 @@ fn cancel_review(mut s: State) -> bool {
     true
 }
 
+/// Whether the one at `index` of the list is to be installed once those before it are.
+fn waits(s: State, index: u64) -> bool { s.market.pending.any(|p| p.0 == index) }
+
 fn choose_offer(mut s: State, index: u64, step: MarketStep) {
     if !(s.mode is .Market) { return }
     if step is .Cancel {
@@ -415,8 +419,8 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
         return
     }
     if step is .Approve && s.market.review != .Some(index) { return }
-    if s.market.pending is .Some(_) || s.market.work is .Install { return }
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
+    if waits(s, index) || s.market.changing == o.id { return }
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let old = extension_of(s, o.id)
     let more = if old is .Some(x) { asks_anew(x, e) || adds_alone(x, e) || e.needs.any(|n| n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
@@ -428,8 +432,7 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
         return
     }
     let _ = cancel_review(mut s)
-    s.market.alone = step is .Approve && goes_on_alone(s, e)
-    s.market.pending = .Some(index)
+    s.market.pending.push((index, step is .Approve && goes_on_alone(s, e)))
     say(mut s, "")
 }
 
@@ -641,14 +644,14 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
         s.market.arriving.fresh = []
     }
     mind_arriving(mut s, Native.market_share(), std.sys.Clock.now())
-    if s.market.work is .Fetch && s.market.pending is .Some(_) && Native.market_defer() == 1u64 { s.market.work = .Idle }
+    if s.market.work is .Fetch && s.market.pending.len() > 0u64 && Native.market_defer() == 1u64 { s.market.work = .Idle }
     if !(s.market.work is .Idle) {
         let n = Native.market_size()
         if n < 0 { return }
         if s.market.work is .Install { finish_install(mut s, n > 0, visible) } else {
             // Never let a refresh change what the person is about to install.
             if s.menu.open || s.market.review is .Some(_) { return }
-            if s.market.pending is .Some(_) {
+            if s.market.pending.len() > 0u64 {
                 if n > 0 { std.hot.box_drop<Catalog>(Native.market_catalog()) }
                 let _ = Native.market_finish(0u64)
                 s.market.work = .Idle
@@ -656,8 +659,9 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
         }
         return
     }
-    if s.market.pending is .Some(index) {
-        s.market.pending = .None
+    if s.market.pending.len() > 0u64 {
+        let (index, alone) = s.market.pending.remove(0u64) ?? (0u64, false)
+        s.market.alone = alone
         start_install(mut s, index, visible)
         return
     }

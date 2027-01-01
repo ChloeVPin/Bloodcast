@@ -92,23 +92,23 @@ test "market opens from the search and narrows by command words or kind" {
     update(mut s, .SetQuery("fountain"))
     assert s.results.len() == 1u64 && s.results[0].title == "Pens"
     update(mut s, .ActivateSelected)
-    assert s.market.review is .None && s.market.pending == .Some(0u64)
+    assert s.market.review is .None && s.market.pending == [(0u64, false)]
 }
 
 test "market shows every permission before installation and goes back to the same search" {
     let s = in_market()
     update(mut s, .SetQuery("fill"))
     update(mut s, .ActivateSelected)
-    assert s.market.pending is .None && s.market.review == .Some(1u64) && !has_filter(s)
+    assert s.market.pending.len() == 0u64 && s.market.review == .Some(1u64) && !has_filter(s)
     assert s.results.len() == 9u64 && s.results[0].title == "Cancel" && s.results[2].title == "It can do everything you can" && s.results[3].title == "ink.example.org" && s.results[6].note == "Read and change files"
     update(mut s, .ActivateSelected)
-    assert s.market.pending is .None && s.market.review is .None && s.query == "fill"
+    assert s.market.pending.len() == 0u64 && s.market.review is .None && s.query == "fill"
     update(mut s, .ActivateSelected)
     update(mut s, .Back)
     assert s.market.review is .None && s.query == "fill"
     update(mut s, .ActivateSelected)
     activate_at(mut s, 1u64)
-    assert s.market.pending == .Some(1u64) && s.market.review is .None
+    assert s.market.pending == [(1u64, false)] && s.market.review is .None
 }
 
 test "market keeps updates first, asks for new access and confirms removal with Cancel selected" {
@@ -140,12 +140,12 @@ test "market keeps updates first, asks for new access and confirms removal with 
     assert s.action == Action.Trash("/private/example/extensions/ink")
     update(mut s, .OpenActions)
     update(mut s, .Pick(1u64))
-    assert s.market.review == .Some(1u64) && s.market.pending is .None
+    assert s.market.review == .Some(1u64) && s.market.pending.len() == 0u64
     update(mut s, .Back)
     s.extensions[1].needs.push("clipboard")
     update(mut s, .OpenActions)
     update(mut s, .Pick(1u64))
-    assert s.market.pending == .Some(1u64) && s.market.review is .None
+    assert s.market.pending == [(1u64, false)] && s.market.review is .None
     update(mut s, .ActivateSelected)
     assert is_extending(s) && extension_place(s).command == "fill"
 }
@@ -160,7 +160,7 @@ test "an update that signs in elsewhere asks first" {
     }
     rebuild(mut s)
     choose_offer(mut s, 0u64, .Choose)
-    assert s.market.review == .Some(0u64) && s.market.pending is .None
+    assert s.market.review == .Some(0u64) && s.market.pending.len() == 0u64
 }
 
 test "market groups interleaved entries and never offers an older version" {
@@ -199,7 +199,7 @@ test "market shows the site and folder from settings and asks again if the site 
     rebuild(mut s)
     update(mut s, .OpenActions)
     update(mut s, .Pick(1u64))
-    assert s.market.review == .Some(0u64) && s.market.pending is .None
+    assert s.market.review == .Some(0u64) && s.market.pending.len() == 0u64
     assert s.results[2].title == "new.example.org" && s.results[3].title == "~/Writing"
 }
 
@@ -350,4 +350,21 @@ test "Linux is not offered what needs a Mac" {
     for need in ["clipboard", "internet example.org", "folder ~/Documents", "tool git"] { assert (read_market(needing(need), "linux-x64") ?? Catalog {}).entries.len() == 1u64 }
     let said = needing("clipboard").replace("needs clipboard", "only macos\nneeds clipboard")
     assert (read_market(said, "linux-x64") ?? Catalog {}).entries.len() == 0u64 && (read_market(said, TEST_SITE) ?? Catalog {}).entries.len() == 1u64
+}
+
+test "a second extension waits until the first is installed" {
+    let s = in_market()
+    s.market.work = .Install
+    s.market.changing = "pens"
+    // The same one is not installed twice.
+    activate_at(mut s, 0u64)
+    assert s.market.pending.len() == 0u64
+    activate_at(mut s, 1u64)
+    activate_at(mut s, 1u64)
+    assert s.market.pending == [(1u64, false)] && s.market.review is .None
+    // Its row shows that it is on its way.
+    begin_arriving(mut s, "pens")
+    assert still_comes(s, s.results[0]) && still_comes(s, s.results[1])
+    end_arriving(mut s, true, false, 1u64)
+    assert !still_comes(s, s.results[0]) && is_arriving(s, s.results[0]) && still_comes(s, s.results[1])
 }

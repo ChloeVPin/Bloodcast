@@ -51,7 +51,7 @@ fn check_handing(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Wi
             update(mut s, .ActivateSelected)
         }
         _ => {
-            expect(mut c, "and Return shows what it would use", s.mode is .Market && s.market.review is .Some(_) && s.market.pending is .None)
+            expect(mut c, "and Return shows what it would use", s.mode is .Market && s.market.review is .Some(_) && s.market.pending.len() == 0u64)
             s.extensions = []
             s.market = Market {}
             s.offers = Offers {}

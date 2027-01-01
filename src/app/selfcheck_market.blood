@@ -88,7 +88,7 @@ fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             update(mut s, .ActivateSelected)
         }
         _ => {
-            expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 12u64 && s.market.pending is .None)
+            expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 12u64 && s.market.pending.len() == 0u64)
             save_palette(mut c, s, p, "109-market-access")
             update(mut s, .Back)
             s.extensions = []

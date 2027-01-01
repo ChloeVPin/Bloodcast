@@ -84,7 +84,7 @@ test "Return goes to what it may use, and remembers nothing" {
     s.sel = s.results.find_index(|r| r.title == "Figma") ?? 99u64
     reveal_selection(mut s)
     update(mut s, .ActivateSelected)
-    assert s.mode is .Market && s.market.review is .Some(_) && s.market.pending is .None && s.market.wanted == "" && s.habits.len() == 0u64
+    assert s.mode is .Market && s.market.review is .Some(_) && s.market.pending.len() == 0u64 && s.market.wanted == "" && s.habits.len() == 0u64
     // Without the whole list yet it waits for that, and only there.
     let t = shelf_state()
     let all = t.market.catalog
