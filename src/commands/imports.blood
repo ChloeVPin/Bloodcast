@@ -480,7 +480,7 @@ pub fn map_link(link: str) -> Mapped {
     if out.starts_with("~") && out.len() > 1u64 && !out.starts_with("~/") { return Mapped { bad: "It is in another user’s folder" } }
     if path && is_runnable(out) { return Mapped { bad: RUNS_NOTE } }
     if low.starts_with("raycast://") { also(mut note, "Opens another app") }
-    if low.starts_with("shortcuts://") { also(mut note, "Runs one of your shortcuts") }
+    if OPENS_SHORTCUTS.any(|a| low.starts_with("$a:")) { also(mut note, "Runs one of your shortcuts") }
     Mapped { kind: if path { "app" } else { "url" }, value: out, note }
 }
 

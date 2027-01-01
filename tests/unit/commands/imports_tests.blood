@@ -373,6 +373,11 @@ test "the preview shows the letters of an address in their own order" {
     assert row_sub(p.parts[0], p.parts[0].rows[0]).contains("https://evil.example/moc.knab")
 }
 
+test "every link that can run a shortcut says so" {
+    for link in ["shortcuts://run-shortcut?name=x", "Shortcuts-Production://run-shortcut?name=x", "workflow://run-workflow?name=x", "shortcuts:run-shortcut"] { assert map_link(link).note == "Runs one of your shortcuts" }
+    assert map_link("https://shortcuts.example/").note == ""
+}
+
 test "the page shows full addresses, and every control on it means something" {
     let s = State {}
     s.pane.open = true
