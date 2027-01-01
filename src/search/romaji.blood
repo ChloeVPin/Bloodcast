@@ -10,7 +10,7 @@ pub fn romaji_of(text: str) -> Romaji {
     let r = Romaji {}
     for line in text.lines() {
         let at = line.find("\t") ?? continue
-        let key = line[0u64..at].clone()
+        let key = plain(line[0u64..at].clone())
         let said = line[at + 1u64..].clone()
         if key.len() > 0u64 && said.len() > 0u64 { r.readings.insert(key, said) }
     }
@@ -32,7 +32,7 @@ priv fn char_text(c: u32) -> str {
 
 /// The reading of `name`, from the file or letter by letter when it has only kana.
 priv fn reading_of(r: Romaji, name: str) -> str {
-    let known = r.readings.lookup_str(name) ?? ""
+    let known = r.readings.lookup_str(plain(name)) ?? ""
     if known.len() > 0u64 { return plain(known) }
     let any = false
     let chars: Vec<u32> = []
@@ -100,12 +100,11 @@ pub fn romaji_score(r: Romaji, query: str, name: str) -> i64 {
     if q.len() < 2u64 { return -1 }
     let reading = reading_of(r, name)
     if reading.len() == 0u64 { return -1 }
-    let flat = ""
+    let flat = fold(reading)
     let spaced = ""
     for word in reading.split(" ") {
         let w = fold(word)
         if w.len() == 0u64 { continue }
-        flat.push(w.clone())
         if spaced.len() > 0u64 { spaced.push(" ") }
         spaced.push(w)
     }
