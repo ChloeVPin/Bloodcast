@@ -11,6 +11,9 @@
 
 static unsigned left;
 static char *front; // whose window is the active one, as the bus knows it
+static int shell; // GNOME's own process, whose window always says that it is active
+
+static int process_of(DBusConnection *bus, const char *who);
 
 static void send_to(DBusConnection *bus, const char *who, const char *path, const char *what, DBusPendingCallNotifyFunction done) {
     DBusMessage *call = dbus_message_new_method_call(who, path, READABLE, what);
@@ -24,12 +27,11 @@ static void send_to(DBusConnection *bus, const char *who, const char *path, cons
 }
 
 static void state_came(DBusPendingCall *pending, void *bus) {
-    (void)bus;
     DBusMessage *answer = dbus_pending_call_steal_reply(pending);
     const dbus_uint32_t *bits = NULL;
     int count = 0;
     left--;
-    if (!front && answer && dbus_message_get_args(answer, NULL, DBUS_TYPE_ARRAY, DBUS_TYPE_UINT32, &bits, &count, DBUS_TYPE_INVALID) && count && bits[0] >> ACTIVE & 1) front = strdup(dbus_message_get_sender(answer));
+    if (!front && answer && dbus_message_get_args(answer, NULL, DBUS_TYPE_ARRAY, DBUS_TYPE_UINT32, &bits, &count, DBUS_TYPE_INVALID) && count && bits[0] >> ACTIVE & 1 && (!shell || process_of(bus, dbus_message_get_sender(answer)) != shell)) front = strdup(dbus_message_get_sender(answer));
     if (answer) dbus_message_unref(answer);
 }
 
@@ -115,6 +117,7 @@ static char *ask(void) {
     DBusMessage *apps = dbus_bus_register(bus, NULL) ? answer_to(bus, dbus_message_new_method_call("org.a11y.atspi.Registry", "/org/a11y/atspi/accessible/root", READABLE, "GetChildren"), 100) : NULL;
     if (apps) {
         left = 0;
+        shell = process_of(bloodcast_bus(), "org.gnome.Shell");
         ask_each(bus, apps, "GetChildren", windows_came);
         dbus_message_unref(apps);
         // One that hangs is not waited for.
