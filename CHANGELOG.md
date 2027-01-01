@@ -94,6 +94,12 @@
 - Bookmarks, backups and JSON saved with a byte order mark are read, an ssh `Include` inside a `Host` block counts for that host, and `1.5 hours` is said right in Hindi, Bangla, Gujarati, Kannada, Punjabi and Hebrew
 - An extension can open the Shortcuts app, but not start a shortcut, and the preview of an imported script shows all of it
 - On Linux, a downloaded file that only looks like an app opens as text
+- `time until 5` and `time until 7:30` count to the one that comes next, in the morning or the evening
+- Hundreds more everyday questions work in German, French and Spanish, such as `viertel acht`, `septante` and `a cuánto está el dólar`, and metric horsepower is no longer taken for the imperial one
+- Pasting and reading selected text work with Dvorak or Turkish F beside a layout such as Russian or Greek
+- Dates in snippets have the right month on a Mac set to Iran, Afghanistan or Saudi Arabia
+- An open search knows the time again after sleep, midnight, summer time or a new time zone, and a clock that was set back holds nothing up
+- Apps that Nix or Home Manager put in Applications are found
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
