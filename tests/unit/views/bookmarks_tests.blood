@@ -118,6 +118,19 @@ test "browsers are read from where each keeps its files" {
             let zen = read_bookmarks(os, "/home/other")
             assert zen.len() == 4u64 && zen[0].browser == "Zen"
         }
+        // Flatpak and Snap keep the files of a browser apart.
+        for (browser, dir) in [
+            ("Brave", "snap/brave/current/.config/BraveSoftware/Brave-Browser/Default"), ("Vivaldi", ".var/app/com.vivaldi.Vivaldi/config/vivaldi/Default")
+            ("Opera", "snap/opera/current/.config/opera"), ("Firefox", ".var/app/org.mozilla.firefox/config/mozilla/firefox/x1.default")
+            ("LibreWolf", ".config/librewolf/librewolf/x1.default"), ("Floorp", ".var/app/one.ablaze.floorp/.floorp/x1.default")
+        ] {
+            let at = "/home/$browser"
+            std.sys.Fs.make_dir_all("$at/$dir/bookmarkbackups")?
+            if dir.ends_with("x1.default") { std.sys.Fs.write("$at/$dir/bookmarkbackups/bookmarks-2026-12-27_4_x.jsonlz4", unpacked_file())? }
+            else { std.sys.write_text("$at/$dir/Bookmarks", CHROME_FILE)? }
+            let found = read_bookmarks(.Linux, at)
+            assert found.len() > 0u64 && found[0].browser == browser
+        }
         assert read_bookmarks(.Linux, "$home/nobody").len() == 0u64 && read_bookmarks(.Linux, "").len() == 0u64
     }
 }
