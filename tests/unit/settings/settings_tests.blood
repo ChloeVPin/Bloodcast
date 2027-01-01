@@ -146,6 +146,44 @@ test "turning the history off asks first when copies are pinned" {
     assert s.prefs.clipboard
 }
 
+test "not keeping images any more asks first when one is pinned" {
+    let s = opened()
+    s.clipboard.push(Clip { text: "A picture", image: Picture { id: 7, w: 2, h: 2, bytes: 16 }, at: 50 })
+    update(mut s, .Pane(.Go(.Clipboard)))
+    let off = pane_event(s, "switch:clipboard_images", "0") ?? .Close
+    // One that nobody pinned goes without a question, as it would by itself.
+    let loose = s.clone()
+    update(mut loose, .Pane(off.clone()))
+    assert !loose.prefs.images && loose.clipboard.len() == 2u64 && loose.pane.sure is .None
+    s.clipboard[2].pin = 1
+    for no in [PaneMsg.StopRecording, PaneMsg.Leave] {
+        update(mut s, .Pane(off.clone()))
+        assert s.prefs.images && s.clipboard.len() == 3u64 && form(s).contains("R\timages\tDelete pinned images too?\t\t0\nC\tpush\tcancel\tCancel\t0\t\nC\tpush\tswitch:clipboard_images\tDelete Images\t1")
+        assert s.pane.touch.seek == control_id(s, "cancel")
+        update(mut s, .Pane(no.clone()))
+        assert s.prefs.images && s.clipboard.len() == 3u64 && form(s).contains("C\tswitch\tswitch:clipboard_images\t1") && !s.pane.close
+    }
+    update(mut s, .Pane(off.clone()))
+    update(mut s, .Pane(off.clone()))
+    assert !s.prefs.images && s.clipboard.len() == 2u64
+}
+
+test "taking back that the history was turned on asks first when copies were pinned since" {
+    for (key, what) in [("switch:clipboard", Danger.DropPins), ("switch:clipboard_images", Danger.DropImages)] {
+        let s = opened()
+        s.clipboard.clear()
+        let turn = pane_event(s, key, "0") ?? .Close
+        update(mut s, .Pane(.Go(.Clipboard)))
+        for _ in 0..2u64 { update(mut s, .Pane(turn.clone())) }
+        s.clipboard.push(Clip { text: "A picture", image: Picture { id: 7, w: 2, h: 2, bytes: 16 }, at: 50, pin: 1 })
+        update(mut s, .Pane(.Go(.About)))
+        update(mut s, .Pane(.Undo))
+        assert s.clipboard.len() == 1u64 && s.pane.sure == .Some(what) && s.pane.page is .Clipboard
+        update(mut s, .Pane(turn.clone()))
+        assert s.clipboard.len() == 0u64
+    }
+}
+
 test "the paste switch asks macOS first, then turns pasting off and on" {
     let s = opened()
     assert !pastes(s) && paste_line(s) == "Off until macOS allows it, like window commands and media keys"

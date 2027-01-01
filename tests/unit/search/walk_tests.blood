@@ -199,6 +199,7 @@ priv fn walk_broken(s: State) -> str {
     if s.pane.sure is .Some(what) {
         let there = match what {
             .DropPins => s.prefs.clipboard && pin_count(s.clipboard) > 0u64,
+            .DropImages => s.prefs.clipboard && s.prefs.images && s.clipboard.any(|c| c.pin > 0u64 && c.image.id != 0u64),
             .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
             .ResetRanking => s.habits.len() > 0u64,
             .ResetSettings => !is_as_it_came(s),

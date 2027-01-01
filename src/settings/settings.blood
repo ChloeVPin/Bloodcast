@@ -63,6 +63,8 @@ pub fn Page.label(p: Page) -> str {
 pub enum Danger {
     /// Turning the history off, which forgets the pinned copies too.
     DropPins
+    /// The same for the pinned images, when images are not kept any more.
+    DropImages
     ClearHistory
     ResetRanking
     UndoImport
@@ -70,7 +72,7 @@ pub enum Danger {
 }
 
 /// The button that does it, and the one that is chosen while it asks.
-fn Danger.key(d: Danger) -> str { match d { .DropPins => "switch:clipboard", .ClearHistory => "clear", .ResetRanking => "reset", .UndoImport => "import_undo", .ResetSettings => "defaults" } }
+fn Danger.key(d: Danger) -> str { match d { .DropPins => "switch:clipboard", .DropImages => "switch:clipboard_images", .ClearHistory => "clear", .ResetRanking => "reset", .UndoImport => "import_undo", .ResetSettings => "defaults" } }
 pub const KEEP_IT: str = "cancel"
 
 /// What the settings window shows and asks the main loop for.
@@ -386,7 +388,7 @@ priv fn destroy(mut s: State, what: Danger, sure: Option<Danger>) {
     }
     match what {
         // The switch itself does that, see `.Flip`.
-        .DropPins => {}
+        .DropPins | .DropImages => {}
         .ClearHistory => {
             clear_copies(mut s)
             pane_note(mut s, "History cleared", false)
@@ -466,7 +468,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             .Unusable => pane_note(mut s, "Use a letter, a digit, an arrow, Space or F1 to F12", true)
         }
         .Login(on) => s.pane.want_login = .Some(on),
-        .Flip(.Clipboard) if s.pane.open && s.prefs.clipboard && pin_count(s.clipboard) > 0u64 && sure != .Some(.DropPins) => s.pane.sure = .Some(.DropPins),
+        .Flip(w) if s.pane.open && pins_lost(s, w) != .None && pins_lost(s, w) != sure => s.pane.sure = pins_lost(s, w),
         .Flip(w) => {
             // The paste switch shows whether pasting works, so it can be off while the setting is on.
             let on = if w is .Paste { !pastes(s) } else { !s.prefs.is_on(w) }

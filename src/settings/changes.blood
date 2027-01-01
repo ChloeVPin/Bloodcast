@@ -152,6 +152,14 @@ fn undo_change(mut s: State, again: bool) {
         let made = [(m.0.clone(), m.1.clone()) for m in step.made if now.any(|n| n.0 == m.0 && n.1 == m.1)]
         if made.len() == 0u64 { continue }
         let was = [(w.0.clone(), w.1.clone()) for w in step.was if made.any(|m| m.0 == w.0)]
+        for w in [Switch.Clipboard, Switch.Images] {
+            if pins_lost(s, w) is .Some(what) && was.any(|l| l.0 == w.name() && l.1 == "off") {
+                if step.page != s.pane.page { turn_to(mut s, step.page) }
+                if again { s.pane.undone.push(step) } else { s.pane.done.push(step) }
+                s.pane.sure = .Some(what)
+                return
+            }
+        }
         let back = PastChange { page: step.page, was: made, made: [(w.0.clone(), w.1.clone()) for w in was] }
         if again { s.pane.done.push(back) } else { s.pane.undone.push(back) }
         s.pane.find = ""

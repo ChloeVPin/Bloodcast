@@ -44,12 +44,20 @@ priv fn said_of_paste(os: Os, on: bool, rights: u64, asked: Option<bool>) -> str
 priv fn switch_of(p: Prefs, w: Switch) -> Control { .Toggle { key: "switch:${w.name()}", on: p.is_on(w) } }
 fn button(key: str, label: str) -> Control { .Push { key: key.clone(), label: label.clone(), danger: false } }
 
+/// What to ask before `w` is turned off, when that deletes pinned copies.
+fn pins_lost(s: State, w: Switch) -> Option<Danger> {
+    if !s.prefs.is_on(w) || !s.prefs.clipboard { return .None }
+    if w is .Clipboard && pin_count(s.clipboard) > 0u64 { return .Some(.DropPins) }
+    if w is .Images && s.clipboard.any(|c| c.pin > 0u64 && c.image.id != 0u64) { .Some(.DropImages) } else { .None }
+}
+
 /// Forget a question whose row is gone, so that it cannot come back by itself with the row.
 pub fn settle_sure(mut s: State) {
     let there = match s.pane.sure {
         .None => false,
         .Some(what) => match what {
-            .DropPins => s.prefs.clipboard && pin_count(s.clipboard) > 0u64,
+            .DropPins => pins_lost(s, .Clipboard) is .Some(_),
+            .DropImages => pins_lost(s, .Images) is .Some(_),
             .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
             .ResetRanking => s.habits.len() > 0u64,
             .ResetSettings => !is_as_it_came(s),
@@ -127,7 +135,8 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: if s.pane.denied { [button("allow_copies", "Open System Settings"), switch_of(s.prefs, .Clipboard)] } else if s.paused { [button("resume", "Resume"), switch_of(s.prefs, .Clipboard)] } else { [switch_of(s.prefs, .Clipboard)] } }]
     if !s.prefs.clipboard { return [FormGroup { stage: picture(s, .Copies), rows: first }] }
     if s.pane.sure == .Some(.DropPins) { first[0] = asking_row(s, .DropPins, first[0], "", "Clear all clipboard history?", "Clear History") }
-    first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
+    let images = FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] }
+    first.push(if s.pane.sure == .Some(.DropImages) { asking_row(s, .DropImages, images, "", "Delete pinned images too?", "Delete Images") } else { images })
     let hours = [("$h", if h == 0 && s.prefs.keep_copies == "all" { "Never" } else { keep_label(h) }) for h in KEEP]
     if hours.find_index(|h| h.0 == "${s.prefs.clip_hours}") is .None { hours.push(("${s.prefs.clip_hours}", keep_label(s.prefs.clip_hours))) }
     first.push(FormRow { key: "keep", title: "Forget each copy", also: "expire delete hours", controls: [Control.Choose { key: "keep", value: "${s.prefs.clip_hours}", choices: hours }] })
