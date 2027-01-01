@@ -196,3 +196,16 @@ test "what one does with a thing leads to the app or the page for it" {
         assert s.results[0].title == c.1
     }
 }
+
+test "check mark and play button stay signs, whatever else a mark or a button is in" {
+    let s = State { os: .Mac, settings: settings_panes(.Mac) }
+    s.apps = [AppEntry { name: n.clone(), path: "/Applications/$n.app" } for n in ["Dropbox", "Stocks", "Mail"]]
+    for q in ["check mark", "check box", "play button", "check in"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0].title.ends_with("in Emoji & Symbols")
+    }
+    update(mut s, .SetQuery("send mail"))
+    assert s.results[0].title == "Mail"
+    update(mut s, .SetQuery("read only"))
+    assert s.results[0].kind is .Fallback
+}

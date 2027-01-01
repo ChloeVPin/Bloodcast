@@ -2,7 +2,9 @@
 namespace bloodcast
 
 /// They say to do what a row does anyway. Longer ones go before those they begin with.
-priv const DO_WORDS: str = "open|launch|start|run|go to|show me|show|turn on|turn|switch on|switch to|switch|toggle|enable|increase|decrease|put|play|read|send|check|see|view|watch|listen to|browse"
+priv const DO_WORDS: str = "open|launch|start|run|go to|show me|show|turn on|turn|switch on|switch to|switch|toggle|enable|increase|decrease|put"
+/// The same, but they begin the names of other things too.
+priv const LOOK_WORDS: str = "play|read|send|check|see|view|watch|listen to|browse"
 priv const DO_TAILS: str = "app|application|browser|on|off|enable|disable"
 /// Of those, the ones that change something: a switch is meant then, and not its settings.
 priv const CHANGE_WORDS: str = "turn on|turn|switch on|toggle|enable"
@@ -86,7 +88,7 @@ pub fn order_in(typed: str) -> Option<Order> {
     let words = telling_words(typed)
     let n = words.len()
     let off = led_by(words, 0u64, OFF_WORDS)
-    let from = if off > 0u64 { off } else { led_by(words, 0u64, DO_WORDS) }
+    let from = if off > 0u64 { off } else { led_by(words, 0u64, "$DO_WORDS|$LOOK_WORDS") }
     let to = if n > from + 1u64 && among(words[n - 1u64], DO_TAILS) { n - 1u64 } else { n }
     if from >= to || to - from == said_words(typed).len() || (to == from + 1u64 && among(words[from], VAGUE_WORDS)) { return .None }
     let tail = if to < n { words[to].clone() } else { "" }
@@ -343,6 +345,16 @@ pub fn add_asked(mut out: Vec<ResultItem>, s: State, typed: str) {
         let text = if before > 0u64 && before < n { joined_words(words, before, n) } else if before == 0u64 && among(words[n - 1u64], p.1) { joined_words(words, 0u64, n - 1u64) } else { continue }
         if !among(text, VAGUE_WORDS) && (!(p.0 is .Emoji) || has_emoji(text, s.emoji_names)) { out.push(look_row(p.0, text, MEANT - 1)) }
     }
+}
+
+/// Whether `asked` is itself the name of a sign, such as check mark and play button, and nothing in `out` is called like the rest of it.
+/// What only happens to have that rest in it goes.
+fn is_sign(mut out: Vec<ResultItem>, s: State, asked: str) -> bool {
+    let words = said_words(asked)
+    let lead = led_by(words, 0u64, LOOK_WORDS)
+    if lead == 0u64 || lead == words.len() { return false }
+    out.retain(|r| r.score >= MEANT)
+    !out.any(|r| r.score >= if r.kind is .Setting { LEARNED_SCORE } else { CALLED }) && has_emoji(asked, s.emoji_names)
 }
 
 /// Offer the view with the emoji for a word that some of them have, such as `shrug` or `euro sign`.

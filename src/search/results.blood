@@ -850,7 +850,9 @@ priv fn add_told(mut out: Vec<ResultItem>, s: State, asked: str) -> Option<Searc
     if out.len() == 0u64 { if order_in(asked) is .Some(o) { named = .Some(add_ordered(mut out, s, o, asked_state(asked) is .Some(_))) } }
     if out.len() == 0u64 { add_pages(mut out, s, page_in(asked, true)) }
     if out.len() == 0u64 { add_opened_site(mut out, asked) }
-    named
+    if !is_sign(mut out, s, asked) { return named }
+    out = []
+    .None
 }
 
 /// Recompute `results` from the current query, mode, and data sources.
