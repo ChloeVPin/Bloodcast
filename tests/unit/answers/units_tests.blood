@@ -223,3 +223,9 @@ test "a unit whose name differs from another by its case alone is its own" {
         assert "$q ${right(q)}" == "$q $want"
     }
 }
+
+test "one second, one cup and one hour less are not several" {
+    for (q, want) in [("1 m at 1 m/s", "1 second"), ("1.00 MB at 1 MB/s", "1 second"), ("1.004 m at 1 m/s", "1 second"), ("1.5 m at 1 m/s", "1.5 seconds"), ("2 m at 1 m/s", "2 seconds"), ("60 min * -1 in h", "-1 hour"), ("121 g flour in cups", "≈ 1 cup"), ("130 g flour in cups", "≈ 1.1 cups")] {
+        assert "$q ${right(q)}" == "$q $want"
+    }
+}

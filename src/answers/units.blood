@@ -282,7 +282,7 @@ priv fn name_for(unit: Unit, v: f64) -> str {
         _ => unit.names[0].clone()
     }
     // Units that are words are counted: 1 year, 2 years.
-    if name.len() >= 4u64 && name.ends_with("s") && !name.contains("/") && v == 1.0 { if unit.names[0] == name { unit.names[1].clone() } else { name[0u64..name.len() - 1u64].clone() } } else { name }
+    if name.len() >= 4u64 && name.ends_with("s") && !name.contains("/") && std.f64.abs(v) == 1.0 { if unit.names[0] == name { unit.names[1].clone() } else { name[0u64..name.len() - 1u64].clone() } } else { name }
 }
 
 /// What a fraction of a foot, a pound or an hour is in the unit below.
@@ -627,7 +627,10 @@ priv fn over_time(query: str) -> Option<Answer> {
             // Speeds are counted in km/h.
             let secs = much.value / speed.value * if data { 1.0 } else { 3.6 }
             if !std.f64.is_finite(secs) || secs <= 0.0 || secs > 1.0e10 { return .None }
-            if secs < 10.0 { return .Some(Answer { text: "${format_value(rounded(secs, 100.0))} seconds" }) }
+            if secs < 10.0 {
+                let shown = rounded(secs, 100.0)
+                return .Some(Answer { text: "${format_value(shown)} ${if shown == 1.0 { "second" } else { "seconds" }}" })
+            }
             return .Some(Answer { text: length_text(std.f64.round(secs).to_i64()), note: if data { "At ${format_value(brief(speed.value / 1000000.0))} MB/s" } else { "" } })
         }
         return .None
