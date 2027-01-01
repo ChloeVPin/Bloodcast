@@ -41,3 +41,15 @@ test "each side has its command on Linux too" {
         }
     }
 }
+
+test "mute mutes, although a page of the settings is called Mute the sound" {
+    let s = State { os: .Mac, settings: settings_panes(.Mac), system: builtin_system(.Mac, Desk {}) }
+    take_places(mut s, settings_panes(.Mac), "26\tmute\tMute the sound\tmute")
+    s.apps = [AppEntry { name: "Mute Deck", path: "/Applications/Mute Deck.app" }]
+    update(mut s, .SetQuery("mute"))
+    assert s.results[0].title == "Mute" && s.results[0].action == Action.Carry(.Sound(false))
+    assert s.results.any(|r| r.title == "Mute the sound") && s.results.any(|r| r.title == "Mute Deck")
+    s.apps.push(AppEntry { name: "Mute", path: "/Applications/Mute.app" })
+    update(mut s, .SetQuery("mute"))
+    assert s.results[0].kind is .App
+}

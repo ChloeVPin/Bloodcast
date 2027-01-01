@@ -66,6 +66,9 @@ priv fn state_title(name: str, on: bool) -> str {
     }
 }
 
+/// As much as an action has that is called what was typed.
+priv const NAMED: i64 = 970
+
 /// Put what `typed` asks for in the place of the row that would turn it the other way round.
 pub fn add_state(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
     let .Some((name, on)) = asked_state(typed) else { return }
@@ -78,5 +81,7 @@ pub fn add_state(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
         .RunShell(Shell { name: title.clone(), command, users: false })
     }
     out.retain(|r| r.key != "sys:$name")
-    out.push(ResultItem { kind: .System, title, payload: if name == "Toggle Mute" && on { "volume" } else { e.symbol.clone() }, action, score, section: "System actions" })
+    // Its very name: before "Mute the sound", a page of the settings.
+    let fit = if eq_ci(typed, title) { std.num.max<i64>(score, NAMED) } else { score }
+    out.push(ResultItem { kind: .System, title, payload: if name == "Toggle Mute" && on { "volume" } else { e.symbol.clone() }, action, score: fit, section: "System actions" })
 }
