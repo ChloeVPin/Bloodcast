@@ -113,19 +113,20 @@ uint64_t bloodcast_keys_moved(void) {
     return moved;
 }
 
-// The key that types `ch` in the layout `source`, or `fallback` when none does. Layouts such as "Dvorak - QWERTY Command" move
-// their keys while Cmd is held.
-static CGKeyCode key_in(id source, UniChar ch, bool cmd, CGKeyCode fallback) {
+// What the key types in the layout `source`, or 0. Layouts such as "Dvorak - QWERTY Command" move their keys while Cmd is held.
+static UniChar typed_in(id source, CGKeyCode key, bool cmd) {
     CFDataRef data = source ? TISGetInputSourceProperty((__bridge TISInputSourceRef)source, kTISPropertyUnicodeKeyLayoutData) : NULL;
-    if (!data) return fallback;
-    const UCKeyboardLayout *layout = (const UCKeyboardLayout *)CFDataGetBytePtr(data);
-    for (CGKeyCode k = 0; k < 50; k++) {
-        UInt32 dead = 0;
-        UniChar typed[4];
-        UniCharCount n = 0;
-        OSStatus ok = UCKeyTranslate(layout, k, kUCKeyActionDown, cmd ? (cmdKey >> 8) & 0xFF : 0, LMGetKbdType(), kUCKeyTranslateNoDeadKeysMask, &dead, 4, &n, typed);
-        if (ok == noErr && n == 1 && typed[0] == ch) return k;
-    }
+    if (!data) return 0;
+    UInt32 dead = 0;
+    UniChar typed[4];
+    UniCharCount n = 0;
+    OSStatus ok = UCKeyTranslate((const UCKeyboardLayout *)CFDataGetBytePtr(data), key, kUCKeyActionDown, cmd ? (cmdKey >> 8) & 0xFF : 0, LMGetKbdType(), kUCKeyTranslateNoDeadKeysMask, &dead, 4, &n, typed);
+    return ok == noErr && n == 1 ? typed[0] : 0;
+}
+
+// The key that types `ch` in the layout `source`, or `fallback` when none does.
+static CGKeyCode key_in(id source, UniChar ch, bool cmd, CGKeyCode fallback) {
+    for (CGKeyCode k = 0; k < 50; k++) if (typed_in(source, k, cmd) == ch) return k;
     return fallback;
 }
 
@@ -139,3 +140,6 @@ uint64_t bloodcast_pressed_with_cmd(uint64_t ch, uint64_t fallback) {
     CGKeyCode usual = (CGKeyCode)bloodcast_key_code(ch, 1, fallback);
     return key_in(CFBridgingRelease(TISCopyCurrentKeyboardLayoutInputSource()), (UniChar)ch, true, usual);
 }
+
+// What Cmd and the key `code` mean in the layout in use, or 0. A Hebrew or Hindi layout has Latin letters then.
+uint64_t bloodcast_typed_with_cmd(uint64_t code) { return typed_in(CFBridgingRelease(TISCopyCurrentKeyboardLayoutInputSource()), (CGKeyCode)code, true); }

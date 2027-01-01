@@ -291,6 +291,7 @@ extern service Native {
     /// 1 once when the letters lie on other keys than before.
     fn keys_moved() -> u64 = "bloodcast_keys_moved"
     fn key_code(ch: u64, cmd: u64, fallback: u64) -> u64 = "bloodcast_key_code"
+    fn typed_with_cmd(code: u64) -> u64 = "bloodcast_typed_with_cmd"
     fn shortcut_taken(code: u64, mods: u64) -> u64 = "bloodcast_shortcut_taken"
     fn shortcut_kept(code: u64, mods: u64) -> u64 = "bloodcast_shortcut_kept"
     /// 1 on a desktop where the user has to add the shortcuts, as on many small ones for Linux.

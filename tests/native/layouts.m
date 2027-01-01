@@ -136,6 +136,14 @@ int main(void) {
         check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_V, "or where it is while Cmd is held");
         g_layout = @"gone";
         check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_Period, "a source without keys of its own has those of the Latin one");
+        for (NSArray *one in @[@[@"DVORAK-QWERTYCMD", @(kVK_ANSI_V), @"v"], @[@"DVORAK-QWERTYCMD", @(kVK_ANSI_K), @"k"], @[@"Dvorak", @(kVK_ANSI_V), @"k"], @[@"Russian", @(kVK_ANSI_K), @"k"],
+                               @[@"Hebrew", @(kVK_ANSI_Comma), @","], @[@"Hebrew", @(kVK_ANSI_Quote), @"'"], @[@"Devanagari", @(kVK_ANSI_Z), @"z"], @[@"German", @(kVK_ANSI_Y), @"z"], @[@"French", @(kVK_ANSI_Q), @"a"]]) {
+            g_layout = [@"com.apple.keylayout." stringByAppendingString:one[0]];
+            uint64_t typed = bloodcast_typed_with_cmd([one[1] unsignedIntValue]);
+            check(typed == [one[2] characterAtIndex:0], [NSString stringWithFormat:@"Cmd+%@ in %@ is what macOS takes it for", one[2], one[0]].UTF8String);
+        }
+        g_layout = @"gone";
+        check(!bloodcast_typed_with_cmd(kVK_ANSI_V), "a source without keys of its own says nothing");
         g_latin = @"gone";
         check(bloodcast_pressed_with_cmd('v', 99) == 99, "and without any the usual key is pressed");
     }

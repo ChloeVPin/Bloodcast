@@ -42,6 +42,9 @@ uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) {
     return fallback;
 }
 
+// `keys.c` has done this already.
+uint64_t bloodcast_typed_with_cmd(uint64_t code) { (void)code; return 0; }
+
 // The key's name as xkb and GTK write it.
 static const char *key_name(uint32_t sym) {
     static _Thread_local char one[24];

@@ -268,6 +268,16 @@ test "Cyrillic shortcuts follow Mac key positions without changing typed text" {
     assert palette_event(.Mac, e).a == 0x0441
 }
 
+test "a shortcut is what the key types while Cmd is held" {
+    let v = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 107, b: 9, t_ns: 7u64 }
+    assert asks_layout(.Mac, v) && palette_event(.Mac, with_cmd(v, 118u64)).a == 118 && palette_event(.Mac, with_cmd(v, 0u64)).a == 107
+    // A French 1 stays a 1, and a Russian letter that Cmd leaves alone goes by its place.
+    assert palette_event(.Mac, with_cmd(ui.engine.HostEvent { a: 38, b: 18, ..v }, 38u64)).a == 49
+    assert palette_event(.Mac, with_cmd(ui.engine.HostEvent { a: 0x043B, b: 40, ..v }, 0x043Bu64)).a == 107
+    for a in [9i32, 13, 27, 32, 127, 0xF700] { assert !asks_layout(.Mac, ui.engine.HostEvent { a, ..v }) }
+    assert !asks_layout(.Linux, v) && !asks_layout(.Mac, ui.engine.HostEvent { mods: 8u32, ..v }) && !asks_layout(.Mac, ui.engine.HostEvent { kind: ui.engine.EV_TEXT, ..v })
+}
+
 test "the bar was a switch once, and what it can not be keeps what it is" {
     let bad: Vec<str> = []
     assert parse_prefs("search_bar = on\n", mut bad).bar == "list" && parse_prefs("search_bar = Bubbles\nbubbles = 6\n", mut bad).bubbles == DROPS.to_vec()
