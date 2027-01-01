@@ -66,7 +66,7 @@ test "a pin that cannot be kept on the disk says so" {
     for c in cases {
         let s = State { now: 1000, clipboard: [Clip { text: "one", at: 900 }] }
         s.prefs.keep_copies = c.0.clone()
-        s.kept.step = c.1.clone()
+        s.kept.step = c.1
         update(mut s, .SetMode(.Clipboard))
         update(mut s, .ToggleFavorite)
         assert s.status == c.2
