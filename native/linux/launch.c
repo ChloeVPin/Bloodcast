@@ -597,7 +597,9 @@ char *bloodcast_program_of(const char *exec) {
 static void add_terminal(Words *out) {
     static const struct { const char *name, *flag; } known[] = {
         { "xdg-terminal-exec", NULL }, { "ptyxis", "--" }, { "kgx", "--" }, { "gnome-terminal", "--" }, { "konsole", "-e" }, { "cosmic-term", "--" }, { "ghostty", "-e" }, { "kitty", NULL },
-        { "foot", NULL }, { "alacritty", "-e" }, { "wezterm", "start" }, { "xfce4-terminal", "-x" }, { "mate-terminal", "-x" }, { "tilix", "-e" }, { "xterm", "-e" },
+        { "foot", NULL }, { "alacritty", "-e" }, { "wezterm", "start" }, { "xfce4-terminal", "-x" }, { "mate-terminal", "-x" }, { "tilix", "-e" }, { "qterminal", "-e" }, { "lxterminal", "-e" }, { "terminator", "-x" }, { "sakura", "-e" }, { "urxvt", "-e" }, { "st", "-e" }, { "xterm", "-e" },
+        // What Debian and its relatives call the one that is set up.
+        { "x-terminal-emulator", "-e" },
     };
     const char *own = getenv("TERMINAL");
     if (own && *own && bloodcast_in_path(own)) {
