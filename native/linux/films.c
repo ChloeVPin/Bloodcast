@@ -338,11 +338,16 @@ void bloodcast_film_press(const uint8_t *url, size_t len) {
 
 static void *longer(void **kept, size_t *room, const void *items, size_t count, size_t more, size_t size, size_t before) {
     if ((count + more) * size > *room) {
-        *room = (count + more) * 2 * size;
+        size_t cap = (count + more) * 2 * size;
+        char *fresh = malloc(cap);
+        if (!fresh) abort();
+        if (count) memmove(fresh + before * size, items, count * size);
         free(*kept);
-        if (!(*kept = malloc(*room))) abort();
+        *kept = fresh;
+        *room = cap;
+    } else if (count) {
+        memmove((char *)*kept + before * size, items, count * size);
     }
-    if (count) memcpy((char *)*kept + before * size, items, count * size);
     return *kept;
 }
 
