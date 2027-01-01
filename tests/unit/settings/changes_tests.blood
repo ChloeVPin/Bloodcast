@@ -323,3 +323,15 @@ test "a file that cannot be read is named by what went wrong, and a saved one ta
         assert s.notice == "" && (std.sys.Fs.list(tester()) ?? []).len() == 1u64
     }
 }
+
+test "looking why a folder cannot be written leaves it alone and keeps what is in it" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let gone = unsaved("/home/tester", "/home/tester/Gone", "fallback")
+        assert gone == "~/Gone is not there any more" && !(std.sys.Fs.exists("/home/tester/Gone") ?? true)
+        let _ = try std.sys.Fs.make_dir_all("/home/tester/Full")
+        let _ = try std.sys.write_text("/home/tester/Full/.room", "mine")
+        let kept = unsaved("/home/tester", "/home/tester/Full", "fallback")
+        assert kept == "fallback" && (std.sys.Fs.read_text("/home/tester/Full/.room") ?? "") == "mine"
+    }
+}

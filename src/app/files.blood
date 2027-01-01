@@ -57,11 +57,18 @@ pub fn write_own(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env }
 
 /// Why nothing can be written into `folder`, which is found out by trying, or `None` when it can.
 pub fn refusal_in(folder: str) -> Option<std.sys.IoKind> needs { std.sys.Fs } {
-    if (try std.sys.Fs.make_dir_all(folder)) is .Err(e) { return .Some(e.kind) }
-    let some = std.path.join(folder, ".room")
-    let wrote = try std.sys.write_text(some, "\n".repeat(65536u64))
-    let _ = try std.sys.Fs.remove(some)
-    if wrote is .Err(e) { .Some(e.kind) } else { .None }
+    if folder.len() == 0u64 { return .None }
+    let (pid, nonce) = std.sys.Fs.temp_seed(folder)
+    let some = std.path.join(folder, ".$pid-$nonce.room")
+    match try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(some), .CreateNew, 384u32) {
+        .Err(e) => .Some(e.kind),
+        .Ok(fd) => {
+            let wrote = try std.sys.Fs.write_all(fd, "\n".repeat(65536u64))
+            let closed = try std.sys.Fs.close(move fd)
+            match try std.sys.Fs.remove_os(std.path.OsPath.from_str(some)) { .Ok(_) => {}, .Err(_) => {} }
+            if wrote is .Err(e) { .Some(e.kind) } else if closed is .Err(e) { .Some(e.kind) } else { .None }
+        }
+    }
 }
 
 /// Create the file with `text` unless something is there already.
