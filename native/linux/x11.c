@@ -100,28 +100,6 @@ bool bloodcast_x_supports(const char *name) {
     return found;
 }
 
-char *bloodcast_x_setting(const char *key) {
-    if (!bloodcast_x()) return NULL;
-    size_t n = strlen(key);
-    char *name = NULL;
-    xcb_get_selection_owner_reply_t *who = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), bloodcast_x_atom("_XSETTINGS_S0")), NULL);
-    size_t len = 0;
-    xcb_atom_t all = bloodcast_x_atom("_XSETTINGS_SETTINGS");
-    uint8_t *list = who && who->owner ? bloodcast_x_property(who->owner, all, all, &len) : NULL;
-    // The type, a gap, the name's length, the name, a serial of four bytes, then the value's length and the value.
-    uint8_t *at = list ? memmem(list, len, key, n) : NULL;
-    if (at) {
-        uint8_t *value = at + (n + 3) / 4 * 4 + 4;
-        uint32_t size = 0;
-        if (value + 4 <= list + len) memcpy(&size, value, 4);
-        if (list[0] != 0) size = __builtin_bswap32(size);
-        if (size && size < 128 && value + 4 + size <= list + len) name = strndup((char *)value + 4, size);
-    }
-    free(list);
-    free(who);
-    return name;
-}
-
 static bool managed(void) { return number_property(screen->root, "_NET_SUPPORTING_WM_CHECK", XCB_ATOM_WINDOW) != 0; }
 
 // Whether windows can be see-through: somebody owns the selection that says so.
@@ -491,28 +469,6 @@ static void pointer_event(xcb_generic_event_t *ev) {
 }
 
 // --- Displays
-
-char *bloodcast_x_resource(const char *key) {
-    char *all = bloodcast_x_property(bloodcast_x_root(), XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, NULL), *found = NULL;
-    size_t n = strlen(key);
-    for (char *line = all; line && !found; line = strchr(line, '\n'), line += line != NULL) {
-        if (strncmp(line, key, n) || line[n] != ':') continue;
-        char *value = line + n + 1;
-        value += strspn(value, " \t");
-        found = strndup(value, strcspn(value, "\n"));
-    }
-    free(all);
-    return found;
-}
-
-float bloodcast_x_scale(void) {
-    char *told = bloodcast_x_resource("Xft.dpi");
-    float dpi = told ? strtof(told, NULL) : 96.0f;
-    free(told);
-    // In eighths, so that whole points stay near whole pixels.
-    float scale = roundf(dpi / 96.0f * 8.0f) / 8.0f;
-    return scale < 1.0f ? 1.0f : scale > 4.0f ? 4.0f : scale;
-}
 
 typedef struct { int32_t x, y, w, h; } Box;
 

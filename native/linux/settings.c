@@ -2,6 +2,8 @@
 #include "settings.h"
 #include "behind.h"
 #include "icons.h"
+#include "window.h"
+#include <math.h>
 #include <strings.h>
 
 #define PORTAL "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings"
@@ -133,3 +135,51 @@ static bool is(const char *key, const char *value) {
 
 uint64_t bloodcast_less_motion(void) { return is("enable-animations", "false") || is("reduced-motion", "1") || is("AnimationDurationFactor", "0"); }
 uint64_t bloodcast_more_contrast(void) { return is("contrast", "1") || is("high-contrast", "true"); }
+
+// --- X11
+
+char *bloodcast_x_setting(const char *key) {
+    if (!bloodcast_x()) return NULL;
+    size_t n = strlen(key);
+    char *name = NULL;
+    xcb_get_selection_owner_reply_t *who = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), bloodcast_x_atom("_XSETTINGS_S0")), NULL);
+    size_t len = 0;
+    xcb_atom_t all = bloodcast_x_atom("_XSETTINGS_SETTINGS");
+    uint8_t *list = who && who->owner ? bloodcast_x_property(who->owner, all, all, &len) : NULL;
+    // The type, a gap, the name's length, the name, a serial of four bytes, then the value's length and the value.
+    uint8_t *at = list ? memmem(list, len, key, n) : NULL;
+    if (at) {
+        uint8_t *value = at + (n + 3) / 4 * 4 + 4;
+        uint32_t size = 0;
+        if (value + 4 <= list + len) memcpy(&size, value, 4);
+        if (list[0] != 0) size = __builtin_bswap32(size);
+        // A number stands where a text has its length.
+        if (at - list >= 4 && at[-4] == 0) name = bloodcast_format("%u", size);
+        else if (size && size < 128 && value + 4 + size <= list + len) name = strndup((char *)value + 4, size);
+    }
+    free(list);
+    free(who);
+    return name;
+}
+
+char *bloodcast_x_resource(const char *key) {
+    char *all = bloodcast_x_property(bloodcast_x_root(), XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, NULL), *found = NULL;
+    size_t n = strlen(key);
+    for (char *line = all; line && !found; line = strchr(line, '\n'), line += line != NULL) {
+        if (strncmp(line, key, n) || line[n] != ':') continue;
+        char *value = line + n + 1;
+        value += strspn(value, " \t");
+        found = strndup(value, strcspn(value, "\n"));
+    }
+    free(all);
+    return found;
+}
+
+float bloodcast_x_scale(void) {
+    char *told = bloodcast_x_resource("Xft.dpi"), *times = bloodcast_x_setting("Gdk/WindowScalingFactor");
+    float dpi = told ? strtof(told, NULL) : 96.0f;
+    // In eighths, so that whole points stay near whole pixels. XFCE doubles everything without a word about it in the first.
+    float scale = fmaxf(roundf(dpi / 96.0f * 8.0f) / 8.0f, times ? strtof(times, NULL) : 1.0f);
+    free(told), free(times);
+    return scale < 1.0f ? 1.0f : scale > 4.0f ? 4.0f : scale;
+}
