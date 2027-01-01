@@ -284,8 +284,8 @@ def literals(src):
 
 NUMBER = re.compile(r"""(?x) \.len\(\) | ^\(?-?(n|many|days|hours|level|code|percent|number|port|year|i|y|n64|signs|chars|words|most|pins|skipped\[0\])$ | _number\( | ^MAX_ | \.code$ | \.(day|year|share|kept|count|pid|unread|code|w|h|percent)$ |
     \+\ 1u64$ | -\ 1u64$ | ^minutes | ^grouped\( | \.to_[iu]64\(\)$ | %\ 1\d\ *$ | /\ 10+(u64)?$ """)
-OURS = re.compile(r"""(?x) " | \b\w*(label|title|_text|_words|_name|when_up|away|far|from_today|counting|joined|counted|count_of|time_of_day|press|enter|takes|note|theme)\( | ^(named|verb|what|does|when|until|how|kind|month|weekday|lead|while|told|length|said|much|more|stopped|diff|kinds|state|left)$""")
-THEIRS = re.compile(r"""(?x) (head_of|file_name|own_folder|target_name|shell_quoted|plain_name|name_key|url_encode|menus_owner_x)\( | \.title\.clone | item\.title | \.name\b""")
+OURS = re.compile(r"""(?x) " | \b\w*(label|title|_text|_words|_name|when_up|away|far|from_today|counting|joined|counted|count_of|time_of_day|press|enter|takes|note|theme)\( | ^(named|verb|what|does|when|until|how|kind|month|weekday|lead|while|told|length|said|much|more|stopped|diff|kinds|state|left|time)$""")
+THEIRS = re.compile(r"""(?x) (size_text|head_of|file_name|own_folder|target_name|shell_quoted|plain_name|name_key|url_encode|menus_owner_x)\( | \.title\.clone | item\.title | \.name\b""")
 
 
 def hole(expression):
