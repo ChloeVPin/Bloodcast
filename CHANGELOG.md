@@ -37,6 +37,7 @@
 - Searching with several words is about three times as fast
 - Files in `~/.bloodcast` that you edit in another app, sync or restore count from the next opening on, and are no longer written over
 - Typing stays quick with thousands of bookmarks, snippets and notes, and copying a large picture no longer holds the search up
+- Undoing an import stays quick with thousands of commands, and a long text full of brackets no longer holds Bloodcast up
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
 - `timer 30 hours`, or any longer than a day, becomes an alarm
 - `remind me to pay rent on the 1st` rings on the next 1st, and `remind me at 5 gym` is a reminder for the gym

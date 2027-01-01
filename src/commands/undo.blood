@@ -100,6 +100,7 @@ priv fn command_in(line: str) -> str {
     if found.len() == 1u64 { found[0].name.clone() } else { "" }
 }
 
+/// Lines as they are, without what an editor does to their ends, and with the name of the command in each.
 struct Working {
     text: Vec<str> = []
     bare: Vec<str> = []
@@ -107,61 +108,39 @@ struct Working {
     counts: Map<str, u64> = Map.new<str, u64>()
 }
 
-fn working(lines: Vec<str>) -> Working {
-    let w = Working {}
-    for line in lines { w.add(w.text.len(), line) }
-    w
+priv fn times_each(lines: Vec<str>) -> Map<str, u64> {
+    let counts: Map<str, u64> = Map.new<str, u64>()
+    for line in lines { counts.insert(line.clone(), (counts.lookup_str(line) ?? 0u64) + 1u64) }
+    counts
+}
+
+fn working(move lines: Vec<str>) -> Working {
+    let bares: Vec<str> = [bare(l) for l in lines]
+    let keys: Vec<str> = [name_key(command_in(b)) for b in bares]
+    let counts = times_each(bares)
+    Working { text: lines, bare: bares, key: keys, counts: counts }
 }
 
 fn Working.add(mut w: Working, at: u64, line: str) {
     let b = bare(line)
-    let k = name_key(command_in(b))
     let _ = (try std.Vec.insert(mut w.text, at, line.clone())).ok()
     let _ = (try std.Vec.insert(mut w.bare, at, b.clone())).ok()
-    let _ = (try std.Vec.insert(mut w.key, at, k)).ok()
-    w.counts.insert(b.clone(), (w.counts.lookup_str(b) ?? 0u64) + 1u64)
+    let _ = (try std.Vec.insert(mut w.key, at, name_key(command_in(b)))).ok()
+    w.counts.insert(b.clone(), w.count(b) + 1u64)
 }
 
 fn Working.take(mut w: Working, at: u64) {
     let b = w.bare[at].clone()
-    let c = w.counts.lookup_str(b) ?? 0u64
-    if c <= 1u64 { let _ = w.counts.remove(b) } else { w.counts.insert(b, c - 1u64) }
+    w.counts.insert(b.clone(), w.count(b) - 1u64)
     let _ = (try std.Vec.remove(mut w.text, at)).ok()
     let _ = (try std.Vec.remove(mut w.bare, at)).ok()
     let _ = (try std.Vec.remove(mut w.key, at)).ok()
 }
 
-fn Working.replace(mut w: Working, at: u64, line: str) {
-    let old = w.bare[at].clone()
-    let c = w.counts.lookup_str(old) ?? 0u64
-    if c <= 1u64 { let _ = w.counts.remove(old) } else { w.counts.insert(old, c - 1u64) }
-    let b = bare(line)
-    w.text[at] = line.clone()
-    w.bare[at] = b.clone()
-    w.key[at] = name_key(command_in(b))
-    w.counts.insert(b.clone(), (w.counts.lookup_str(b) ?? 0u64) + 1u64)
-}
-
 fn Working.count(w: Working, line: str) -> u64 { w.counts.lookup_str(line) ?? 0u64 }
 
-fn Working.first_bare(w: Working, line: str) -> Option<u64> {
-    for i in 0..w.bare.len() { if w.bare[i] == line { return .Some(i) } }
-    .None
-}
-
-fn Working.last_bare(w: Working, line: str) -> Option<u64> {
-    for i in 0..w.bare.len() {
-        let at = w.bare.len() - 1u64 - i
-        if w.bare[at] == line { return .Some(at) }
-    }
-    .None
-}
-
-fn Working.last_key(w: Working, key: str) -> Option<u64> {
-    for i in 0..w.key.len() {
-        let at = w.key.len() - 1u64 - i
-        if w.key[at] == key { return .Some(at) }
-    }
+priv fn last_like(all: Vec<str>, one: str) -> Option<u64> {
+    for i in 1..all.len() + 1u64 { if all[all.len() - i] == one { return .Some(all.len() - i) } }
     .None
 }
 
@@ -200,8 +179,7 @@ priv fn put_below(mut w: Working, at: u64, line: str, brought: Set<str>) {
         let other = if n == 1u64 { "$name before import" } else { "$name before import $n" }
         let wanted = name_key(other)
         if brought.contains("cmd:$wanted") { continue }
-        let there: Option<u64> = .None
-        for i in 0..w.key.len() { if w.key[i] == wanted { there = .Some(i); break } }
+        let there = w.key.find_index(|k| k == wanted)
         if there is .None {
             let end = if w.text[at].ends_with("\r") { "\r" } else { "" }
             w.add(at + 1u64, "$other\t${entry.column()}\t${entry.value}$end")
@@ -218,11 +196,10 @@ priv fn put_below(mut w: Working, at: u64, line: str, brought: Set<str>) {
 pub fn commands_without(f: ChangedFile, now: str, brought: Set<str>) -> TakenOut {
     let before = if f.had { whole_lines(f.before) } else { [] }
     let before_bare: Vec<str> = [bare(l) for l in before]
-    let before_counts: Map<str, u64> = Map.new<str, u64>()
-    for b in before_bare { before_counts.insert(b.clone(), (before_counts.lookup_str(b) ?? 0u64) + 1u64) }
+    let before_counts = times_each(before_bare)
     let after = whole_lines(f.after)
     let out = TakenOut { text: "" }
-    let w = working(now.split("\n"))
+    let w = working(move now.split("\n"))
     for i in 0..after.len() {
         let theirs = bare(after[i])
         let name = command_in(theirs)
@@ -230,12 +207,14 @@ pub fn commands_without(f: ChangedFile, now: str, brought: Set<str>) -> TakenOut
             let old = before_bare[i]
             if old == theirs { continue }
             // The user may have had the same line further down already, which is not the import's.
-            let written: Option<u64> = if w.count(theirs) > (before_counts.lookup_str(theirs) ?? 0u64) { w.first_bare(theirs) } else { .None }
+            let written: Option<u64> = if w.count(theirs) > (before_counts.lookup_str(theirs) ?? 0u64) { w.bare.find_index(|b| b == theirs) } else { .None }
             if written is .Some(at) {
-                w.replace(at, instead(w.text[at], old))
+                let back = instead(w.text[at], old)
+                w.take(at)
+                w.add(at, back)
             } else if w.count(old) >= (before_counts.lookup_str(old) ?? 0u64) {
                 // It is back already.
-            } else if w.last_key(name_key(name)) is .Some(at) {
+            } else if last_like(w.key, name_key(name)) is .Some(at) {
                 out.kept += 1u64
                 put_below(mut w, at, old, brought)
             } else {
@@ -247,10 +226,10 @@ pub fn commands_without(f: ChangedFile, now: str, brought: Set<str>) -> TakenOut
         }
         if name.len() == 0u64 { continue }
         // The last one like it: an older line of the user's comes first.
-        if w.last_bare(theirs) is .Some(at) {
+        if last_like(w.bare, theirs) is .Some(at) {
             w.take(at)
             out.gone.push(name)
-        } else if w.last_key(name_key(name)) is .Some(_) {
+        } else if last_like(w.key, name_key(name)) is .Some(_) {
             out.kept += 1u64
         } else {
             out.gone.push(name)
