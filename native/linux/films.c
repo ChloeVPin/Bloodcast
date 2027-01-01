@@ -507,8 +507,7 @@ bool bloodcast_film_played(void) {
         // One that comes too late is left out, as is one for which there is no room.
         int turn = 0;
         while (turn < TURNS && now.taken[turn]) turn++;
-        if (turn < TURNS && bloodcast_now_ns() < due + 50000000) {
-            gst.copy(b, 0, turns + (size_t)turn * one, one);
+        if (turn < TURNS && bloodcast_now_ns() < due + 50000000 && gst.copy(b, 0, turns + (size_t)turn * one, one) == one) {
             now.taken[turn] = true;
             say((uint8_t)turn);
         }
