@@ -578,6 +578,8 @@ pub fn rebuild_around(mut s: State) {
     rebuild(mut s)
     let .Some(item) = held else { return }
     let there = select(mut s, item)
+    // It can have another number now.
+    if there { if s.menu.about.clone() is .Some(about) { if same_item(about, item) { s.menu.about = s.results.get_cloned(s.sel) } } }
     // The menu of something that is gone goes too. A question stays when a shortcut can have asked it: it is about what
     // the search leaves out.
     if !there { if s.menu.about.clone() is .Some(about) { if !s.menu.asks || about.kind is .Process | .Timer { close_menu(mut s) } } }

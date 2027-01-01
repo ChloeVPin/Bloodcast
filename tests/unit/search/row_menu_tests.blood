@@ -191,3 +191,15 @@ test "after Copy Path the light stays on the copy it was chosen for" {
         assert s.results.len() == 4u64 && action_of(s, s.results[s.sel]) == Action.CopyFile("/tmp/$at.pdf")
     }
 }
+
+test "the menu of a snippet stays with it when the snippets are read again" {
+    let s = State { snippets: [SnippetEntry { name: "Zoo", preview: "zebra", body: "zebra" }] }
+    update(mut s, .SetMode(.Snippets))
+    update(mut s, .OpenActions)
+    s.snippets = [SnippetEntry { name: "Ant", preview: "ant", body: "ant" }, s.snippets[0].clone()]
+    rebuild_around(mut s)
+    assert s.menu.open
+    update(mut s, .Pick(s.menu.items.find_index(|m| m.act is .AskRecast) ?? 99u64))
+    update(mut s, .Pick(s.menu.items.find_index(|m| m.label == "UPPERCASE") ?? 99u64))
+    assert s.action == Action.Copy("ZEBRA")
+}
