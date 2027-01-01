@@ -21,6 +21,26 @@ priv const SHARED_UNITS: str = "km|m|cm|mm|nm|mi|ft|yd|kg|g|mg|lb|lbs|oz|t|l|ml|
 /// Whether `word` is a unit or the code or the sign of money in every language: km, usd, €.
 priv fn is_measure(word: str) -> bool { among(word, "€|$|£|¥") || among(word, SHARED_UNITS) || (word.len() == 3u64 && find_ci("|$word|", MONEY_NAMES, 0u64) is .Some(_)) }
 
+/// `amount`, such as `1 kg`, or a half more when that is what follows: un kilo et demi.
+priv fn Spoken.and_half(mut q: Spoken, s: Speech, amount: str) -> str {
+    let at = amount.find(" ") ?? 0u64
+    if all_digits(amount[0u64..at]) && q.takes(s, "and_half") { "${amount[0u64..at]}.5${amount[at..]}" } else { amount.clone() }
+}
+
+/// Read half of a unit: ein halber Liter, un demi-litre, medio millón de euros.
+priv fn Spoken.half_amount(mut q: Spoken, s: Speech) -> Option<str> {
+    let start = q.at
+    if q.named(s, "numbers") is .Some(n) && n != "1" { q.at = start }
+    if q.takes(s, "half") {
+        let scale = q.named(s, "scales")
+        let _ = q.takes(s, "of")
+        let unit = q.measure(s)
+        if scale is .Some(_) || unit is .Some(_) { return .Some("0.5 ${scale ?? ""} ${unit ?? ""}".trim().replace("  ", " ")) }
+    }
+    q.at = start
+    .None
+}
+
 /// Read an amount with its unit or money: 70 kg, 2 Millionen Euro, € 50.
 pub fn Spoken.amount(mut q: Spoken, s: Speech) -> Option<str> {
     let start = q.at
@@ -32,12 +52,14 @@ pub fn Spoken.amount(mut q: Spoken, s: Speech) -> Option<str> {
         return .None
     }
     let spelled = !has_digit(q.next(0u64))
+    if spelled { if q.half_amount(s) is .Some(half) { return .Some(half) } }
     let n = q.number(s)?
     if q.words[q.at - 1u64].ends_with(",") { return .Some("$n,") }
     if q.named(s, "scales") is .Some(scale) { n = if scale == "thousand" && all_digits(n) { "${n}000" } else { "$n $scale" } }
+    if n.contains(" ") { n = q.and_half(s, n) }
     let of = q.at
     let _ = q.takes(s, "of")
-    if q.measure(s) is .Some(unit) { return .Some("$n $unit") }
+    if q.measure(s) is .Some(unit) { return .Some(q.and_half(s, "$n $unit")) }
     q.at = of
     // Ein is more often a word than a number.
     if spelled && n == "1" {
@@ -66,6 +88,11 @@ priv fn Spoken.parts(mut q: Spoken, s: Speech) -> Option<str> {
             out.push(amount)
             continue
         }
+        // Behind a sign, ein is the number.
+        if out.len() > 0u64 && among(out[out.len() - 1u64], "+|-|*|/") { if q.number(s) is .Some(n) {
+            out.push(n)
+            continue
+        } }
         if q.measure(s) is .Some(unit) {
             out.push(unit)
             continue
