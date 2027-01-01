@@ -376,25 +376,31 @@ static void add_for_text(Apps *a) {
     }
 }
 
+// The lists in `folder`, those of the desktop at hand before the one for all.
+static size_t add_lists(char *lists[64], size_t n, const char *folder) {
+    const char *now = getenv("XDG_CURRENT_DESKTOP");
+    char *desks = strdup(now ? now : ""), *rest = desks;
+    for (char *desk; (desk = strsep(&rest, ":")) && n < 64;) {
+        for (char *c = desk; *c; c++) *c = (char)tolower(*c);
+        if (*desk) lists[n++] = bloodcast_format("%s/%s-mimeapps.list", folder, desk);
+    }
+    free(desks);
+    if (n < 64) lists[n++] = bloodcast_format("%s/mimeapps.list", folder);
+    return n;
+}
+
 static void add_kind(Apps *a, const char *kind) {
-    // The lists of the desktop at hand come before those for all.
     char *lists[64];
     size_t n = 0;
-    const char *now = getenv("XDG_CURRENT_DESKTOP"), *dirs = getenv("XDG_CONFIG_DIRS");
+    const char *dirs = getenv("XDG_CONFIG_DIRS");
     char *folders = bloodcast_format("%s:%s", bloodcast_config_home(), dirs && *dirs ? dirs : "/etc/xdg"), *rest = folders;
-    for (char *folder; (folder = strsep(&rest, ":"));) {
-        char *desks = strdup(now ? now : ""), *left = desks;
-        for (char *desk; (desk = strsep(&left, ":")) && n < 40;) {
-            for (char *c = desk; *c; c++) *c = (char)tolower(*c);
-            if (*desk) lists[n++] = bloodcast_format("%s/%s-mimeapps.list", folder, desk);
-        }
-        free(desks);
-        if (n < 40) lists[n++] = bloodcast_format("%s/mimeapps.list", folder);
-    }
+    for (char *folder; (folder = strsep(&rest, ":"));) n = add_lists(lists, n, folder);
     free(folders);
-    for (const char *const *dir = bloodcast_data_dirs(); *dir && n < 62; dir++) {
-        lists[n++] = bloodcast_format("%s/applications/mimeapps.list", *dir);
-        lists[n++] = bloodcast_format("%s/applications/defaults.list", *dir);
+    for (const char *const *dir = bloodcast_data_dirs(); *dir; dir++) {
+        char *folder = bloodcast_format("%s/applications", *dir);
+        n = add_lists(lists, n, folder);
+        if (n < 64) lists[n++] = bloodcast_format("%s/defaults.list", folder);
+        free(folder);
     }
     size_t before = a->n;
     for (size_t i = 0; i < n; i++) add_from(a, lists[i], "Default Applications", kind);
