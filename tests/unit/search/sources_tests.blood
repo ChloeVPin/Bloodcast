@@ -226,7 +226,7 @@ test "commands survive Windows line ends, a byte order mark, capitals and lined-
 }
 
 test "snippets are found by any capitals, in order, and bad ones are named" {
-    assert snippet_name("Note.MD") == "Note" && snippet_name("a.b.txt") == "a.b"
+    assert snippet_name("Note.MD") == "Note" && snippet_name("a.b.txt") == "a.b" && snippet_name("Long.markdown") == "Long"
     assert snippet_name(".hidden.md") == "" && snippet_name("x.json") == "" && snippet_name(".md") == ""
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

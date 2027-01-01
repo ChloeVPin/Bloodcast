@@ -182,8 +182,8 @@ pub fn NotesReading.step(mut r: NotesReading, dir: str) -> bool needs { std.sys.
     }
     let .Some(f) = r.found.get_cloned(r.at) else { return true }
     r.at += 1u64
-    let text: Option<str> = try std.sys.Fs.read_text("$dir/notes/${f.1}")
-    if text is .Some(raw) { r.out.push(make_note(without_mark(raw), f.1, f.0)) }
+    // One in an old encoding is found too, with a sign for each letter that can't be read. Only the editor writes, and it refuses.
+    if (try std.sys.Fs.read("$dir/notes/${f.1}")) is .Ok(raw) { r.out.push(make_note(without_mark(std.text.from_utf8_lossy(raw)), f.1, f.0)) }
     false
 }
 

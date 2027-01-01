@@ -326,7 +326,7 @@ pub fn load_commands(mut problems: Vec<str>) -> Vec<CommandEntry> needs { std.sy
 pub fn snippet_name(path: str) -> str {
     let file = file_name(path)
     let low = std.text.ascii_lower_str(file)
-    let cut: u64 = if low.ends_with(".md") { 3 } else if low.ends_with(".txt") { 4 } else { return "" }
+    let cut: u64 = if low.ends_with(".md") { 3 } else if low.ends_with(".txt") { 4 } else if low.ends_with(".markdown") { 9 } else { return "" }
     if low.starts_with(".") { "" } else { file[0u64..file.len() - cut].clone() }
 }
 
@@ -341,7 +341,7 @@ pub fn is_new(real: str, linked: bool, mut seen: Vec<str>) -> bool {
     true
 }
 
-/// The `.md` and `.txt` files in `dir` and in the folders there, such as `work/reply.md`. `shut` says that one could not be read.
+/// The `.md`, `.markdown` and `.txt` files in `dir` and in the folders there, such as `work/reply.md`. `shut` says that one could not be read.
 pub fn texts_below(dir: str, mut shut: bool) -> Vec<str> needs { std.sys.Fs } {
     let out: Vec<str> = []
     let folders: Vec<str> = [""]
@@ -367,7 +367,7 @@ pub fn texts_below(dir: str, mut shut: bool) -> Vec<str> needs { std.sys.Fs } {
     out
 }
 
-/// Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
+/// Load the texts in `~/.bloodcast/snippets` by name, those in folders included, creating a welcome snippet on first run.
 pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sys.Fs, std.sys.Env } {
     let dir = own_path("snippets")
     if dir.len() == 0u64 { return [] }

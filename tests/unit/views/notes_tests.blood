@@ -213,6 +213,18 @@ test "notes are read from the folder, without what is none" {
     }
 }
 
+test "a note in an old encoding is found, and stays as it is" {
+    provide { std.sys.MemFs } {
+        let dir = "/home/writer/.bloodcast"
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes")
+        let old = std.bytes.of_str("Caf")
+        old.push(0xE9u8)
+        let _ = try std.sys.Fs.write("$dir/notes/Old.txt", old)
+        let all = read_notes(dir)
+        assert all.len() == 1u64 && all[0].title == "Caf\u{FFFD}" && all[0].file == "Old.txt"
+    }
+}
+
 test "notes in folders are read too, also behind a link, and go by their name alone" {
     provide { std.sys.SystemFs, std.sys.SystemEnv } {
         let tmp = std.r#test.TempDir.new()?
