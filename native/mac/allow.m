@@ -359,6 +359,10 @@ static BloodcastGuide *g_guide;
         return;
     }
     _ever = true;
+    // It gets no more pictures from a screen that is gone.
+    if (_beat && now - _last > 1) [self rest], [self run];
+    // The button goes up after the last move, or without any.
+    if (_pulls && !(NSEvent.pressedMouseButtons & 1)) [self pulled];
     const bool same = !memcmp(&was.box, &_seen.box, sizeof was.box) && !memcmp(&was.over, &_seen.over, sizeof was.over);
     if (!same || !_panel.visible || !_placed) [self run];
 }
@@ -416,9 +420,8 @@ static BloodcastGuide *g_guide;
 
 // The user pulls it aside. It keeps that distance to their window.
 - (void)windowWillMove:(NSNotification *)n { (void)n; _pulls = true; }
-- (void)windowDidMove:(NSNotification *)n {
-    (void)n;
-    if (_sets || !_pulls) return;
+- (void)windowDidMove:(NSNotification *)n { (void)n; if (!_sets && _pulls) [self pulled]; }
+- (void)pulled {
     const AllowBox to = allow_at(_seen.box, _seen.over, [self room]);
     const NSPoint is = _panel.frame.origin;
     _pulled = NSMakePoint(is.x - to.x, is.y - to.y);

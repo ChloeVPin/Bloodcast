@@ -72,6 +72,11 @@ static NSUInteger buttons(id self, SEL name) { (void)self, (void)name; return g_
 static id listens(id self, SEL name, NSEventMask mask, void (^does)(NSEvent *)) { (void)self, (void)name, (void)mask; g_click = does; return @"clicks"; }
 static void listens_no_more(id self, SEL name, id monitor) { (void)self, (void)name; if ([monitor isEqual:@"clicks"]) g_click = nil; }
 
+// What moves it with every picture of the screen.
+static __weak CADisplayLink *g_beat;
+static CADisplayLink *(*g_link)(id, SEL, id, SEL);
+static CADisplayLink *beats(id self, SEL name, id target, SEL does) { CADisplayLink *beat = g_link(self, name, target, does); g_beat = beat; return beat; }
+
 static int failed;
 static void expect(const char *what, bool ok) { printf("%s %s\n", ok ? "ok  " : "FAIL", what), failed += !ok; }
 static void wait_for(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
@@ -108,6 +113,7 @@ int main(void) {
         class_replaceMethod(object_getClass(NSEvent.class), @selector(removeMonitor:), (IMP)listens_no_more, "v@:@");
         class_replaceMethod(object_getClass(NSEvent.class), @selector(mouseLocation), (IMP)points, "{CGPoint=dd}@:");
         class_replaceMethod(object_getClass(NSEvent.class), @selector(pressedMouseButtons), (IMP)buttons, "Q@:");
+        g_link = (void *)method_setImplementation(class_getInstanceMethod(NSScreen.class, @selector(displayLinkWithTarget:selector:)), (IMP)beats);
         g_opened = [NSMutableArray array];
         MadeUpApp *settings = [MadeUpApp new];
         settings.processIdentifier = THEIRS;
@@ -120,6 +126,22 @@ int main(void) {
         g_app = settings, g_windows = @[page];
         expect("the guide comes with its window", within(2, ^bool { return g_shown && says(@"Turn on Bloodcast"); }));
         expect("below it", within(2, ^bool { return fabs(NSMidX(g_bubble.frame) - 670) < 1 && fabs(NSMaxY(g_bubble.frame) - 338) < 1; }));
+        g_buttons = 1;
+        click(310, 840);
+        @autoreleasepool { [g_beat invalidate]; }
+        g_buttons = 0;
+        g_windows = @[@[@(THEIRS), @501, @0, @300, @450, @740, @500]];
+        expect("it follows that window, also once the screen that it kept time with is gone", within(2, ^bool { return fabs(NSMaxY(g_bubble.frame) - 438) < 1; }));
+        // Pulled to the side. The button goes up after the last move.
+        g_buttons = 1;
+        @autoreleasepool {
+            [g_bubble.delegate windowWillMove:[NSNotification notificationWithName:NSWindowWillMoveNotification object:g_bubble]];
+            [g_bubble setFrameOrigin:NSMakePoint(g_bubble.frame.origin.x + 90, g_bubble.frame.origin.y)];
+        }
+        g_buttons = 0;
+        wait_for(0.4);
+        g_windows = @[page];
+        expect("and keeps the distance that the user pulled it to", within(2, ^bool { return fabs(NSMidX(g_bubble.frame) - 760) < 1 && fabs(NSMaxY(g_bubble.frame) - 338) < 1; }));
         g_windows = @[password, page];
         expect("the password has a step of its own", within(1, ^bool { return says(@"Confirm that it’s you"); }));
         // Put into the Dock with the button still down, when the guide still moves with every picture.
