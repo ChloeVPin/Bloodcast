@@ -179,7 +179,7 @@ priv fn asked_volume(words: Vec<str>) -> Option<i64> {
     if !named || said.len() != 1u64 { return .None }
     if among(said[0], "max|maximum|full") { return .Some(100) }
     if among(said[0], "half") { return .Some(50) }
-    if among(said[0], "min|minimum") { return .Some(0) }
+    if among(said[0], "min|minimum|zero") { return .Some(0) }
     let n = plain_number(said[0].replace("%", ""))?
     if n <= 100 { .Some(n) } else { .None }
 }

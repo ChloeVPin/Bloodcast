@@ -67,7 +67,7 @@ WORDS = {
     "→": "arrow then to next", "⇒": "implies then", "⇔": "iff if and only if equivalent", "✓": "tick yes done ok check", "✔": "tick yes done ok check", "✗": "cross no wrong", "✘": "cross no wrong",
     "≠": "not equal unequal", "≈": "approximately about almost", "≤": "less or equal", "≥": "greater or equal", "×": "times multiply", "÷": "divide", "√": "square root", "∞": "infinity",
     "∑": "sum sigma", "∏": "product pi", "∅": "empty set null", "∈": "in member belongs", "∴": "therefore", "°": "degrees temperature", "⌘": "cmd mac", "⌥": "alt mac", "⌃": "ctrl mac", "⏎": "enter newline",
-    "⌫": "backspace", "⎋": "esc", "–": "range dash", "—": "dash", "…": "dots three", "·": "interpunct dot", "•": "dot list", "§": "paragraph law", "¶": "paragraph", "™": "tm", "€": "eur", "£": "gbp", "¥": "jpy cny",
+    "⌫": "backspace", "⎋": "esc", "–": "range dash", "—": "dash", "…": "dots three", "·": "interpunct dot", "•": "dot list point", "§": "paragraph law", "¶": "paragraph", "™": "tm", "€": "eur", "£": "gbp", "¥": "jpy cny",
     "₹": "inr", "₽": "rub", "₩": "krw", "₿": "btc crypto", "½": "half 1/2", "¼": "quarter 1/4", "¾": "three quarters 3/4", "⅓": "third 1/3", "⅔": "two thirds 2/3", "²": "squared", "³": "cubed", "№": "no nr", "★": "favorite",
     "↵": "return enter newline", "↩": "return enter back", "ß": "eszett", "−": "minus negative", "±": "plus minus", "␣": "blank", "⚠": "warning caution",
 }

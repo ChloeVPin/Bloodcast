@@ -49,7 +49,7 @@ test "the pages of System Settings are found by the names macOS gives them in ev
 test "the pages of System Settings are found by the English names macOS gives them too" {
     let s = State { os: .Mac, home: "/Users/me", settings: settings_panes(.Mac) }
     let wrong = ""
-    for pair in ["About This Mac=About", "AirDrop & Handoff=AirDrop & Continuity", "Battery=Energy", "Control Center=Menu Bar", "Lock Screen Settings=Lock Screen", "Login Items & Extensions=Login Items", "Wi-Fi=Wi\u{2011}Fi"] {
+    for pair in ["About This Mac=About", "AirDrop & Handoff=AirDrop & Continuity", "Battery=Energy", "Control Center=Menu Bar", "Lock Screen Settings=Lock Screen", "Login Items & Extensions=Login Items", "Wi-Fi=Wi\u{2011}Fi", "Date & Time=Timezone", "Trackpad=Touchpad", "Focus=Focus Mode", "Privacy & Security=Location Services"] {
         let at = pair.find("=") ?? continue
         let name = pair[0u64..at].clone()
         let said = pair[at + 1u64..].clone()
