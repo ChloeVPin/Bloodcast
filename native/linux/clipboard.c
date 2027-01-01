@@ -301,18 +301,18 @@ static uint8_t *x_read(xcb_atom_t from, xcb_atom_t kind, size_t most, size_t *le
             // Each piece comes once the one before is deleted, and an empty one ends it.
             xcb_delete_property(x, bloodcast_x_helper(), property);
             xcb_flush(x);
-            bool whole = false;
-            while (x_wait(XCB_PROPERTY_NOTIFY, property, until, &got)) {
+            bool whole = false, over = false;
+            while (!whole && !over && x_wait(XCB_PROPERTY_NOTIFY, property, until, &got)) {
                 size_t n = 0;
                 uint8_t *part = bloodcast_x_property(bloodcast_x_helper(), property, XCB_GET_PROPERTY_TYPE_ANY, &n);
-                if (all.len + n <= most && n) bloodcast_add_bytes(&all, part, n);
-                else if (n && too_much) *too_much = true;
+                over = all.len + n > most;
+                if (n && !over) bloodcast_add_bytes(&all, part, n);
                 free(part);
                 xcb_delete_property(x, bloodcast_x_helper(), property);
                 xcb_flush(x);
-                if (!n) { whole = true; break; }
-                if (too_much && *too_much) break;
+                whole = !n;
             }
+            if (over && too_much) *too_much = true;
             if (whole) out = (uint8_t *)all.data, *len = all.len;
             else free(all.data);
         }
