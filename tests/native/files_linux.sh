@@ -16,6 +16,8 @@ python3 - "$tmp/home" <<'ZIPS'
 import sys, zipfile
 for name, word in ("plan 1", "papaya"), ("plan [1]", "mango"), ("plan *", "cherry"), ("-plan", "quince"), ("plan \\[x", "lychee"):
     with zipfile.ZipFile(f"{sys.argv[1]}/{name}.docx", "w") as z: z.writestr("word/document.xml", f"<w:p><w:t>{word}</w:t></w:p>")
+# What no list of texts is in beside it, as some programs write it.
+with zipfile.ZipFile(f"{sys.argv[1]}/cells.xlsm", "w") as z: z.writestr("xl/worksheets/sheet1.xml", '<c t="inlineStr"><is><t>kumquat</t></is></c>')
 ZIPS
 # Only link the parts that finding files uses.
 # shellcheck disable=SC2046

@@ -275,7 +275,8 @@ static char *document_text(const char *path, const DocumentKind *kind) {
     int ended;
     char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL }, 16 * INSIDE_MOST, &ended)
         : parts_of(archive, kind->parts, DOCUMENT_PARTS, &ended);
-    if (said && kind->more && ended < 4) {
+    // 11 is that none of the others is in it.
+    if (said && kind->more && (ended < 4 || ended == 11)) {
         char *more = parts_of(archive, &kind->more, 1, &ended);
         size_t len = strlen(said), rest = more ? strlen(more) + 1 : 0;
         said = realloc(said, len + rest + 1);

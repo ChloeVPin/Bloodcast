@@ -93,7 +93,7 @@ static void check_documents(const char *tools) {
     tell_if("their words once unzip is there", finds("mango", "/plan [1].docx"));
     tell_if("and those of a PDF with Poppler", finds("pomelo", "/-paper [1].pdf"));
     setenv("PATH", real, 1);
-    static const struct { const char *word, *name; } signs[] = { { "papaya", "/plan 1.docx" }, { "mango", "/plan [1].docx" }, { "cherry", "/plan *.docx" }, { "quince", "/-plan.docx" }, { "lychee", "/plan \\[x.docx" } };
+    static const struct { const char *word, *name; } signs[] = { { "papaya", "/plan 1.docx" }, { "mango", "/plan [1].docx" }, { "cherry", "/plan *.docx" }, { "quince", "/-plan.docx" }, { "lychee", "/plan \\[x.docx" }, { "kumquat", "/cells.xlsm" } };
     for (size_t i = 0; i < sizeof signs / sizeof *signs; i++) tell_if(signs[i].name, finds_only(signs[i].word, signs[i].name));
     static const char *const ends[] = { "stuck", "slow" };
     for (int i = 0; i < 2; i++) {

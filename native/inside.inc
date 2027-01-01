@@ -118,16 +118,22 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
 #define DOCUMENT_PARTS 6
 
 // What is in `more` is read behind the `parts`, wherever it stands in the archive.
-typedef struct { const char *ending; char how; const char *parts[DOCUMENT_PARTS], *more; } DocumentKind;
+typedef struct { const char *endings; char how; const char *parts[DOCUMENT_PARTS], *more; } DocumentKind;
 
 // How the text of a document is got at: P as a PDF, Z from the `parts` of an archive, R as macOS reads it. NULL for any other file.
 static const DocumentKind *document_kind(const char *name) {
     static const DocumentKind all[] = {
-        { ".pdf", 'P', {} }, { ".docx", 'Z', { "word/document.xml", "word/footnotes.xml", "word/endnotes.xml", "word/comments.xml", "word/header*.xml", "word/footer*.xml" } }, { ".xlsx", 'Z', { "xl/sharedStrings.xml" }, "xl/worksheets/sheet*.xml" }, { ".pptx", 'Z', { "ppt/slides/slide*.xml", "ppt/notesSlides/*.xml" } },
-        { ".odt", 'Z', { "content.xml" } }, { ".ods", 'Z', { "content.xml" } }, { ".odp", 'Z', { "content.xml" } }, { ".epub", 'Z', { "*.xhtml", "*.html", "*.htm" } }, { ".rtf", 'R', {} }, { ".doc", 'R', {} },
+        { "pdf", 'P', {} },
+        // Word on the web calls the first one document2.xml.
+        { "docx docm dotx dotm", 'Z', { "word/document*.xml", "word/footnotes.xml", "word/endnotes.xml", "word/comments.xml", "word/header*.xml", "word/footer*.xml" } },
+        { "xlsx xlsm xltx xltm", 'Z', { "xl/workbook.xml", "xl/sharedStrings.xml", "xl/comments*.xml" }, "xl/worksheets/*.xml" },
+        { "pptx pptm ppsx ppsm potx potm", 'Z', { "ppt/slides/slide*.xml", "ppt/notesSlides/*.xml", "ppt/comments/*.xml", "ppt/diagrams/data*.xml" } },
+        { "odt ott", 'Z', { "content.xml", "styles.xml" } }, { "ods ots odp otp odg otg", 'Z', { "content.xml" } }, { "epub", 'Z', { "*.xhtml", "*.html", "*.htm" } }, { "rtf doc", 'R', {} },
     };
     const char *dot = strrchr(name, '.');
-    for (size_t i = 0; dot && i < sizeof all / sizeof *all; i++) if (!strcasecmp(dot, all[i].ending)) return &all[i];
+    size_t len = dot ? strlen(++dot) : 0;
+    for (size_t i = 0; len && i < sizeof all / sizeof *all; i++)
+        for (const char *end = all[i].endings; *end; end += strcspn(end, " "), end += *end == ' ') if (strcspn(end, " ") == len && !strncasecmp(dot, end, len)) return &all[i];
     return NULL;
 }
 
@@ -151,7 +157,7 @@ static char *path_for_unzip(const char *path) {
 
 // Whether a word can't go on behind the tag at `tag`. Word cuts one into pieces where its look changes.
 static bool parts_words(const char *tag, size_t len) {
-    static const char *const names[] = { "p", "br", "cr", "tab", "si", "is", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
+    static const char *const names[] = { "p", "br", "cr", "tab", "ptab", "si", "c", "author", "text", "tc", "tr", "td", "th", "li", "dt", "dd", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
     if (len && *tag == '/') tag++, len--;
     size_t n = 0;
     while (n < len && !strchr(" \t\r\n/>", tag[n])) if (tag[n++] == ':') tag += n, len -= n, n = 0;
@@ -159,17 +165,46 @@ static bool parts_words(const char *tag, size_t len) {
     return false;
 }
 
+// Whether the tag that begins at `tag` is called `name`, which may say where it comes from: w:p.
+static bool is_tag(const char *tag, const char *name) {
+    size_t len = strlen(name);
+    return *tag == '<' && !strncasecmp(tag + 1, name, len) && strchr(" \t\r\n/>", tag[1 + len]);
+}
+
+// Where `what` stands in the tag from `tag` to `end`, or NULL.
+static const char *in_tag(const char *tag, const char *end, const char *what) { return memmem(tag, (size_t)(end - tag), what, strlen(what)); }
+
+// The name of a sheet, which stands in its tag from `tag` to `end`, or NULL for any other tag.
+static const char *sheet_name(const char *tag, const char *end, bool tables) {
+    const char *key = is_tag(tag, "sheet") || is_tag(tag, "x:sheet") ? " name=\"" : tables && is_tag(tag, "table:table") ? " table:name=\"" : NULL;
+    const char *at = key ? in_tag(tag, end, key) : NULL;
+    return at ? at + strlen(key) : NULL;
+}
+
 // Leaves only the text of XML or HTML, in its place.
 static void drop_tags(char *text) {
     static const struct { const char *name, *is; } signs[] = { { "&amp;", "&" }, { "&lt;", "<" }, { "&gt;", ">" }, { "&quot;", "\"" }, { "&apos;", "'" }, { "&nbsp;", " " } };
+    // What is in these nobody sees: looks, numbers and formulas of cells, what Word fills in, and what moves on a slide.
+    static const char *const unseen[] = { "style", "script", "v", "x:v", "f", "x:f", "w:instrText", "p:attrName" };
     char *to = text;
+    const char *quote = NULL, *behind = NULL;
+    // A formula in the cell makes a text.
+    bool says = false, tables = strstr(text, "<office:spreadsheet");
     for (const char *c = text; *c;) {
+        if (c == quote) { *to++ = ' ', c = behind, quote = NULL; continue; }
         if (*c == '<') {
-            const char *end = strchr(c, '>'), *closed = !strncasecmp(c, "<style", 6) ? "</style" : !strncasecmp(c, "<script", 7) ? "</script" : !strncmp(c, "<v>", 3) ? "</v" : !strncmp(c, "<f>", 3) || !strncmp(c, "<f ", 3) ? "</f" : NULL;
+            const char *end = strchr(c, '>'), *closed = NULL;
             if (!end) break;
-            if (parts_words(c + 1, (size_t)(end - c - 1))) *to++ = ' ';
+            if (is_tag(c, "c") || is_tag(c, "x:c")) says = in_tag(c, end, " t=\"str\"");
+            const char *name = sheet_name(c, end, tables);
+            if (name && (quote = strchr(name, '"')) && quote < end) { *to++ = ' ', c = name, behind = end + 1; continue; }
+            quote = NULL;
+            for (size_t i = 0; i < sizeof unseen / sizeof *unseen && !closed; i++) if (is_tag(c, unseen[i])) closed = unseen[i];
+            if (says && (is_tag(c, "v") || is_tag(c, "x:v"))) closed = NULL;
+            if (is_tag(c, "w:noBreakHyphen")) *to++ = '-';
+            else if (parts_words(c + 1, (size_t)(end - c - 1))) *to++ = ' ';
             c = end + 1;
-            if (closed && end[-1] != '/') while (*c && strncasecmp(c, closed, strlen(closed))) c++;
+            if (closed && end[-1] != '/') while (*c && !(*c == '<' && c[1] == '/' && !strncasecmp(c + 2, closed, strlen(closed)))) c++;
             continue;
         }
         if (*c == '&') {
@@ -203,7 +238,7 @@ static void mend_text(char *text) {
 // --- What documents say, between two searches
 
 // Goes up when the same document would say something else, and is how the file begins.
-static const char kept_form[] = "3\0/\0";
+static const char kept_form[] = "4\0/\0";
 
 // The file has for each: when it changed, its path and its folded text, each with a zero behind.
 typedef struct { const char *path, *text; int64_t changed; } KeptText;

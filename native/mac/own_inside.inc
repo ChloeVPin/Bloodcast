@@ -27,7 +27,11 @@ static NSString *text_of_pdf(NSURL *url) {
 
 // The type is said, since macOS would fetch what a page of HTML names that only calls itself a document.
 static NSString *text_of_rich(NSURL *url) {
-    NSAttributedStringDocumentType type = [url.pathExtension.lowercaseString isEqual:@"rtf"] ? NSRTFTextDocumentType : NSDocFormatTextDocumentType;
+    // Many programs give an RTF the ending of Word.
+    char begin[5] = "";
+    int fd = open(url.fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
+    if (fd >= 0) (void)!read(fd, begin, sizeof begin), close(fd);
+    NSAttributedStringDocumentType type = !memcmp(begin, "{\\rtf", sizeof begin) ? NSRTFTextDocumentType : NSDocFormatTextDocumentType;
     return [[NSAttributedString alloc] initWithURL:url options:@{ NSDocumentTypeDocumentOption: type } documentAttributes:nil error:nil].string;
 }
 
