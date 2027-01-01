@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 static uint32_t cookie;
+static const char *cookie_path; // the path that gave it: some desktops only have the older one.
 static int lock = -1;
 
 static DBusMessage *ask(DBusConnection *bus, DBusMessage *call) {
@@ -20,6 +21,7 @@ static bool hold_display(void) {
         dbus_message_append_args(call, DBUS_TYPE_STRING, &who, DBUS_TYPE_STRING, &why, DBUS_TYPE_INVALID);
         DBusMessage *answer = ask(bloodcast_bus(), call);
         if (answer) dbus_message_get_args(answer, NULL, DBUS_TYPE_UINT32, &cookie, DBUS_TYPE_INVALID), dbus_message_unref(answer);
+        if (cookie) cookie_path = paths[i];
     }
     return cookie;
 }
@@ -41,10 +43,11 @@ static bool hold_system(void) {
 
 uint64_t bloodcast_stay_awake(uint64_t on) {
     if (cookie) {
-        DBusMessage *call = dbus_message_new_method_call("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "UnInhibit");
+        DBusMessage *call = dbus_message_new_method_call("org.freedesktop.ScreenSaver", cookie_path ?: "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "UnInhibit");
         dbus_message_append_args(call, DBUS_TYPE_UINT32, &cookie, DBUS_TYPE_INVALID);
         bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
         cookie = 0;
+        cookie_path = NULL;
     }
     if (lock >= 0) close(lock), lock = -1;
     if (!on) return 1;
