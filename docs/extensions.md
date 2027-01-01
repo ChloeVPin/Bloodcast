@@ -216,7 +216,7 @@ A command with `every` can run while the search is closed. The user turns that o
 
 ## The lock
 
-The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB or is not done in time is ended.
+The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB (64 MB on Linux) or is not done in time is ended.
 
 ## Into the marketplace
 
