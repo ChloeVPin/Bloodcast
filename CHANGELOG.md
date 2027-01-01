@@ -206,6 +206,10 @@
 - Scripts hide a password while you type it, and those without a first line run with the program for their ending
 - Bookmarks that Chrome keeps in your account are found, and calls whose link a mail program has wrapped can be joined
 - `today` and `yesterday` find screenshots in your language, remarks in the SSH settings are no longer computers, and notes from Windows have the right title
+- On Linux, files on sticks and other disks are found on Fedora, Arch and openSUSE, and in Documents, Pictures and the like when these are on another disk
+- On Linux, files with very long names go to the Trash, commands open in QTerminal, LXTerminal, Terminator and more terminals, and an app whose program was deleted is no longer listed
+- Notes and snippets may end in `.markdown`, a choice of a script may have a number as its value, and `kind:word` and `kind:excel` find files of Office
+- The bookmarks of more browsers from Flatpak and Snap are found, and importing the same export twice shows no clash
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 
