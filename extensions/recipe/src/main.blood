@@ -765,6 +765,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Rand
 
 /// Written beside it first, so that a list is never half there.
 priv fn write(k: Kept) -> bool needs { std.sys.Fs } {
+    // One that can't be read counted as empty. What is in it stays.
+    let was: Option<str> = try std.sys.Fs.read_text("${k.name}.txt")
+    if was is .None && (std.sys.Fs.exists("${k.name}.txt") ?? true) { return false }
     let half = ".${k.name}.half"
     let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, 384u32)
     let whole = match move opened {
