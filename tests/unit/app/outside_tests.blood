@@ -95,7 +95,7 @@ test "a folder's newest write time is the one that counts" {
             let _ = files_mark(mut last)
             let newest = try std.sys.Fs.stat("$dir/New.md")
             let older = try std.sys.Fs.stat("$dir/Old.md")
-            assert newest is .Ok(n) && older is .Ok(o) && n.modified.ns > o.modified.ns && last == n.modified.ns
+            assert newest is .Ok(n) && older is .Ok(o) && n.changed.ns > o.changed.ns && last == n.changed.ns
         }
         tmp.close_quiet()
     }
