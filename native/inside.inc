@@ -115,12 +115,15 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
 
 // --- Documents
 
-typedef struct { const char *ending; char how; const char *parts[4]; } DocumentKind;
+#define DOCUMENT_PARTS 6
+
+// What is in `more` is read behind the `parts`, wherever it stands in the archive.
+typedef struct { const char *ending; char how; const char *parts[DOCUMENT_PARTS], *more; } DocumentKind;
 
 // How the text of a document is got at: P as a PDF, Z from the `parts` of an archive, R as macOS reads it. NULL for any other file.
 static const DocumentKind *document_kind(const char *name) {
     static const DocumentKind all[] = {
-        { ".pdf", 'P', {} }, { ".docx", 'Z', { "word/document.xml", "word/footnotes.xml" } }, { ".xlsx", 'Z', { "xl/sharedStrings.xml" } }, { ".pptx", 'Z', { "ppt/slides/slide*.xml", "ppt/notesSlides/*.xml" } },
+        { ".pdf", 'P', {} }, { ".docx", 'Z', { "word/document.xml", "word/footnotes.xml", "word/endnotes.xml", "word/comments.xml", "word/header*.xml", "word/footer*.xml" } }, { ".xlsx", 'Z', { "xl/sharedStrings.xml" }, "xl/worksheets/sheet*.xml" }, { ".pptx", 'Z', { "ppt/slides/slide*.xml", "ppt/notesSlides/*.xml" } },
         { ".odt", 'Z', { "content.xml" } }, { ".ods", 'Z', { "content.xml" } }, { ".odp", 'Z', { "content.xml" } }, { ".epub", 'Z', { "*.xhtml", "*.html", "*.htm" } }, { ".rtf", 'R', {} }, { ".doc", 'R', {} },
     };
     const char *dot = strrchr(name, '.');
@@ -148,7 +151,7 @@ static char *path_for_unzip(const char *path) {
 
 // Whether a word can't go on behind the tag at `tag`. Word cuts one into pieces where its look changes.
 static bool parts_words(const char *tag, size_t len) {
-    static const char *const names[] = { "p", "br", "cr", "tab", "si", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
+    static const char *const names[] = { "p", "br", "cr", "tab", "si", "is", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
     if (len && *tag == '/') tag++, len--;
     size_t n = 0;
     while (n < len && !strchr(" \t\r\n/>", tag[n])) if (tag[n++] == ':') tag += n, len -= n, n = 0;
@@ -162,7 +165,7 @@ static void drop_tags(char *text) {
     char *to = text;
     for (const char *c = text; *c;) {
         if (*c == '<') {
-            const char *end = strchr(c, '>'), *closed = !strncasecmp(c, "<style", 6) ? "</style" : !strncasecmp(c, "<script", 7) ? "</script" : NULL;
+            const char *end = strchr(c, '>'), *closed = !strncasecmp(c, "<style", 6) ? "</style" : !strncasecmp(c, "<script", 7) ? "</script" : !strncmp(c, "<v>", 3) ? "</v" : !strncmp(c, "<f>", 3) || !strncmp(c, "<f ", 3) ? "</f" : NULL;
             if (!end) break;
             if (parts_words(c + 1, (size_t)(end - c - 1))) *to++ = ' ';
             c = end + 1;
@@ -200,7 +203,7 @@ static void mend_text(char *text) {
 // --- What documents say, between two searches
 
 // Goes up when the same document would say something else, and is how the file begins.
-static const char kept_form[] = "2\0/\0";
+static const char kept_form[] = "3\0/\0";
 
 // The file has for each: when it changed, its path and its folded text, each with a zero behind.
 typedef struct { const char *path, *text; int64_t changed; } KeptText;

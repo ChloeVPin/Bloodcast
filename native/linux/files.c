@@ -262,12 +262,28 @@ static void take_recent(void *data, const char *path, time_t when) {
 
 #include "../inside.inc"
 
+// What up to `count` parts called `names` are in the archive, to free.
+static char *parts_of(char *archive, const char *const *names, size_t count, int *ended) {
+    char *command[DOCUMENT_PARTS + 6] = { "timeout", "10", "unzip", "-p", archive };
+    for (size_t i = 0; i < count && names[i]; i++) command[5 + i] = (char *)names[i];
+    return bloodcast_said_by(command, 16 * INSIDE_MOST, ended);
+}
+
 // What the document at `path` says, folded, or NULL when that is still not known. One that is broken or locked says nothing.
 static char *document_text(const char *path, const DocumentKind *kind) {
     char *archive = path_for_unzip(path);
     int ended;
     char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL }, 16 * INSIDE_MOST, &ended)
-        : bloodcast_said_by((char *[]){ "timeout", "10", "unzip", "-p", archive, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }, 16 * INSIDE_MOST, &ended);
+        : parts_of(archive, kind->parts, DOCUMENT_PARTS, &ended);
+    if (said && kind->more && ended < 4) {
+        char *more = parts_of(archive, &kind->more, 1, &ended);
+        size_t len = strlen(said), rest = more ? strlen(more) + 1 : 0;
+        said = realloc(said, len + rest + 1);
+        if (!said) abort();
+        if (more) memcpy(said + len, more, rest);
+        else ended = 100;
+        free(more);
+    }
     free(archive);
     // `timeout` ends with 124 and more when it stopped it or it is not there, and unzip with 4 to 8 when there is no memory.
     if (!said || ended >= 100 || (kind->how == 'Z' && ended >= 4 && ended <= 8)) return free(said), NULL;

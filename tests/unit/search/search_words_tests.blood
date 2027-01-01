@@ -66,3 +66,8 @@ test "a damaged pinyin file is no reading rather than a trap" {
     let p = pinyin_of("a b\n$codes\n")
     assert pinyin_score(p, "ab", "一") == -1 && pinyin_score(p, "ab", "丁") == -1
 }
+
+test "a word starts behind signs beyond ASCII too" {
+    for (text, word) in [("📌Budget", "Budget"), ("أحمد،محمد", "محمد"), ("one—two", "two"), ("「two」", "two"), ("x，y", "y")] { assert is_boundary(text, text.find(word) ?? 0u64) }
+    for (text, word) in [("éclair", "clair"), ("übung", "bung"), ("дом", "ом")] { assert !is_boundary(text, text.find(word) ?? 0u64) }
+}

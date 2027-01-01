@@ -30,3 +30,11 @@ test "what was found stays while it is of the kind that is typed" {
     }
     assert wrong == ""
 }
+
+test "an ending that is asked for is at the end" {
+    for (path, fits) in [("/a/annual.pdf", true), ("/a/ANNUAL.PDF", true), ("/a/annual.pdf.zip", false), ("/a/annual.pdf.notes", false)] {
+        for q in ["kind:pdf", "annual kind:pdf"] { assert ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) == fits }
+        assert ends_as_asked(sought("annual .pdf"), Found { path: path.clone(), kind: "t" })
+    }
+    for (q, path) in [("kind:doc", "/a/b.docx"), ("kind:tar.gz", "/a/b.tar.gz"), ("kind:gz", "/a/b.tar.gz")] { assert ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) }
+}

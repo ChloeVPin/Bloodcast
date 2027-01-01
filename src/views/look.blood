@@ -191,8 +191,7 @@ priv fn spaced(text: str) -> str {
     let out = ""
     for c in plain(text).chars() {
         let letter = (c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32)
-        // Beyond ASCII those are the signs of Latin-1, and dashes, dots, currencies and arrows.
-        let sign = if c < 128u32 { !letter } else { (c < 0xC0u32 && c != 0xAAu32 && c != 0xB5u32 && c != 0xBAu32) || (c >= 0x2010u32 && c < 0x2C00u32) || (c >= 0x3000u32 && c < 0x3004u32) }
+        let sign = if c < 128u32 { !letter } else { is_far_sign(c) }
         if !sign { std.text.push_scalar(mut out, c) } else if out.len() > 0u64 && !out.ends_with(" ") { out.push(" ") }
     }
     out.trim()
@@ -233,10 +232,12 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
     // Those of a longer list, which was asked for a moment ago, wait for no answer to go.
     let most = if s.mode is .All && s.only != "file" { FEW } else { s.look.found.len() }
     let section = if s.mode is .Files && q.len() == 0u64 { "Recent" } else if s.look.more && !early { "Files, the first $MOST_FILES" } else { "Files" }
+    let want = if shots || s.only == BY_TEXT { Sought {} } else { sought(q) }
     let n: u64 = 0
     for i in 0..s.look.found.len() {
         if n == most { break }
         let f = s.look.found[i]
+        if !ends_as_asked(want, f) { continue }
         let name = file_name(f.path)
         let asked_for = !shots && is_asked_for(q, f)
         // Whether one still says what is typed is not known before the answer.

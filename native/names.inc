@@ -139,6 +139,16 @@ static void split_words(Words *w, const char *query) {
 // Chinese, Japanese and Thai have no spaces between words.
 static bool is_unspaced(uint32_t u) { return (u >= 0xE00 && u < 0xF00) || (u >= 0x2E80 && u < 0xAC00) || (u >= 0xF900 && u < 0xFB00) || (u >= 0x20000 && u < 0x40000); }
 
+// Whether `u`, which is not in ASCII, is a sign and no letter: a dash, a quotation mark, an arrow, an emoji, an Arabic comma. `is_far_sign` in search.blood has the same.
+static bool is_far_sign(uint32_t u) {
+    static const uint32_t signs[][2] = {
+        {0xA0, 0xA9}, {0xAB, 0xB4}, {0xB6, 0xB9}, {0xBB, 0xBF}, {0xD7, 0xD7}, {0xF7, 0xF7}, {0x55A, 0x55F}, {0x589, 0x58A}, {0x5BE, 0x5BE}, {0x5F3, 0x5F4}, {0x60C, 0x60D}, {0x61B, 0x61F}, {0x66A, 0x66D},
+        {0x6D4, 0x6D4}, {0x964, 0x965}, {0x2000, 0x2BFF}, {0x3000, 0x3003}, {0x3008, 0x3020}, {0xFF01, 0xFF0F}, {0xFF1A, 0xFF20}, {0x1F000, 0x1FBFF},
+    };
+    for (size_t i = 0; i < sizeof signs / sizeof *signs; i++) if (u >= signs[i][0] && u <= signs[i][1]) return true;
+    return false;
+}
+
 static bool starts_word(const char *name, const char *at) {
     if (at == name) return true;
     if ((uint8_t)at[-1] < 0x80 && !isalnum((uint8_t)at[-1])) return true;
@@ -147,8 +157,7 @@ static bool starts_word(const char *name, const char *at) {
     const char *before = at - 1;
     while (before > name && ((uint8_t)*before & 0xC0) == 0x80) before--;
     uint32_t u = letter_at(before);
-    // Quotation marks, dashes, arrows and other signs.
-    return is_unspaced(u) || (u >= 0xA0 && u < 0xC0 && u != 0xAA && u != 0xB5 && u != 0xBA) || (u >= 0x2000 && u < 0x2C00);
+    return is_unspaced(u) || is_far_sign(u);
 }
 
 static size_t letters_of(const char *text, size_t len) {

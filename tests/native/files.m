@@ -476,6 +476,10 @@ static void check_inside(NSString *folder) {
     write_to(in, @"xl/sharedStrings.xml", @"<sst><si><r><t>zqwal</t></r><r><t>rus</t></r></si><si><t>R&amp;D &#x7A;qcell</t></si></sst>", 0);
     write_to(in, @"ppt/slides/slide1.xml", @"<p:sld><a:p><a:r><a:t>zqwalrus</a:t></a:r></a:p><a:p><a:r><a:t>zqslide</a:t></a:r></a:p></p:sld>", 0);
     write_to(in, @"OEBPS/one.xhtml", @"<html><style>zqstyle</style><p>zqwalrus</p><p>zqbook</p></html>", 0);
+    write_to(in, @"other/xl/worksheets/sheet1.xml", @"<c t=\"inlineStr\"><is><t>zqinline</t></is></c><c t=\"inlineStr\"><is><t>zqnext</t></is></c><c><f>SUM(zqsum)</f><v>zqnumber</v></c><c><f t=\"shared\">zqsum</f><v>7</v></c>", 0);
+    write_to(in, @"other/word/document.xml", @"<w:p>zqbody</w:p>", 0), write_to(in, @"other/word/header1.xml", @"<w:p>zqheader</w:p>", 0);
+    ran(@"/usr/bin/zip", @[@"-qrm", @"../inline.xlsx", @"xl"], [in stringByAppendingPathComponent:@"other"]), ran(@"/usr/bin/zip", @[@"-qrm", @"../head.docx", @"word"], [in stringByAppendingPathComponent:@"other"]);
+    write_to(in, @"signs.txt", @"📌zqpin and أحمد،محمد", 12);
     ran(@"/usr/bin/zip", @[@"-qrm", @"sheet.xlsx", @"xl"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"slides.pptx", @"ppt"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"book.epub", @"OEBPS"], in);
     draw_pdf([in stringByAppendingPathComponent:@"paper.pdf"], @[@"First page", @"A zqwalrus in the zqoffice, and an exam-\nple of zqfinancial offers"]);
     write_to(in, @"broken.pdf", @"%PDF-1.7 zqwalrus", 0);
@@ -498,10 +502,10 @@ static void check_inside(NSString *folder) {
     check_handles(in);
     check_given_up(in);
     // With the broken one, and the sheet that is there already.
-    expect(@"documents that are kept", @(documents_kept()).stringValue, @"10");
+    expect(@"documents that are kept", @(documents_kept()).stringValue, @"12");
     struct { NSString *query, *names; } asked[] = {
         { @"ZQWALRUS cafe", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqsecond line", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqcell r&d", @"sheet.xlsx" }, { @"zqslide", @"slides.pptx" }, { @"zqbook", @"book.epub" }, { @"zqstyle", @"" },
-        { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"sedinta", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
+        { @"zqinline zqnext", @"inline.xlsx" }, { @"zqsum", @"" }, { @"zqnumber", @"" }, { @"zqbody zqheader", @"head.docx" }, { @"zqpin", @"signs.txt" }, { @"محمد", @"signs.txt" }, { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"sedinta", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
         { @"zqle café", @"le.txt" }, { @"zqle 今日", @"le.txt" }, { @"zqbe café", @"be.txt" }, { @"zqno café", @"no.txt" }, { @"zqmark café", @"bom.txt" }, { @"zqlatin café", @"latin.txt" }, { @"zqbin", @"" },
     };
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);

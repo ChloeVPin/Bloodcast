@@ -44,24 +44,29 @@ static void stop_task(NSTask *t) {
     waitpid(pid, NULL, 0);
 }
 
-static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
+// Puts what `names` are in the archive at `path` behind `all`.
+static bool add_parts(NSMutableData *all, NSString *path, NSArray<NSString *> *names) {
     NSTask *t = [NSTask new];
     t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/unzip"];
     char *archive = path_for_unzip(path.fileSystemRepresentation);
-    NSMutableArray<NSString *> *arguments = [NSMutableArray arrayWithObjects:@"-p", @(archive), nil];
+    t.arguments = [@[@"-p", @(archive)] arrayByAddingObjectsFromArray:names];
     free(archive);
-    for (int i = 0; i < 4 && kind->parts[i]; i++) [arguments addObject:@(kind->parts[i])];
-    t.arguments = arguments;
     NSPipe *out = [NSPipe pipe];
     t.standardInput = NSFileHandle.fileHandleWithNullDevice;
     t.standardOutput = out;
     t.standardError = NSFileHandle.fileHandleWithNullDevice;
-    if (![t launchAndReturnError:nil]) return nil;
-    NSMutableData *all = [NSMutableData data];
+    if (![t launchAndReturnError:nil]) return false;
     for (NSData *some; all.length < 16 * INSIDE_MOST && (some = out.fileHandleForReading.availableData).length;) [all appendData:some];
     [out.fileHandleForReading closeFile];
     stop_task(t);
-    return all;
+    return true;
+}
+
+static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (size_t i = 0; i < DOCUMENT_PARTS && kind->parts[i]; i++) [names addObject:@(kind->parts[i])];
+    NSMutableData *all = [NSMutableData data];
+    return add_parts(all, path, names) && (!kind->more || add_parts(all, path, @[@(kind->more)])) ? all : nil;
 }
 
 // What the document at `path` says, folded and on one line, or nil when nothing here could read it.

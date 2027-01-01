@@ -10,6 +10,8 @@ pub struct Sought {
     pub words: str = ""
     /// A kind was asked for, be it by an ending.
     pub narrowed: bool = false
+    /// How the last ending of the name begins, or `""` for any.
+    pub ending: str = ""
 }
 
 /// What `typed` looks for. A kind that is no word for many is an ending: `kind:pdf`.
@@ -24,7 +26,10 @@ pub fn sought(typed: str) -> Sought {
         }
         kind = kind[5u64..].clone()
         out.narrowed = true
-        if KIND_WORDS.find_index(|k| k.1.split("|").contains(kind)) is .Some(i) { out.kind = KIND_WORDS[i].0.clone() } else { words.push(".$kind") }
+        if KIND_WORDS.find_index(|k| k.1.split("|").contains(kind)) is .Some(i) { out.kind = KIND_WORDS[i].0.clone() } else {
+            out.ending = ".$kind"
+            words.push(".$kind")
+        }
     }
     out.words = std.text.join(words, " ").trim().clone()
     out
@@ -41,6 +46,17 @@ priv fn folder_named(q: str) -> str {
     if !first && !says_folder(words[n - 1u64]) { return "" }
     words = [words[i].clone() for i in (if first { 1u64 } else { 0u64 })..(if first { n } else { n - 1u64 })]
     std.text.join(words, " ")
+}
+
+/// Whether `f` has the ending that was asked for: docx for `kind:doc`, but not pdf.zip for `kind:pdf`, which what looks for files finds too.
+pub fn ends_as_asked(want: Sought, f: Found) -> bool {
+    let name = file_name(f.path)
+    let from: u64 = 0
+    while find_ci(want.ending, name, from) is .Some(at) {
+        from = at + 1u64
+        if want.ending.len() == 0u64 || !name[at + want.ending.len()..].contains(".") { return true }
+    }
+    false
 }
 
 /// Whether `f` still fits `q`, which is plain, before the answer to it is there.
