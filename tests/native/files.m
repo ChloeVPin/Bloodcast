@@ -374,6 +374,17 @@ static void check_inside(NSString *folder) {
         { @"zqle café", @"le.txt" }, { @"zqle 今日", @"le.txt" }, { @"zqbe café", @"be.txt" }, { @"zqno café", @"no.txt" }, { @"zqmark café", @"bom.txt" }, { @"zqlatin café", @"latin.txt" }, { @"zqbin", @"" },
     };
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);
+    NSMutableData *novel = [NSMutableData dataWithLength:INSIDE_MOST + 9];
+    memset(novel.mutableBytes, 'a', novel.length);
+    expect(@"nothing found, and no long text there", says_it(@"zqnowhere", @""), @"");
+    write_bytes(in, @"picture.dat", [NSMutableData dataWithLength:INSIDE_MOST + 9], 12);
+    let_list_age();
+    expect(@"nothing found, and what is long is no text", says_it(@"zqnowhere", @""), @"");
+    write_bytes(in, @"novel.txt", novel, 12);
+    let_list_age();
+    expect(@"nothing found, and a text that is too long", says_it(@"zqnowhere", @"?"), @"?");
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"novel.txt"] error:nil];
+    let_list_age();
     struct stat kept;
     if (stat(documents_path().fileSystemRepresentation, &kept) || (kept.st_mode & 0777) != 0600) puts("FAIL  files: others can read what documents say"), g_bad = 1;
     [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"paper.pdf"] error:nil];
@@ -393,9 +404,6 @@ static void check_inside(NSString *folder) {
     close(old);
     expect(@"documents after an older Bloodcast", says_it(@"zqbook", @"book.epub"), @"book.epub");
     NSString *lockfx = [in stringByAppendingPathComponent:@"lockfx"], *bombfx = [in stringByAppendingPathComponent:@"bombfx"];
-    write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
-    ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
-    [NSFileManager.defaultManager removeItemAtPath:lockfx error:nil];
     NSMutableData *huge = [NSMutableData dataWithLength:18 * 1024 * 1024];
     memset(huge.mutableBytes, 'z', huge.length);
     memcpy(huge.mutableBytes, "zqbombword", 10);
@@ -403,6 +411,13 @@ static void check_inside(NSString *folder) {
     [huge writeToFile:[bombfx stringByAppendingPathComponent:@"word/document.xml"] atomically:NO];
     ran(@"/usr/bin/zip", @[@"-q", [in stringByAppendingPathComponent:@"bomb.docx"], @"word/document.xml"], bombfx);
     [NSFileManager.defaultManager removeItemAtPath:bombfx error:nil];
+    let_list_age();
+    expect(@"nothing found, and a document that is too long", says_it(@"zqnowhere", @"?"), @"?");
+    expect(@"a zip bomb is bounded", says_it(@"zqbombword", @"bomb.docx"), @"bomb.docx");
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"bomb.docx"] error:nil];
+    write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
+    ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
+    [NSFileManager.defaultManager removeItemAtPath:lockfx error:nil];
     NSDictionary *lockinfo = @{(__bridge NSString *)kCGPDFContextUserPassword: @"secret", (__bridge NSString *)kCGPDFContextOwnerPassword: @"owner"};
     CGRect page = CGRectMake(0, 0, 600, 400);
     CGContextRef locked = CGPDFContextCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:[in stringByAppendingPathComponent:@"locked.pdf"]], &page, (__bridge CFDictionaryRef)lockinfo);
@@ -416,7 +431,6 @@ static void check_inside(NSString *folder) {
     let_list_age();
     expect(@"a locked document", says_it(@"zqlockedword", @""), @"");
     expect(@"a locked PDF", says_it(@"zqlockedpdf", @""), @"");
-    expect(@"a zip bomb is bounded", says_it(@"zqbombword", @"bomb.docx"), @"bomb.docx");
     pid_t kids[64];
     if (proc_listchildpids(getpid(), kids, sizeof kids) > 0) puts("FAIL  files: a reader stays behind"), g_bad = 1;
     bloodcast_own_list(0);

@@ -19,6 +19,17 @@ priv fn gallery() -> State {
     s
 }
 
+test "a word that is in no file may be at the end of a long text" {
+    let s = State { mode: .Files, only: BY_TEXT }
+    s.query = "invoice"
+    s.look.asked = wanted_files(s)
+    let asked = s.look.asked.replace("\n", "\t")
+    take_found(mut s, asked)
+    assert empty_subtitle(s).starts_with("No file has “invoice” in it. Press")
+    take_found(mut s, "$asked\n?\tlong")
+    assert empty_subtitle(s) == "No file has “invoice” in it. Texts of more than 1 MB were not read to the end"
+}
+
 test "a list of files that ends before all of them says so, and one that is whole does not" {
     for (there, shown, heading) in [(90u64, 90u64, "Files"), (91u64, 90u64, "Files, the first 90")] {
         let s = State { mode: .Files }

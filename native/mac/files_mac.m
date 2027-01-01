@@ -321,11 +321,12 @@ static bool spotlight_knows(NSString *place) {
 }
 
 static NSString *refused_folder(int as);
+static bool was_cut_short(void);
 
 // Hands over what was found, or why there is nothing, unless something newer than `mine` was asked for.
 static void hand_over(NSArray<NSString *> *asked, NSArray<NSString *> *lines, uint64_t mine) {
     if (!lines.count) {
-        NSString *why = [asked[3] hasSuffix:@"o"] ? refused_folder(EPERM) : spotlight_knows(NSHomeDirectory()) ? nil : @"spotlight";
+        NSString *why = [asked[3] hasSuffix:@"o"] ? refused_folder(EPERM) ?: [asked[1] isEqualToString:@"w"] && was_cut_short() ? @"long" : nil : spotlight_knows(NSHomeDirectory()) ? nil : @"spotlight";
         if (why) lines = @[[@"?\t" stringByAppendingString:why]];
     }
     NSString *all = [[@[[asked componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
@@ -359,7 +360,7 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
 }
 
 // Writes what was found, once: a line with the request, its parts separated by tabs, then for each file its path,
-// kind, time and size. When there is none, "?" and why: "spotlight" or the folder that macOS guards. Returns the length, or 0 while there is nothing new. When `out` is too small it only
+// kind, time and size. When there is none, "?" and why: "spotlight", the folder that macOS guards, or "long" when texts were not read to their end. Returns the length, or 0 while there is nothing new. When `out` is too small it only
 // returns the length.
 uint64_t bloodcast_found(uint8_t *out, size_t cap) {
     if (!g_found) return 0;
@@ -407,6 +408,8 @@ static NSArray<NSString *> *lines_in(VNImageRequestHandler *picture, BOOL correc
 }
 
 #include "own_inside.inc"
+
+static bool was_cut_short(void) { return g_cut_short; }
 
 uint64_t bloodcast_reader(void) {
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;

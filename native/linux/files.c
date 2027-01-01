@@ -271,6 +271,7 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     Text out = {};
     bloodcast_add(&out, ask->all);
     size_t listed = 0, told = 0;
+    g_cut_short = false;
     uint64_t next = bloodcast_now_ns() + 100000000ull, step = 200000000ull;
     for (size_t i = 0; raw && folded && words.count && i < hits.count && listed < LISTED && !is_newer(mine); i++) {
         struct stat st;
@@ -285,7 +286,7 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
             char *read = text ? NULL : document_text(path, kind);
             if (read) keep_text(file, st.st_mtime, path, read);
             else if (!text) give_up(path, st.st_mtime);
-            fits = (text || read) && says(text ?: read, &words);
+            fits = (text || read) && document_says(text ?: read, &words);
             free(read);
         } else fits = file_says(path, &words, raw, folded, &st);
         if (fits) add_line(&out, path, letter_by_name(x, e), st.st_mtime, st.st_size), listed++;
@@ -296,6 +297,7 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
             step *= 2;
         }
     }
+    if (!listed && g_cut_short) bloodcast_add(&out, "\n?\tlong");
     close_texts(&kept);
     free(raw), free(folded), free(folder), free(file), free(hits.all);
     tell(mine, out.data);
