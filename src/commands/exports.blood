@@ -24,7 +24,7 @@ pub fn taken_from(own: Own) -> Taken {
     for f in own.snippets {
         let .Some(text) = f.text else { continue }
         let name = snippet_name(f.file)
-        out.snippets.push(Exported { name, body: text.clone(), extra: aliases.lookup_str("snip:$name") ?? "" })
+        out.snippets.push(Exported { name, body: without_mark(text), extra: aliases.lookup_str("snip:$name") ?? "" })
     }
     for c in own_commands(own.commands) {
         if c.entry.kind == "url" || c.entry.kind == "app" { out.links.push(Exported { name: c.entry.name.clone(), body: as_theirs(c.entry.value) }) }

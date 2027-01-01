@@ -248,6 +248,9 @@ test "a snippet in a folder is replaced where it is, and comes back there" {
         run_import(mut p)
         assert file_now("snippets/work/Address.md") != "1 Example Street\n" && file_now("snippets/Address.md") == "(none)"
         assert [o.key.clone() for o in taken_from(read_files()).snippets if o.name == "Address"].len() == 1u64
+        std.sys.write_text("${tester()}/snippets/Marked.txt", "\u{FEFF}Hello")?
+        assert [o.body.clone() for o in taken_from(read_files()).snippets if o.name == "Marked"] == ["Hello"]
+        std.sys.Fs.remove("${tester()}/snippets/Marked.txt")?
         // The record is taken for ours, and the folder is made again.
         std.sys.Fs.remove_tree("${tester()}/snippets/work")?
         run_undo(mut p)
