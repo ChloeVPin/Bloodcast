@@ -72,6 +72,7 @@ priv const NAMED: i64 = 970
 /// Put what `typed` asks for in the place of the row that would turn it the other way round.
 pub fn add_state(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
     let .Some((name, on)) = asked_state(typed) else { return }
+    if !s.prefs.system || s.hidden.contains("sys:$name") { return }
     let .Some(i) = s.system.find_index(|e| e.name == name) else { return }
     let e = s.system[i].clone()
     let title = state_title(name, on)

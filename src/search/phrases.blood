@@ -160,9 +160,9 @@ priv fn window_order(typed: str) -> str {
 
 fn add_window_order(mut out: Vec<ResultItem>, s: State, typed: str) {
     let order = window_order(typed)
-    if order.len() == 0u64 { return }
+    if order.len() == 0u64 || !s.prefs.system { return }
     for (spot, name, icon) in window_commands() {
-        if !spot.is_possible(s.windows.powers) || !eq_ci(name, order) && !window_words(spot).split(", ").any(|w| eq_ci(w, order)) { continue }
+        if !spot.is_possible(s.windows.powers) || s.hidden.contains("sys:$name") || !eq_ci(name, order) && !window_words(spot).split(", ").any(|w| eq_ci(w, order)) { continue }
         out.push(ResultItem { kind: .System, title: name.clone(), note: "Window", payload: icon.clone(), action: .Arrange(spot), score: MEANT, key: "sys:$name" })
     }
 }

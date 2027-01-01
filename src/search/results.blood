@@ -922,13 +922,13 @@ pub fn rebuild(mut s: State) {
                 drop_scattered(mut out, sure || asked != typed)
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
-                add_volume(mut out, asked)
+                if s.prefs.system { add_volume(mut out, asked) }
                 add_next_event(mut out, s, asked, SUM_SCORE)
                 add_found_notes(mut out, s, f, false)
                 add_noted(mut out, s, whole_asked(s, asked), MEANT)
                 add_begun(mut out, s, asked, MEANT)
                 add_reachable(mut out, s, asked)
-                add_awake(mut out, s, asked)
+                if s.prefs.system { add_awake(mut out, s, asked) }
                 // Coffee has an "off" in it.
                 if ends_awake(asked) { out.retain(|r| !(r.action is .Carry(.KeepAwake(_)))) }
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
