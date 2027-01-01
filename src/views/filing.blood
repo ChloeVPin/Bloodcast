@@ -120,7 +120,8 @@ pub fn chosen_folder(s: State) -> str {
 /// with 19 or 20 when Bloodcast may not write where it goes or where it is, with 21 when the folder is gone, with 28 when
 /// the disk is full, and prints why it failed otherwise. A name that only gets other capitals is the same file on most Macs.
 ///
-/// A copy has a hidden name until it is whole, also on the way to another disk, where the original goes last.
+/// A copy has a hidden name until it is whole, also on the way to another disk, where the original goes last. One beside
+/// its original takes the next number when its name is taken, and prints its path then.
 pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     let stat = os.pick("/usr/bin/stat -f", "stat -c")
     // Another one from the PATH may not know the flags of a Mac.
@@ -129,6 +130,9 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     // Not `-ef`: for that a link is the file it leads to, which would be written over.
     let same = if moves { "[ \"$$($stat %d:%i \"$$from\")\" = \"$$($stat %d:%i \"$$to\")\" ]" } else { "false" }
     let source = if moves { "[ -w ${shell_quoted(parent_of(from))} ] || ends 20" } else { ":" }
+    let end = ending_of(file_name(to))
+    let beside = deal is .Copy && to == path_in(parent_of(from), copy_name(file_name(from)))
+    let next = if beside { "n=2; more=; while there \"$$to\"; do to=${shell_quoted("${to[0u64..to.len() - end.len()]} ")}$$n${shell_quoted(end)}; more=$$to; n=$$((n + 1)); done" } else { ":" }
     let out: Vec<str> = [
         "from=${shell_quoted(from)}; to=${shell_quoted(to)}; dir=${shell_quoted(parent_of(to))}; how=-n; half=; mark="
         "there() { [ -e \"$$1\" ] || [ -L \"$$1\" ]; }"
@@ -141,6 +145,7 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         // Not every `mv -n` says that it left something alone.
         "named() { why=$$(LC_ALL=C command mv ${os.pick("", "-T ")}$$how -- \"$$1\" \"$$to\" 2>&1); code=$$?; if [ $$how = -n ] && there \"$$1\"; then there \"$$to\" && ends 17; code=1; fi; [ $$code = 0 ] || fails; }"
         "there \"$$from\" || exit 18"
+        next
         "if there \"$$to\"; then $same && how=-f || exit 17; fi"
         "[ -d \"$$dir\" ] || exit 21"
     ]
@@ -169,6 +174,7 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     if os is .Mac { out.push("[ -z \"$$shut\" ] || /bin/chmod u-w \"$$to\"; [ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
     if moves { out.push("${os.pick("/bin/sync", "sync -f \"$$dir\"")}; why=$$(LC_ALL=C command rm -rf -- \"$$from\" 2>&1) || fails") }
     out.push("drop")
+    if beside { out.push("printf %s \"$$more\"") }
     std.text.join(out, "\n")
 }
 
@@ -207,6 +213,11 @@ pub fn filing_ended(mut s: State, run: u64, code: u64, why: str) {
     s.look.here = ""
     if code == 0u64 {
         if !(f.deal is .Copy) { s.look.found.retain(|x| x.path != f.from) }
+        if f.deal is .Copy && why.len() > 0u64 {
+            let shown = s.query == typed_as(s, f.to)
+            f.to = why.clone()
+            if shown { update(mut s, .SetQuery(typed_as(s, f.to))) }
+        }
         s.told = done_text(f)
     } else {
         s.notice = failed_text(s, f, code, why)

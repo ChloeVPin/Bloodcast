@@ -67,6 +67,16 @@ test "a copy is whole, and nothing is written over" {
 }
 
 @tag("mac")
+test "a second copy beside the original gets a number" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
+        let again = filed_for_real("echo 1 > 'a copy.txt'; echo 2 > 'a copy 2.txt'; echo 3 > a.txt", .Copy, "a.txt", "a copy.txt", "cat 'a copy.txt' 'a copy 2.txt' 'a copy 3.txt'; ls | wc -l | tr -d ' '")
+        assert again.starts_with("code(0), code(0) /") && again.ends_with("/a copy 3.txt, code(0) 1\n2\n3\n4")
+        let folder = filed_for_real("mkdir a 'a copy'; echo 1 > a/x", .Copy, "a", "a copy", "cat 'a copy 2/x'; ls 'a copy'")
+        assert folder.ends_with("/a copy 2, code(0) 1")
+    }
+}
+
+@tag("mac")
 test "a name that only gets other capitals keeps what it names" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let file = filed_for_real("echo mine > plan", .Rename, "plan", "Plan", "ls; cat Plan")

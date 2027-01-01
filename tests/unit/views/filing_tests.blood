@@ -129,6 +129,13 @@ test "the menu of a file offers it, but not for the folders that everybody has" 
     assert s.menu.open && !s.menu.items.any(|m| m.label == "Move to")
 }
 
+test "a second copy is shown under the name it got" {
+    let s = filer("~/a copy.md")
+    s.filed.push(Filed { run: 5u64, deal: .Copy, from: "/home/me/a.md", to: "/home/me/a copy.md" })
+    filing_ended(mut s, 5u64, 0u64, "/home/me/a copy 2.md")
+    assert s.told == "Made “a copy 2.md”" && s.query == "~/a copy 2.md"
+}
+
 test "how it ended is told" {
     let s = filer("~/Documents/b.md")
     s.filed.push(Filed { run: 5u64, deal: .Rename, from: "/home/me/Documents/a.md", to: "/home/me/Documents/b.md" })
