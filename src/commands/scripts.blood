@@ -16,6 +16,8 @@ pub struct ScriptAsk {
     /// What to choose from: what is shown, and what the script gets.
     pub choices: Vec<(str, str)> = []
     pub optional: bool = false
+    /// It is a password, and not shown.
+    pub secret: bool = false
     /// It becomes part of a web address.
     pub encoded: bool = false
 }
@@ -118,7 +120,7 @@ priv fn read_ask(text: str) -> Option<ScriptAsk> {
     let got: Option<ScriptAsk> = try {
         let c = std.json.Cursor.new(text)
         let choices: Vec<(str, str)> = if c.get_field("data")? is .Some(list) { read_choices(list)? } else { [] }
-        .Some(ScriptAsk { name: one_line(c.str_or("placeholder", "")?, 60u64), choices, optional: is_on(c, "optional"), encoded: is_on(c, "percentEncoded") })
+        .Some(ScriptAsk { name: one_line(c.str_or("placeholder", "")?, 60u64), choices, secret: c.str_or("type", "")? == "password" || is_on(c, "secure"), optional: is_on(c, "optional"), encoded: is_on(c, "percentEncoded") })
     } catch { std.json.Bad { .. } => .None }
     got
 }
@@ -162,7 +164,7 @@ pub fn read_script(folder: str, file: str, text: str, runs: bool, home: str, mut
     }
     // What it was asked with differs, so its row says nothing of it.
     if out.printed is .InRow && out.asks.len() > 0u64 { out.printed = .Told }
-    out.command = "cd ${shell_quoted(place_of(at, said_of(told, "currentDirectoryPath"), home))} && exec ${if runs { "" } else { "${by ?? "/bin/sh"} " }}${shell_quoted(path)}"
+    out.command = "cd ${shell_quoted(place_of(at, said_of(told, "currentDirectoryPath"), home))} && exec ${if runs && (by is .None || text.starts_with("#!")) { "" } else { "${by ?? "/bin/sh"} " }}${shell_quoted(path)}"
     .Some(out)
 }
 
@@ -183,7 +185,7 @@ pub fn begin_script(c: Script) -> Action {
     let questions: Vec<Question> = []
     for i in 0..c.asks.len() {
         let a = c.asks[i]
-        questions.push(Question { key: "${i + 1u64}", name: a.name.clone(), choices: [o.0.clone() for o in a.choices], otherwise: if a.optional { .Some("") } else { .None } })
+        questions.push(Question { key: "${i + 1u64}", name: a.name.clone(), kind: if a.secret { "secret" } else { "" }, choices: [o.0.clone() for o in a.choices], otherwise: if a.optional { .Some("") } else { .None } })
     }
     .Ask(Asking { what: Template { name: c.name.clone(), text: c.command.clone(), into: .Shell, then: .Run, printed: c.printed, confirm: c.confirm, asks: c.asks.clone() }, questions })
 }

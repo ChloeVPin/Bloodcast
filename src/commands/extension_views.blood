@@ -330,7 +330,7 @@ fn folder_answers(s: State, typed: str) -> Vec<ResultItem> {
     rows
 }
 
-pub fn secret_question(s: State) -> bool { is_extending(s) && is_asking(s) && question(s).kind == "secret" }
+pub fn secret_question(s: State) -> bool { is_asking(s) && question(s).kind == "secret" }
 
 /// Only bullets go into the field, including its selection and what a copy of it would give.
 pub fn search_text(s: State) -> str { if secret_question(s) { "•".repeat(std.text.char_count(s.query)) } else { s.query.clone() } }

@@ -81,6 +81,26 @@ test "a script asks for what it needs" {
     assert s.action is .RunShell(sh) && sh.command == "cd '/me/scripts/work' && exec /bin/sh '/me/scripts/work/do-it.sh' 'it%27s%20%7Bdate%7D%20%26%20so' 'de' ''" && sh.printed is .Told && sh.users
 }
 
+test "a password for a script is not shown" {
+    for how in ["\"type\": \"password\"", "\"type\": \"text\", \"secure\": true"] {
+        let s = script_desk("# @raycast.title Log in\n# @raycast.argument1 { $how, \"placeholder\": \"Password\" }\n# @raycast.argument2 { \"type\": \"text\", \"placeholder\": \"As\" }\n")
+        update(mut s, .ActivateSelected)
+        update(mut s, .SetQuery("hunter2"))
+        assert search_text(s) == "•••••••" && !s.results.any(|r| r.title.contains("hunter2") || r.note.contains("hunter2"))
+        update(mut s, .ActivateSelected)
+        assert search_text(s) == "" && !secret_question(s)
+        reply(mut s, "ann")
+        assert s.action is .RunShell(sh) && sh.command.ends_with("'hunter2' 'ann'")
+    }
+}
+
+test "a script that may run but does not say by what goes by its ending" {
+    let problems: Vec<str> = []
+    for (file, text, by) in [("a.py", "print(1)\n", "/usr/bin/env python3 "), ("a.py", "#!/usr/bin/env python3\n", ""), ("a.applescript", "beep\n", "/usr/bin/osascript "), ("tool", "", "")] {
+        assert read_script("/s", file, text, true, "/me", mut problems) is .Some(c) && c.command == "cd '/s' && exec $by'/s/$file'"
+    }
+}
+
 test "a choice that may be left out can be" {
     let s = script_desk("# @raycast.title Pick\n# @raycast.argument1 {\"type\":\"dropdown\",\"placeholder\":\"Size\",\"optional\":true,\"data\":[{\"title\":\"Big\",\"value\":\"-b\"},{\"title\":\"Small\"}]}\n")
     update(mut s, .ActivateSelected)
