@@ -612,8 +612,7 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         }
         s.told = ""
         s.told_printed = false
-        // What went wrong is told at once, and once more when Bloodcast is opened: nobody may have looked.
-        if visible { s.notice = "" } else if s.notice.len() > 0u64 { Native.tell(s.tongue.say(s.notice)) } else { s.notice = before }
+        tell_notice(mut s, visible, move before)
         s.dirty = true
     }
     // One that is done in a moment is shown from its start. Any other is followed.
@@ -635,14 +634,20 @@ fn poll_shortcuts(mut s: State, now: i64) needs { Native } {
     if wants_shortcuts(s, now) { list_shortcuts(mut s, now) }
 }
 
+/// What went wrong is told at once, and once more when Bloodcast is opened: nobody may have looked. Without that, what was there `before` stays.
+priv fn tell_notice(mut s: State, visible: bool, move before: str) needs { Native } {
+    // On screen it is said already.
+    if visible { s.notice = "" } else if s.notice.len() > 0u64 { Native.tell(s.tongue.say(s.notice)) } else { s.notice = before }
+}
+
 /// Report what went wrong in the background since the last turn.
 fn poll_failures(mut s: State, visible: bool) needs { Native } {
     loop {
         let failure = Native.run_failure()
         if failure == 0u64 { break }
+        let before = std.mem.take(mut s.notice)
         update(mut s, .CommandFailed { run: failure / 256u64, code: failure % 256u64 })
-        // On screen it is said already.
-        if visible { s.notice = "" }
+        tell_notice(mut s, visible, move before)
         s.dirty = true
     }
 }
