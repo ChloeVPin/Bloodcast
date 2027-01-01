@@ -173,7 +173,7 @@ On a Mac, Cmd+K also moves an app to the Trash, after a question. An open app is
 
 ## Clipboard History
 
-The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Text is pasted the way it looked where you copied it, with its links, lists and bold words, and Cmd+K has Paste as Plain Text. Images count too, and so do texts over 100 KB, the newest ones up to 16 MB together. So do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
+The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Text is pasted the way it looked where you copied it, with its links, lists and bold words, and Cmd+K has Paste as Plain Text. Images count too, and so do texts over 100 KB, up to 16 MB together, but a new image may be 64 MB. So do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire. All of them go when Bloodcast quits, unless you choose otherwise: with Keep after quitting in Settings, Clipboard, your pinned copies or all of them are there again after a restart. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 
@@ -279,7 +279,7 @@ In `bindings.tsv`, either the alias or the shortcut can be empty. The name after
 
 ```
 app:/Applications/Discord.app	dc	
-cmd:Play or Pause	sp	ctrl+option+p
+cmd:GitHub	gh	ctrl+option+g
 view:clipboard	cb	cmd+shift+v
 ```
 
