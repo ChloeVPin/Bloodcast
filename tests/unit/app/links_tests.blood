@@ -43,3 +43,11 @@ test "a link opens the palette there" {
     open_wanted(mut p, "bloodcast://settings")
     assert !p.summon && p.pane.show
 }
+
+test "a link fills in nothing that is being asked" {
+    let s = State {}
+    begin_questions(mut s, Template { name: "Deploy", then: .Run, into: .Shell }, [Question { key: "1", name: "Password", kind: "secret" }])
+    assert is_asking(s)
+    open_wanted(mut s, "bloodcast://search?text=x")
+    assert !is_asking(s) && s.query == "x" && s.action is .None
+}
