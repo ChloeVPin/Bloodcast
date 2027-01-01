@@ -643,6 +643,8 @@ static double list_clock(void) {
 static List g_list, g_list_next;
 static bool g_list_mac, g_list_making, g_list_unsaved, g_list_unwanted;
 static double g_list_made;
+// Whether every file was asked when it changed, also in folders that are the same.
+static bool g_list_whole;
 static CFAbsoluteTime g_list_told;
 static uint64_t g_list_used;
 static NSArray<NSString *> *g_list_asked;
@@ -652,6 +654,8 @@ static NSString *g_list_answer;
 static bool asks_mac(NSArray<NSString *> *p) { return ![p[0] isEqualToString:@"screenshots"] && [p[2] componentsSeparatedByString:@"\x1F"][0].length == 3; }
 
 static bool asks_inside(NSArray<NSString *> *p) { return [p[1] isEqualToString:@"w"]; }
+
+static bool is_list_fresh(bool whole) { return list_clock() - g_list_made <= LIST_FRESH && (g_list_whole || !whole); }
 
 static NSArray<NSString *> *find_inside_listed(const List *l, bool mac, bool known, NSString *query, NSString *place, uint64_t mine, void (^so_far)(NSArray<NSString *> *lines));
 
@@ -665,7 +669,7 @@ static void hand_over_new(NSArray<NSString *> *p, NSArray<NSString *> *lines, ui
 // To read everything twice would take long, so until the whole list is new, which only this queue changes, only texts that were read before are asked.
 static void answer_from_inside(NSArray<NSString *> *p) {
     uint64_t mine = g_list_asked_as;
-    bool fresh = list_clock() - g_list_made <= LIST_FRESH;
+    bool fresh = is_list_fresh(true);
     if (!g_list.folder_count) return;
     NSArray<NSString *> *lines = find_inside_listed(&g_list, g_list_mac, !fresh, p[4], p[2], mine, ^(NSArray<NSString *> *some) { hand_over_new(p, some, mine); });
     if (fresh || lines.count) hand_over_new(p, lines, mine);
@@ -737,6 +741,7 @@ static void make_list(bool mac, bool whole) {
             g_list_next = (List){};
             g_list_making = false;
             g_list_made = list_clock();
+            g_list_whole = whole;
             if (g_list_unwanted) {
                 g_list_unwanted = false;
                 drop_list(&g_list);
@@ -744,7 +749,7 @@ static void make_list(bool mac, bool whole) {
             }
             g_list_unsaved |= atomic_load(&g_list_read) != before;
             if (first) save_list(&g_list, mac), g_list_unsaved = false;
-            if (g_list_asked && asks_mac(g_list_asked) != mac && atomic_load(&g_asked) == g_list_asked_as) look_in_list(g_list_asked, g_list_asked_as, g_list_since);
+            if (g_list_asked && (asks_mac(g_list_asked) != mac || (asks_inside(g_list_asked) && !whole)) && atomic_load(&g_asked) == g_list_asked_as) look_in_list(g_list_asked, g_list_asked_as, g_list_since);
             else answer_from_list();
             let_list_rest();
         });
@@ -770,7 +775,7 @@ static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since) 
     }
     answer_from_list();
     // What changed lately is asked of every file.
-    if (list_clock() - g_list_made > LIST_FRESH) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
+    if (!is_list_fresh(asks_inside(p))) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
     else let_list_rest();
 }
 

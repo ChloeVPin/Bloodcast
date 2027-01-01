@@ -421,10 +421,19 @@ static void check_marks(NSString *folder) {
     NSString *changed = [in stringByAppendingPathComponent:@"text 7.txt"];
     struct stat st;
     stat(changed.fileSystemRepresentation, &st);
-    [@"zqmarks and zqtwo7" writeToFile:changed atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    int fd = open(changed.fileSystemRepresentation, O_WRONLY | O_TRUNC);
+    if (fd < 0 || write(fd, "zqmarks and zqtwo7", 18) != 18 || close(fd)) puts("FAIL  files: a text can't be changed"), g_bad = 1;
     utimensat(AT_FDCWD, changed.fileSystemRepresentation, (struct timespec[]){ st.st_atimespec, st.st_mtimespec }, 0);
     let_list_age();
     expect(@"a marked text that changed with its old date", answer_as(@"files\nw", @"zqtwo7", @"text 7.txt"), @"text 7.txt");
+
+    // A search for a name does not ask every file when it changed, so that list is none to look inside with.
+    wait_for_list();
+    fd = open(changed.fileSystemRepresentation, O_WRONLY | O_TRUNC);
+    if (fd < 0 || write(fd, "zqmarks and zqsix7", 18) != 18 || close(fd)) puts("FAIL  files: a text can't be changed again"), g_bad = 1;
+    let_list_age();
+    answer_to(@"zqnowhere", @"");
+    expect(@"a marked text that changed before a name was looked for", answer_as(@"files\nw", @"zqsix7", @"text 7.txt"), @"text 7.txt");
 
     // While the list is old, only texts that are marked are asked.
     wait_for_list();
