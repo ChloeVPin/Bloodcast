@@ -810,3 +810,10 @@ test "a letter and a number stay as they are in French" {
     learn_speeches(mut fr)
     for q in ["A 2", "90s", "3m"] { assert as_asked(fr, q) == q }
 }
+
+test "a mixed number alone is no day in Romanian" {
+    let ro = State { tongue: Tongue { code: "ro" } }
+    learn_speeches(mut ro)
+    for q in ["3 1/2", "3½", "3 1/2 * 2"] { assert as_asked(ro, q) == q }
+    assert as_asked(ro, "1½ ore în minute") == "1.5 hours in minutes"
+}

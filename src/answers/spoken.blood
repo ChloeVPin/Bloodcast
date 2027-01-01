@@ -448,7 +448,9 @@ pub fn as_asked(s: State, typed: str) -> str {
     // 1½ Stunden. A name with such a number stays as typed where that is understood.
     let ways: Vec<str> = [typed.clone()]
     let mixed = mixed_aloud(typed)
-    if mixed != typed { ways.push(mixed) }
+    // 3½ alone is no 3.5, a day in Romanian.
+    let worded = letters_in(mixed) % (1u64 << 26u64) > 0u64
+    if mixed != typed && worded { ways.push(mixed) }
     for way in ways { if asked_in_chinese(way, s.tongue.code, local_day(m)) is .Some(to) { return to } }
     let own = bare_code(s.tongue.code)
     let best = typed.clone()
