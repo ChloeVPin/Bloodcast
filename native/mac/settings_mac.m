@@ -128,18 +128,15 @@ NSView *bloodcast_window_glass(void) {
         return YES;
     }
     if (mods != NSEventModifierFlagCommand) return NO;
-    NSString *k = e.charactersIgnoringModifiers;
+    // What the key types with Command is what macOS goes by: a Russian keyboard has Latin letters then, and "Dvorak - QWERTY
+    // Command" others than without it.
+    NSString *k = [e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString;
+    if (!k.length) k = e.charactersIgnoringModifiers;
     unichar c = k.length ? [k characterAtIndex:0] : 0;
-    // As `shortcut_char` in prefs.blood does it: a digit that takes Shift goes by its place, and where the keyboard has no
-    // Latin letters, Command types them.
+    // A digit that takes Shift goes by its place, as `shortcut_char` in prefs.blood does it.
     if (!is_plain(c) && c != '[' && c != ']') {
         static const unsigned short digits[] = { 18, 19, 20, 21, 23, 22, 26 };
         for (int i = 0; i < 7; i++) if (e.keyCode == digits[i]) c = '1' + i;
-        if (c >= 0x0370 && c < 0xF700) {
-            NSString *other = [e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString;
-            unichar o = other.length == 1 ? [other characterAtIndex:0] : 0;
-            if (is_plain(o) || o == '[' || o == ']') c = o;
-        }
     }
     // The page below the editor stays.
     if (g_editor) return (c >= '1' && c <= '7') || c == '[' || c == ']' || c == 'r' || c == 'f' || c == 's';

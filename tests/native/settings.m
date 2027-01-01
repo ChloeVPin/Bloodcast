@@ -711,6 +711,36 @@ static void held_escape(void) {
     [g_settings.window sendEvent:esc(NO)];
     check([g_events containsObject:@"leave\t"], [@"and pressed anew it does: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
 }
+// A key of "Dvorak - QWERTY Command", or of a French keyboard: it types something else while Command is held, or a sign where others have a digit.
+@interface Moved : NSEvent
+@end
+static NSString *g_with_command;
+@implementation Moved
+- (NSString *)charactersByApplyingModifiers:(NSEventModifierFlags)f { return f & NSEventModifierFlagCommand ? g_with_command : self.charactersIgnoringModifiers; }
+@end
+static void moved_keys(void) {
+    show(NO, @"en");
+    for (NSArray *one in @[@[@"u", @"f", @3, @"find"], @[@"\u0430", @"f", @3, @"find"], @[@"&", @"&", @18, @"page:0"], @[@"2", @"2", @19, @"page:1"]]) {
+        NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand timestamp:0 windowNumber:g_settings.window.windowNumber context:nil characters:one[0] charactersIgnoringModifiers:one[0] isARepeat:NO keyCode:[one[2] unsignedShortValue]];
+        object_setClass(e, Moved.class);
+        g_with_command = one[1];
+        [g_settings.window makeFirstResponder:g_settings.side];
+        [g_events removeAllObjects];
+        [g_settings.window performKeyEquivalent:e];
+        BOOL found = [one[3] isEqual:@"find"] ? g_settings.find.currentEditor != nil : [g_events containsObject:[one[3] stringByAppendingString:@"\t"]];
+        check(found, [NSString stringWithFormat:@"Cmd and the key that types %@ is Cmd+%@: %@", one[0], one[1], one[3]]);
+    }
+    BloodcastKeys *k = [[BloodcastKeys alloc] initWithTarget:@"app:notes"];
+    [k show:@"" recording:YES name:@"Notes"];
+    for (NSNumber *mods in @[@(NSEventModifierFlagCommand), @(NSEventModifierFlagControl)]) {
+        NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:mods.unsignedIntegerValue timestamp:0 windowNumber:0 context:nil characters:@"k" charactersIgnoringModifiers:@"k" isARepeat:NO keyCode:9];
+        object_setClass(e, Moved.class);
+        g_with_command = @"v";
+        [g_events removeAllObjects];
+        [k performKeyEquivalent:e];
+        check([g_events isEqual:@[mods.unsignedIntegerValue == NSEventModifierFlagCommand ? @"chord\t1 118" : @"chord\t8 107"]], [@"a shortcut is recorded as the letter that the key has with those keys held: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
+    }
+}
 static void take_back(void) {
     show(NO, @"en");
     [g_events removeAllObjects];
@@ -791,6 +821,7 @@ int main(int argc, char **argv) {
         question();
         narrow();
         held_escape();
+    moved_keys();
     take_back();
         let_go();
         closed_early();
