@@ -375,6 +375,8 @@ pub struct Delivery {
     /// They belong together: when one of them fails, those behind it are left.
     pub series: bool = false
     pub message: str = ""
+    /// It comes while the user is elsewhere in the search.
+    pub aside: bool = false
     /// The secrets that it had copied.
     pub hidden: Vec<str> = []
     /// What was answered for the settings of an extension, by its ID, until it is written.
@@ -451,6 +453,7 @@ fn errand_problem(mut s: State, problem: str) needs { Native } {
 fn finish_errand(mut s: State, told: Told, code: u64) {
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
+    s.delivery.aside = !here
     if code == 0u64 {
         if s.delivery.actions.len() == 0u64 { s.delivery.hidden = [] }
         for a in told.actions { for said in one_by_one(a) {
@@ -491,7 +494,12 @@ pub fn next_delivery(mut s: State) {
         return
     }
     s.action = s.delivery.actions.remove(0u64) ?? Action.None
-    if s.action is .Copy(_) | .CopyKept(_) && is_extending(s) {
+    if s.delivery.aside {
+        // The search stays open then, and nothing goes to the app behind it.
+        s.delivery.aside = s.windows.seen
+        if s.windows.seen { if s.action.clone() is .Paste(text) { s.action = .Copy(text) } }
+    }
+    if s.action is .Copy(_) | .CopyKept(_) && (is_extending(s) || s.delivery.aside) {
         s.copied = if s.delivery.message.len() > 0u64 { s.delivery.message.clone() } else { "Copied" }
     } else {
         s.tell = s.delivery.message.clone()

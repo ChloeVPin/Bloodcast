@@ -33,6 +33,7 @@ pub fn not_used(mut s: State) {
 pub fn run_item(mut s: State, key: str, act: Action) {
     // Questions on the way to a copy do not change where it began.
     if !is_asking(s) { s.copied = "" }
+    s.delivery.aside = false
     remember_search(mut s, true)
     learn_words(mut s, key)
     hand_over(mut s, act)
@@ -83,8 +84,8 @@ pub fn run_item(mut s: State, key: str, act: Action) {
 /// Stay open after a copy from a menu, on the row it was made of, and say what was copied.
 pub fn stay_copied(mut s: State, row: Option<ResultItem>, note: str) {
     stay(mut s)
-    // The last question was answered.
-    if is_asking(s) { update(mut s, .SetMode(.All)) }
+    // The last question was answered, unless it came from elsewhere.
+    if is_asking(s) && !s.delivery.aside { update(mut s, .SetMode(.All)) }
     // The history has the new copy by now, and kept the light where it was.
     if row is .Some(it) { if !(it.kind is .Clipboard) { let _ = follow(mut s, it) } }
     say(mut s, note)

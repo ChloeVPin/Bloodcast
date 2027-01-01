@@ -67,3 +67,27 @@ test "a large file is only for keeping, and has its limit" {
     assert may_have(e, loading("most 8\n")) && beside_answer(loading("most 8\n"), "") == "text\nmost 8388608" && !may_have(e, loading("most 9\n"))
     assert !may_have(e, loading("most 40\n")) && !may_have(e, loading("save a\nmost 65\n")) && !may_have(e, loading("save a\nmost 99999999999\n")) && may_have(e, loading("save a\nmost x\n"))
 }
+
+test "what an extension copies late leaves the search open where it is by now" {
+    let s = series_state("row Work\ncopy a\n")
+    s.can_paste = true
+    update(mut s, .SetMode(.All))
+    update(mut s, .SetQuery("Notes"))
+    finish_errand(mut s, read_told("copy a\n"), 0u64)
+    assert all_done(mut s, "") == [Action.Copy("a")] && s.copied == "Copied"
+    // Pasting would close it and go to the app behind.
+    finish_errand(mut s, read_told("paste b\n"), 0u64)
+    assert all_done(mut s, "") == [Action.Copy("b")] && s.copied == "Copied"
+    // What is being asked there goes on.
+    update(mut s, .SetQuery(""))
+    run_item(mut s, "", ask_name("words"))
+    finish_errand(mut s, read_told("copy a\n"), 0u64)
+    let _ = all_done(mut s, "")
+    stay_copied(mut s, .None, s.copied.clone())
+    assert is_asking(s)
+    // With the search closed it is as ever.
+    s.copied = ""
+    s.windows.seen = false
+    finish_errand(mut s, read_told("paste b\n"), 0u64)
+    assert all_done(mut s, "") == [Action.Paste("b")] && s.copied == ""
+}

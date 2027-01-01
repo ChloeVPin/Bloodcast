@@ -48,6 +48,7 @@ fn begin_series(mut s: State, act: ExtensionAct) {
     s.delivery.actions = []
     for one in one_by_one(act) { if at_once(s, id, one) is .Some(a) { s.delivery.actions.push(a) } }
     s.delivery.series = true
+    s.delivery.aside = false
 }
 
 /// Whether one of the series failed. Then nothing more of it is done, and why is said, also when the search is closed by now.
