@@ -163,7 +163,7 @@ priv fn turn_shortcuts(mut s: State, mut p: PaletteWindow, mut t: Turns) needs {
 
 // Write what changed.
 priv fn turn_save(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
-    let retry = (s.saving.left.len() > 0u64 || s.saving.keys.len() > 0u64) && wall_seconds() >= s.saving.retry
+    let retry = (s.saving.left.len() > 0u64 || s.saving.keys.len() > 0u64) && is_past(wall_seconds(), s.saving.retry, SAVE_AGAIN_S)
     if s.changed.len() > 0u64 || s.binding_edits.len() > 0u64 || s.saving.later || retry {
         save_changes(mut s)
         if s.want_tongue { change_tongue(mut s, mut p.sh, t.forced) }
@@ -311,7 +311,7 @@ priv fn turn_draw(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWin
     }
     for q in mut panes { q.frame(mut s, dirty) }
     if s.pane.open && dirty && panes.len() == 0u64 { Native.form_show(form(s)) }
-    if p.visible && !s.sandbox && wall_seconds() - s.scanned_at >= RESCAN_S && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS {
+    if p.visible && !s.sandbox && is_past(wall_seconds(), s.scanned_at, RESCAN_S) && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS {
         s.scanned_at = wall_seconds()
         let apps = scan_apps(s)
         show_names(mut apps, s.apps, s.home)
@@ -355,7 +355,7 @@ priv fn turn_rest(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.W
     poll_rights(mut s)
     poll_calendar(mut s)
     poll_kept(mut s, wall_seconds(), false)
-    if s.prefs.clip_hours > 0 && wall_seconds() - t.expired_at >= 60 {
+    if s.prefs.clip_hours > 0 && is_past(wall_seconds(), t.expired_at, 60) {
         t.expired_at = wall_seconds()
         s.now = t.expired_at
         expire_clips(mut s)

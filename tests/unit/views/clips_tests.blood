@@ -49,6 +49,18 @@ test "old copies are forgotten only when asked" {
     assert items.len() == 1u64 && items[0].text == "new"
 }
 
+test "a clock that was ahead keeps no copy for longer, and holds up nothing" {
+    let s = State { now: 10000 }
+    s.prefs.clip_hours = 1
+    s.clipboard = [Clip { text: "from next year", at: 31536000 }]
+    expire_clips(mut s)
+    assert s.clipboard.len() == 1u64
+    s.now += 3600
+    expire_clips(mut s)
+    assert s.clipboard.len() == 0u64
+    assert is_past(100, 70, 30) && !is_past(99, 70, 30) && is_past(10, 70, 30)
+}
+
 test "copies are grouped by the user's own day" {
     // 01:00 UTC on day 10. Two hours earlier it was day 9 in London, and day 10 already in Tokyo.
     let now: i64 = 10 * 86400 + 3600

@@ -53,6 +53,26 @@ test "it is a system action until it runs, and stands on top then" {
     assert is_watch(s.results[0]) && s.results[0].section == "Timers" && s.results.filter(|r| is_watch(r)).len() == 1u64
 }
 
+test "a search that was open while the computer slept or a day began knows what time it is" {
+    let s = watch_desk()
+    update(mut s, .SetQuery("today"))
+    let before = s.results[0].title.clone()
+    s.dirty = false
+    tick(mut s, NOON + 50)
+    assert s.now == NOON + 50 && !s.dirty && s.results[0].title == before
+    tick(mut s, NOON + 50 + 86400)
+    assert s.dirty && s.results[0].title != before
+    // A minute before midnight, and then past it.
+    let midnight = (NOON / 86400 + 3) * 86400
+    tick(mut s, midnight - 1)
+    before = s.results[0].title.clone()
+    tick(mut s, midnight)
+    assert s.results[0].title != before
+    // The clock was ahead.
+    tick(mut s, NOON)
+    assert s.now == NOON
+}
+
 test "it is found by what people call it" {
     let s = watch_desk()
     for q in ["stopwatch", "stop watch", "stopw", "start stopwatch", "chronometer", "new stopwatch"] {

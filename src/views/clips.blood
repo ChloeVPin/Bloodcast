@@ -278,6 +278,8 @@ pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
 pub fn expire_clips(mut s: State) {
     let hours = s.prefs.clip_hours
     let now = s.now
+    // Copied while the clock was ahead, they would stay until it is as late again.
+    for c in mut s.clipboard { if c.at > now { c.at = now } }
     if hours > 0 && s.clipboard.find_index(|c| c.pin == 0u64 && now - c.at >= hours * 3600) is .Some(_) {
         change_clips(mut s) { mut items => drop_expired(mut items, now, hours) }
         s.dirty = true

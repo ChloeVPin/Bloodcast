@@ -52,6 +52,9 @@ fn palette_event(os: Os, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
 
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }
 
+/// Whether `every` seconds went by since `at`, or the clock was set back meanwhile.
+pub fn is_past(now: i64, at: i64, every: i64) -> bool { now < at || now - at >= every }
+
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
 
 /// Keep back what VoiceOver is told of this picture until the picture is on its way. `listen` tells it.

@@ -21,7 +21,7 @@ pub struct Saving {
     at: i64 = 0
     /// When timers and habits that could not be written are tried again, or 0.
     again: i64 = 0
-    /// When settings and shortcuts that could not be written are tried again, or 0.
+    /// When settings and shortcuts that could not be written were tried last, or 0.
     retry: i64 = 0
 }
 
@@ -29,7 +29,7 @@ priv const MOST_STEPS: u64 = 50
 
 /// So long nobody may have touched settings.txt before it is taken for whole. Who writes it in place empties it first.
 const QUIET_NS: i64 = 500000000
-priv const SAVE_AGAIN_S: i64 = 30
+const SAVE_AGAIN_S: i64 = 30
 
 /// Each setting that has a control, as its line in the settings file. The shortcut has a way of its own, since the system can
 /// refuse it.
@@ -203,7 +203,7 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
         } else { save_problem(mut s, no_bindings) }
     }
     let failed = s.saving.left.len() > 0u64 || s.saving.keys.len() > 0u64
-    s.saving.retry = if failed && !s.saving.later { std.sys.Clock.wall().ns / 1000000000 + SAVE_AGAIN_S } else { 0 }
+    s.saving.retry = if failed && !s.saving.later { wall_seconds() } else { 0 }
 }
 
 /// Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and

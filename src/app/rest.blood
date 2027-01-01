@@ -235,7 +235,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         if poll_resting(mut s) { acted_at = wall_seconds() }
         // So does what moved windows or changed the sound, but more of that may follow.
         if acted_at > 0 && wall_seconds() - acted_at >= 60 { renew(s) }
-        if s.prefs.clip_hours > 0 && wall_seconds() - expired_at >= 60 {
+        if s.prefs.clip_hours > 0 && is_past(wall_seconds(), expired_at, 60) {
             expired_at = wall_seconds()
             s.now = expired_at
             expire_clips(mut s)

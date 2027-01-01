@@ -22,6 +22,8 @@ priv const LONGEST_TIMER: i64 = 86400
 priv const LONGEST_NAME: u64 = 60
 /// A timer that is up for longer, in seconds, was up while the computer slept.
 priv const LATE: i64 = 30
+/// Longer than this between two looks at the clock the computer slept, or its clock was changed, in seconds.
+priv const ASLEEP_S: i64 = 60
 /// They ask for a timer too when a length stands beside them. A number or a clock time alone is one of the day there.
 priv const LIKE_TIMERS: str = "reminder|alarm|countdown"
 /// What a bare `timer` offers, in minutes.
@@ -552,11 +554,18 @@ fn follow_zone(mut s: State, now: i64) needs { Native, std.sys.Fs, std.sys.Env }
     move_zone(mut s, local_zone(), Native.utc_offset(), now)
 }
 
-/// Move the time left on by to `now`. Nothing else in the list changes.
+/// Move the time on to `now`, and with it the time left. Nothing else in the list changes, unless it is another day, or the computer
+/// slept since.
 pub fn tick(mut s: State, now: i64) {
-    let runs = if s.watch is .Some(w) { w.since > 0 } else { false }
-    if (s.timers.len() == 0u64 && !runs) || s.now == now { return }
+    let was = s.now
+    if was == now { return }
     s.now = now
+    if now < was || now - was > ASLEEP_S || day_at(now, moment_of(s)) != day_at(was, moment_of(s)) {
+        rebuild_around(mut s)
+        s.dirty = true
+    }
+    let runs = if s.watch is .Some(w) { w.since > 0 } else { false }
+    if s.timers.len() == 0u64 && !runs { return }
     let watch = if runs { watch_note(s) } else { "" }
     let left: Vec<(i64, str)> = [(t.id, left_text(s, t)) for t in s.timers]
     for r in mut s.results {
