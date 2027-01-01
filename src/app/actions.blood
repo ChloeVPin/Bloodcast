@@ -2,6 +2,16 @@
 /// shortcut that belong to the whole app.
 namespace bloodcast
 
+/// What to say when a picture could not be made the background.
+pub fn wallpaper_problem(s: State, code: u64) -> str needs { std.sys.Fs } {
+    match code {
+        2 => "The image is too large",
+        3 => unsaved(s.home, "${s.own_dir}/wallpapers", "Could not save to ${own_folder(s)}"),
+        4 => s.os.pick("macOS did not take that", "Your desktop did not take that"),
+        _ => "The image is not there any more",
+    }
+}
+
 /// Hide after an action that worked; otherwise stay open and say why.
 fn finish(mut s: State, ok: bool, problem: str) {
     if ok { s.want_hide = true } else {
@@ -61,13 +71,14 @@ priv fn was_quit(mut s: State, path: str, anew: bool, asked: u64) {
 pub fn gone(path: str) -> str { if path.contains("\n") { "One of these files is not there any more" } else { "${head_of(open_name(path), 60u64)} is not there any more" } }
 
 /// What only a row of an extension does.
-priv fn for_extension(mut s: State, act: Action) -> bool needs { Native } {
+priv fn for_extension(mut s: State, act: Action) -> bool needs { Native, std.sys.Fs } {
     match act {
         .CopyKept(name) => was_copied(mut s, Native.kept_copy(name) == 1u64, "The image is not there any more")
         .EmptyClipboard => was_copied(mut s, Native.clipboard_empty() == 1u64, "Could not copy it. Try again")
         .Wallpaper(name) => {
             for e in s.extensions { if name.starts_with("${s.own_dir}/extensions/${e.id}/kept\n") { count_use(mut s, e.id, "wallpaper", false, false); break } }
-            finish(mut s, Native.wallpaper(name, "${s.own_dir}/wallpapers") == 1u64, "The image is not there any more")
+            let how = Native.wallpaper(name, "${s.own_dir}/wallpapers")
+            finish(mut s, how == 1u64, wallpaper_problem(s, how))
         }
         .ShowLarge(text) => {
             Native.show_large(text)

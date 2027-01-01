@@ -10,18 +10,28 @@
 uint64_t bloodcast_wallpaper(const uint8_t *name, size_t len, const uint8_t *folder, size_t folder_len) {
     @autoreleasepool {
         char path[PATH_MAX], *from = strndup((const char *)name ?: "", name ? len : 0), *to = strndup((const char *)folder ?: "", folder ? folder_len : 0);
-        BOOL ok = from && to && wallpaper_copy(from, to, path, sizeof path);
-        NSURL *url = ok ? [NSURL fileURLWithFileSystemRepresentation:path isDirectory:NO relativeToURL:nil] : nil;
-        CGImageSourceRef source = url ? CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL) : NULL;
+        int copied = from && to ? wallpaper_copy(from, to, path, sizeof path) : WALLPAPER_MISSING;
+        if (copied != WALLPAPER_SET) { free(from), free(to); return copied; }
+        NSURL *url = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:NO relativeToURL:nil];
+        CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
         NSDictionary *about = source ? CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL)) : nil;
-        BOOL set = NO;
+        double wide = [about[(__bridge id)kCGImagePropertyPixelWidth] doubleValue], high = [about[(__bridge id)kCGImagePropertyPixelHeight] doubleValue];
+        if (!source || wide <= 0 || high <= 0) {
+            if (source) CFRelease(source);
+            unlink(path), free(from), free(to);
+            return WALLPAPER_MISSING;
+        }
         // The system unpacks it after each start, so one that is larger than the memory would never end that.
-        if (dots_fit([about[(__bridge id)kCGImagePropertyPixelWidth] doubleValue], [about[(__bridge id)kCGImagePropertyPixelHeight] doubleValue], [about[(__bridge id)kCGImagePropertyDepth] intValue])) for (NSScreen *one in NSScreen.screens) set |= [NSWorkspace.sharedWorkspace setDesktopImageURL:url forScreen:one options:@{} error:nil];
-        if (source) CFRelease(source);
-        if (ok && !set) unlink(path);
-        if (set) wallpaper_tidy(to);
+        if (!dots_fit(wide, high, [about[(__bridge id)kCGImagePropertyDepth] intValue])) {
+            CFRelease(source), unlink(path), free(from), free(to);
+            return WALLPAPER_TOO_LARGE;
+        }
+        BOOL set = NO;
+        for (NSScreen *one in NSScreen.screens) set |= [NSWorkspace.sharedWorkspace setDesktopImageURL:url forScreen:one options:@{} error:nil];
+        CFRelease(source);
+        if (set) wallpaper_tidy(to); else unlink(path);
         free(from), free(to);
-        return set;
+        return set ? WALLPAPER_SET : WALLPAPER_REFUSED;
     }
 }
 

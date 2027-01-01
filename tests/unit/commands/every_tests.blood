@@ -114,3 +114,19 @@ test "what was turned on before that was noted goes on, and counts for what was 
     read_settings(mut new, "", hidden)
     assert hidden.contains("clipboard") && !runs_itself(new)
 }
+
+
+test "a wallpaper that failed says which" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let s = State { home: "/home/tester", own_dir: "/home/tester/own", os: .Mac }
+        assert wallpaper_problem(s, 0u64) == "The image is not there any more"
+        assert wallpaper_problem(s, 2u64) == "The image is too large"
+        assert wallpaper_problem(s, 4u64) == "macOS did not take that"
+        assert wallpaper_problem(s, 3u64) == "~/own/wallpapers is not there any more"
+        std.sys.Fs.make_dir_all("/home/tester/own/wallpapers")?
+        assert wallpaper_problem(s, 3u64) == "Could not save to ~/own"
+        s.os = .Linux
+        assert wallpaper_problem(s, 4u64) == "Your desktop did not take that"
+    }
+}

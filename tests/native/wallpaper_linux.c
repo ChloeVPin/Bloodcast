@@ -24,11 +24,11 @@ static bool sets(const char *desktop, const char *to) {
     char *name = in("\npicture.png"), *log = in("told");
     // The line feed stands between the folder and what is in it.
     memmove(strchr(name, '\n') - 1, strchr(name, '\n'), strlen(strchr(name, '\n')) + 1);
-    bool set = bloodcast_wallpaper((const uint8_t *)name, strlen(name), (const uint8_t *)to, strlen(to));
+    int set = bloodcast_wallpaper((const uint8_t *)name, strlen(name), (const uint8_t *)to, strlen(to));
     free(told);
     told = bloodcast_read_file(log, NULL) ?: strdup("");
     free(name), free(log);
-    return set;
+    return set == WALLPAPER_SET;
 }
 
 static int kept(const char *where) {

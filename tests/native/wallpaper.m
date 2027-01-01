@@ -43,7 +43,8 @@ int main(void) {
         check(!g_set && [fs contentsOfDirectoryAtPath:to error:nil].count == 0, "something that was refused went on, or stayed");
         // The desktop would read it anew after each start.
         [huge_picture(8000, 8000) writeToFile:[kept stringByAppendingPathComponent:@"huge.png"] atomically:YES];
-        check(!set([kept stringByAppendingString:@"\nhuge.png"], to) && !g_set, "a picture that is larger than the memory became the background");
+        check(set([kept stringByAppendingString:@"\nhuge.png"], to) == WALLPAPER_TOO_LARGE && !g_set, "a picture that is larger than the memory became the background");
+        check(set([kept stringByAppendingString:@"\ngone.png"], to) == WALLPAPER_MISSING, "a picture that is not there is told from one that is too large");
         NSString *name = [kept stringByAppendingString:@"\na.PNG"];
         for (int i = 0; i < 12; i++) check(set(name, to), "a picture was refused");
         NSArray *all = [fs contentsOfDirectoryAtPath:to error:nil];
@@ -52,7 +53,7 @@ int main(void) {
         // Where the copies go must not be a way to somewhere else.
         [fs removeItemAtPath:to error:nil];
         symlink(kept.fileSystemRepresentation, to.fileSystemRepresentation);
-        check(!set(name, to), "a copy went where a link leads");
+        check(set(name, to) == WALLPAPER_UNWRITTEN, "a copy went where a link leads, and is told as not written");
 
         // A text gets a window that has room for it, and any text ends.
         NSString *long_one = [@"" stringByPaddingToLength:9000 withString:@"Wort " startingAtIndex:0];

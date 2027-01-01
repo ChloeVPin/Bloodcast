@@ -12,15 +12,17 @@
 
 // Another space or display can still show one of these.
 enum { WALLPAPERS_KEPT = 8 };
+// What became of a picture on its way to the desktop, as `bloodcast_wallpaper` returns it.
+enum { WALLPAPER_MISSING = 0, WALLPAPER_SET = 1, WALLPAPER_TOO_LARGE = 2, WALLPAPER_UNWRITTEN = 3, WALLPAPER_REFUSED = 4 };
 
 // Copies the picture `name`, a folder, a line feed and what is in it, into `folder`, which it makes. `path` is where the copy lies.
-static bool wallpaper_copy(const char *name, const char *folder, char *path, size_t cap) {
+static int wallpaper_copy(const char *name, const char *folder, char *path, size_t cap) {
     static const char *const ends[] = { "jpg", "jpeg", "png", "heic", "tiff", "gif", "webp" };
     const char *dot = strrchr(name, '.'), *end = NULL;
     for (size_t i = 0; dot && i < sizeof ends / sizeof *ends; i++) if (!strcasecmp(dot + 1, ends[i])) end = ends[i];
     size_t size = 0;
     int from = end ? kept_picture(name, &size) : -1;
-    if (from < 0) return false;
+    if (from < 0) return WALLPAPER_MISSING;
     mkdir(folder, 0700);
     int at = open(folder, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW), to = -1;
     struct timespec now;
@@ -42,7 +44,7 @@ static bool wallpaper_copy(const char *name, const char *folder, char *path, siz
     if (to >= 0 && !ok) unlinkat(at, file, 0);
     if (at >= 0) close(at);
     close(from);
-    return ok;
+    return ok ? WALLPAPER_SET : WALLPAPER_UNWRITTEN;
 }
 
 static int wallpaper_is(const struct dirent *one) { return !strncmp(one->d_name, "wallpaper-", 10); }
