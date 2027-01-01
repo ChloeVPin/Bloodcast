@@ -95,6 +95,12 @@ priv const BRING: str = "Import…"
 priv const BRING_TITLE: str = "Snippets and quicklinks"
 priv fn bring_line() -> str { "Bring yours along from $FROM_A or $FROM_B" }
 
+/// What Cancel and the button that says `label` take beside a question, with the gaps before them.
+priv fn answers_room(mut v: ui.View<Msg>, s: State, label: str) -> f32 {
+    let font = ui.Font.aligned(13.0, TYPE_LABEL, ui.TextAlign.Center)
+    std.f32.ceil(v.measure_text(s.tongue.say("Cancel"), font)) + std.f32.ceil(v.measure_text(s.tongue.say(label), font)) + 2.0 * 28.0 + 3.0 * 12.0
+}
+
 /// How wide the rows are for the longest of their words.
 priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
     let need = ROWS_LEAST
@@ -112,9 +118,7 @@ priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
                 for line in lines { need = std.f32.max(need, v.measure_text(s.tongue.say(line), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM) }
             }
             .Ask { title, label, .. } => {
-                let font = ui.Font.aligned(13.0, TYPE_LABEL, ui.TextAlign.Center)
-                let buttons = v.measure_text(s.tongue.say("Cancel"), font) + v.measure_text(s.tongue.say(label), font) + 56.0 + 16.0
-                need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + buttons + 12.0)
+                need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + answers_room(mut v, s, label))
             }
             .Bring => {
                 let room = part_width(mut v, s.tongue.say(BRING)) + 16.0
@@ -151,7 +155,7 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
                     if s.os is .Linux || s.headless { switch_control(mut v, s, tones(s), key, s.tongue.say(title), on) } else { switch_room(mut v, s, key, s.tongue.say(title), on) }
                 }
                 .Ask { key, title, label, value } => v.row("ask", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
-                    v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE), wide / 2.0), title_st)
+                    v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE), wide - answers_room(mut v, s, label)), title_st)
                     v.space()
                     worded(mut v, "cancel", s.tongue.say("Cancel"), TYPE_LABEL, 28.0, 14.0, "", ink, wash(base, 0.05, 0.08), wash(base, 0.09, 0.13), wash(base, 0.13, 0.18), .Pane(.StopRecording))
                     worded(mut v, "confirm", s.tongue.say(label), TYPE_LABEL, 28.0, 14.0, "", ink, wash(base, 0.05, 0.08), wash(base, 0.09, 0.13), wash(base, 0.13, 0.18), .Pane(pane_event(s, key, value) ?? .StopRecording))

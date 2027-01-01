@@ -224,6 +224,19 @@ test "the rows of the second step keep their width when paste is asked for" {
     assert before > ROWS_LEAST && before == after
 }
 
+test "the question of the second step is there in full" {
+    let s = State { os: .Mac, clipboard: [Clip { text: "a", at: 1, pin: 1u64 }], tongue: tongue_of("de", "0\tClear all clipboard history?\n0\tClear History\n0\tCancel\n", "de\t0\t0\t1\t0\nGanzen Zwischenablageverlauf löschen und nie wieder?\nVerlauf löschen\nAbbrechen\n") ?? Tongue {} }
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    let w = setup_scene(mut s)
+    let rows = ui.key("root").child("step").child("rows")
+    let words = w.rect_of(rows.child("ask").child("title")) ?? ui.Rect.zero()
+    let cancel = w.rect_of(rows.child("ask").child("cancel")) ?? ui.Rect.zero()
+    // Cut off, it would have half of the row.
+    assert words.w > (w.rect_of(rows) ?? ui.Rect.zero()).w / 2.0 && words.x + words.w <= cancel.x
+}
+
 test "Esc answers the question of the second step before it leaves the setup" {
     let s = State { os: .Mac, clipboard: [Clip { text: "a", at: 1, pin: 1u64 }] }
     begin_setup(mut s, false)
