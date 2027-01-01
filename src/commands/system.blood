@@ -157,11 +157,11 @@ fn stay_awake(mut s: State, until: i64) -> bool needs { Native } {
 fn poll_awake(mut s: State, now: i64) needs { Native } { if s.awake > 0 && now >= s.awake { let _ = stay_awake(mut s, 0) } }
 
 /// What is said when the system did not keep awake.
-pub fn awake_problem(os: Os) -> str { os.pick("macOS did not take that", "Your desktop did not take that") }
+pub fn not_taken(os: Os) -> str { os.pick("macOS did not take that", "Your desktop did not take that") }
 
 priv fn keep_awake(mut s: State, minutes: u64) needs { Native } {
     let ok = stay_awake(mut s, if minutes == 0u64 { -1 } else { s.now + minutes.to_i64() * 60 })
-    finish(mut s, ok, awake_problem(s.os))
+    finish(mut s, ok, not_taken(s.os))
     if !ok { return }
     if minutes > 0u64 { learn_style(mut s) }
     Native.tell(s.tongue.say(awake_line(s)))
@@ -199,7 +199,7 @@ fn carry_out(mut s: State, deed: Deed) needs { Native } {
             Native.tell(s.tongue.say("Nothing keeps it awake"))
             s.want_hide = true
         } else {
-            finish(mut s, stay_awake(mut s, 0), awake_problem(s.os))
+            finish(mut s, stay_awake(mut s, 0), not_taken(s.os))
             if s.want_hide { Native.tell(s.tongue.say("It can sleep again")) }
         }
         .ClearCopies => {

@@ -176,5 +176,5 @@ test "to keep awake without an end comes before one hour and four" {
 
 
 test "keep awake refused says that macOS did not take it on a Mac" {
-    assert awake_problem(.Mac) == "macOS did not take that" && awake_problem(.Linux) == "Your desktop did not take that"
+    assert not_taken(.Mac) == "macOS did not take that" && not_taken(.Linux) == "Your desktop did not take that"
 }
