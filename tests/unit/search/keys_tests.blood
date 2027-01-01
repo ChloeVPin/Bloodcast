@@ -36,6 +36,12 @@ test "the arrows move the cursor to where they point, in Hebrew and Arabic too" 
         assert cursor_after("word", [(0u32, TO_RIGHT), (0u32, TO_LEFT), (1u32, TO_LEFT)]) == [4u32, 3, 0]
         // Latin letters among the others go their own way.
         assert cursor_after("של abc", [(0u32, TO_LEFT), (0u32, TO_LEFT)]) == [7u32, 6]
+        // Held down they go on through those, and another key begins anew.
+        let on = [(0u32, TO_LEFT) for _ in 0..8u64]
+        assert cursor_after("של abc", on) == [7u32, 6, 5, 4, 2, 0, 0, 0]
+        let back = [(0u32, TO_RIGHT) for _ in 0..6u64]
+        assert cursor_after("abc של", back) == [6u32, 4, 3, 2, 1, 0]
+        assert cursor_after("של abc", [(1u32, TO_RIGHT), (0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_LEFT)]) == [0u32, 2, 4, 5, 6, 7]
     }
 }
 

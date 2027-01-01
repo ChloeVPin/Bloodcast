@@ -20,6 +20,9 @@ struct Hand {
     back_at: u64 = 0
     /// That press opened the list, and may choose in it too.
     lists: bool = false
+    /// The arrow that was pressed last, and the one it was taken for.
+    arrow: i32 = 0
+    arrow_as: i32 = 0
 }
 
 /// The palette was pressed where nothing is. It goes along with the pointer, and a double click puts it back.
@@ -69,15 +72,23 @@ fn is_held_choice(s: State, e: ui.engine.HostEvent) -> bool {
 }
 
 /// The arrows move the cursor to where they point. Blood takes them for back and forth, which is the other way round in Hebrew
-/// and Arabic.
-fn as_it_points(s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
+/// and Arabic. Pressed again they go on through words of the other direction, where they would turn round at each end.
+fn Hand.as_it_points(mut h: Hand, s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
     let (left, right) = (ui.engine.HOST_KEY_LEFT, ui.engine.HOST_KEY_RIGHT)
+    let last = h.arrow
+    if is_pressing(e.kind) { h.arrow = 0 }
     if e.kind != ui.engine.EV_KEY || (e.a != left && e.a != right) || s.query.len() == 0u64 { return e }
     // Among pictures they go through those.
     if is_grid(s) && (e.mods & 15u32) == 0u32 { return e }
     let at = if w.eph.caret is .Some(c) { c.at.to_u64() } else { s.query.len() }
     let out = e
-    if if (e.mods & 1u32) != 0u32 { is_rtl(s.query) } else { is_rtl_at(s.query, at) } { out.a = if e.a == left { right } else { left } }
+    if (e.mods & 1u32) != 0u32 {
+        if is_rtl(s.query) { out.a = if e.a == left { right } else { left } }
+        return out
+    }
+    if last == e.a { out.a = h.arrow_as } else if is_rtl_at(s.query, at) { out.a = if e.a == left { right } else { left } }
+    h.arrow = e.a
+    h.arrow_as = out.a
     out
 }
 
