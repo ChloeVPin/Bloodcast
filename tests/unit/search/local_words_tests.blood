@@ -191,7 +191,7 @@ test "forty ordinary things in every other language of macOS" {
             for entry in local_words_line(LOCAL_OTHER_FOLDER_NAMES, code).split(";") {
                 let p = entry.split("|")
                 if p.len() != 2u64 { continue }
-                let path = if p[0] == "Applications" { "/Applications".clone() } else { "/Users/me/${p[0]}" }
+                let path = if p[0] == "Applications" { "/Applications" } else { "/Users/me/${p[0]}" }
                 local_words_misses(mut s, mut n, mut misses, "key", "dir:$path", p[0].clone())
                 local_words_misses(mut s, mut n, mut misses, "key", "dir:$path", p[1].clone())
             }
