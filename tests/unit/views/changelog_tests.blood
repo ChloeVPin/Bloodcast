@@ -259,3 +259,13 @@ test "a block of code has its room above and below, and its lines where they sto
     assert l.len() == 5u64 && l[0].runs.len() == 0u64 && l[4].runs.len() == 0u64 && l[2].runs.len() == 0u64
     assert l[3].words[0].x - l[1].words[0].x == 24.0
 }
+
+test "a point whose bold words go on in the same sentence stays one point" {
+    let s = State {}
+    s.news.own = "0.2.0"
+    lay_log(mut s, "## 0.2.0\n\n- **Words inside files**, too: in plain texts\n- **Say it your way.** It does", |text, _| text.len().to_f32() * 7.0, |_| false)
+    let kinds: Vec<LogKind> = [l.kind for l in s.log.page.lines]
+    assert kinds.contains(.Title) && kinds.contains(.Item)
+    let .Some(item) = s.log.page.lines.find(|l| l.kind is .Item) else { assert false }
+    assert std.text.join([r.text.clone() for r in item.runs], "") == "Words inside files, too: in plain texts"
+}

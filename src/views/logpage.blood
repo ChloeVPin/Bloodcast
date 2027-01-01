@@ -364,11 +364,12 @@ priv fn turn_against(mut runs: Vec<LogWords>, mut words: Vec<LogWords>, right: b
     wide
 }
 
-/// What an item says first, in bold, and the rest: `Move it.` and what follows.
+/// What an item says first, in bold, and the rest: `Move it.` and what follows. None when its sentence goes on behind a comma.
 priv fn titled(line: str) -> Option<(str, str)> {
     if !line.starts_with(BOLD) { return .None }
     let .Some(n) = (try line[1u64..].find(BOLD)).ok() else { return .None }
     let title = line[1u64..n + 1u64].trim()
+    if line[n + 2u64..].starts_with(",") { return .None }
     .Some((if title.ends_with(".") { title[0u64..title.len() - 1u64].clone() } else { title.clone() }, line[n + 2u64..].trim().clone()))
 }
 
