@@ -416,7 +416,11 @@ priv fn safe_address(to: str) -> bool {
     for i in 0..to.len() { let b = to.byte(i); if b < 32u8 || b == 127u8 { return false } }
     let low = to.lower()
     if low.starts_with("file:") || low.starts_with("javascript:") || low.starts_with("data:") || low.starts_with("vbscript:") { return false }
-    !low.starts_with("shortcuts://run-")
+    // Shortcuts has three names, and more than one way to say that a shortcut is to run.
+    let at = std.text.find(low, ":") ?? return true
+    let app = low[0u64..at].clone()
+    let rest = low[at + 1u64..].clone()
+    !["shortcuts", "shortcuts-production", "workflow"].any(|a| a == app) || ["//", "//create-shortcut", "//gallery"].any(|r| r == rest) || rest.starts_with("//open-shortcut?")
 }
 
 /// Open `what` for an extension. It can write files, and some start a program when they are opened. So of files it opens documents,
