@@ -41,6 +41,8 @@ uint64_t bloodcast_launch(const char *desktop_file, const char *what, const char
 // Shows an event of the calendar, see events.c.
 uint64_t bloodcast_show_event(const char *id);
 bool bloodcast_in_path(const char *name);
+// Runs a line of the shell that talks to the sound server, and puts what it prints into `out`. False when it fails or hangs.
+bool bloodcast_tool(char *out, size_t cap, const char *line);
 // Starts a program in the user's home folder, without input or output.
 uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app);
 // The same for a command that reads from `in`. What it prints is kept for `bloodcast_run_read`.
