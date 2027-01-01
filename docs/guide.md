@@ -268,7 +268,7 @@ A `url` that contains `{query}` asks what to put there. Find it by its name or a
 Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 ```
 
-A `shell` line runs in `zsh` from your home folder. The row shows the command before you run it, and Bloodcast tells you if it failed. It doesn't get Bloodcast's macOS permissions: a script that needs any asks for its own.
+A `shell` line runs in `zsh` from your home folder, on Linux in your own shell. The row shows the command before you run it, and Bloodcast tells you if it failed. It doesn't get Bloodcast's macOS permissions: a script that needs any asks for its own.
 
 After `shell`, write `show` to see what the command prints, `copy` to copy that, or `tell` for a message with its last line. After any kind, `confirm` asks before it goes on:
 

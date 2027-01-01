@@ -88,7 +88,7 @@ priv const WELCOME: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~
 /// The commands to start with. `folder` is where the user's own files are.
 pub fn default_commands(os: Os, folder: str) -> str {
     if !(os is .Linux) { return COMMANDS.clone() }
-    COMMANDS.replace("runs through zsh", "runs through sh").replace("shell\topen ~/.bloodcast", "app\t$folder")
+    COMMANDS.replace("runs through zsh", "runs through your own shell").replace("shell\topen ~/.bloodcast", "app\t$folder")
 }
 
 pub fn welcome_snippet(folder: str, enter: str) -> str { WELCOME.replace("~/.bloodcast", folder).replace("Return", enter) }

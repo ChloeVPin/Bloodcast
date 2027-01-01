@@ -30,6 +30,7 @@ test "the files to start with name this system's things" {
     for word in ["Mac", "cmd", "Cmd", "menu bar", "Keychain", "files_by"] { assert !first.contains(word) }
     let bad: Vec<str> = []
     assert parse_prefs(first, mut bad).hotkey == "alt+space" && bad.len() == 0u64
+    assert default_commands(.Linux, "~/.config/bloodcast").contains("shell runs through your own shell") && default_commands(.Mac, "~/.bloodcast").contains("shell runs through zsh")
     let commands = parse_commands(default_commands(.Linux, "~/.config/bloodcast"), mut [])
     assert commands.len() == 4u64 && commands[3u64].kind == "app" && commands[3u64].value == "~/.config/bloodcast"
 }
