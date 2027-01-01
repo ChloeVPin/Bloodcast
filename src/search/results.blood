@@ -347,7 +347,7 @@ fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let app = s.apps[i]
         let shared = app.place.len() > 0u64
         add(mut out, ResultItem {
-            kind: .App, title: app.name.clone(), note: if shared { app.place.clone() } else { "" }, payload: app.path.clone()
+            kind: .App, title: app.name.clone(), note: if app.place != app.name { app.place.clone() } else { "" }, payload: app.path.clone()
             action: .Open(app.path.clone()), score, key: "app:${app.path}", section: "Applications", running: is_running(s.running, app.path, shared)
         })
     }

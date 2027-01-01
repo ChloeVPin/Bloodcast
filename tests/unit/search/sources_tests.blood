@@ -406,3 +406,10 @@ test "a new link keeps the mark and line ends of commands.tsv" {
         assert (std.sys.Fs.read_text("$dir/commands.tsv") ?? "") == "\u{FEFF}# mine\r\nB\turl\thttps://b.example\r\nA\turl\ta.example\r\n"
     }
 }
+
+test "of two apps with one name only the one with another file says which it is" {
+    let s = State { apps: [AppEntry { name: "Siri", path: "/System/Applications/Siri.app" }, AppEntry { name: "Siri AI", path: "/System/Applications/Siri AI.app" }] }
+    take_names(mut s.apps, ["Siri", "Siri"], "")
+    update(mut s, .SetQuery("siri"))
+    assert kind_name(s.results[0]) == "App" && kind_name(s.results[1]) == "Siri AI"
+}
