@@ -623,7 +623,7 @@ priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, st
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }
     } else {
         end_arriving(mut s, false, false, 0u64)
-        market_problem(mut s, "Could not install the extension", visible)
+        market_problem(mut s, unsaved(s.home, "${s.own_dir}/extensions", "Could not install the extension"), visible)
     }
     s.market.alone = false
     if done { end_change(s) }
