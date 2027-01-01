@@ -18,6 +18,7 @@ static char *menu_text;
 static uint32_t revision = 1, drawn_ink;
 static uint64_t shown;    // 0 not at all, 1, or 2 when nothing is kept of what is copied
 static bool there, listens;
+static bool dark_panel;    // what XFCE has as the color of its panel, whatever the apps are
 
 // --- Writing values
 
@@ -50,7 +51,7 @@ static void entry_open(It *list, It *entry, const char *key) {
 
 static uint32_t ink(void) {
     // GNOME's bar is dark whatever the apps are.
-    bool light = bloodcast_desktop() != DESKTOP_GNOME && bloodcast_desktop_colors() >> 24;
+    bool light = bloodcast_desktop() != DESKTOP_GNOME && !dark_panel && bloodcast_desktop_colors() >> 24;
     return light ? 0x232629 : 0xFFFFFF;
 }
 
@@ -109,9 +110,9 @@ static bool add_item_value(It *to, const char *name) {
     else if (!strcmp(name, "ToolTip")) add_tip(to);
     else if (!strcmp(name, "ItemIsMenu")) value(to, "b", &(dbus_bool_t){ FALSE });
     else if (!strcmp(name, "Menu")) value(to, "o", &(const char *){ MENU_PATH });
-    // The bar gives one that it finds by name the right color itself. Dimmed, it is only among the pictures.
+    // The bar gives one that it finds by name the right color itself, except XFCE's. Dimmed, it is only among the pictures.
     else if (!strcmp(name, "IconName")) {
-        char *file = shown == 2 ? NULL : bloodcast_theme_icon(bloodcast_icon_theme(), "bloodcast-symbolic", 24);
+        char *file = shown == 2 || bloodcast_desktop() == DESKTOP_XFCE ? NULL : bloodcast_theme_icon(bloodcast_icon_theme(), "bloodcast-symbolic", 24);
         value_text(to, file ? "bloodcast-symbolic" : "");
         free(file);
     } else return false;
@@ -374,6 +375,32 @@ static void register_item(void) {
     bloodcast_ask(bloodcast_bus(), call, 5000, registered, NULL);
 }
 
+#define XFCONF "org.xfce.Xfconf"
+#define XFCE_PANEL "xfce4-panel"
+#define XFCE_PANEL_DARK "/panels/dark-mode"
+
+// The value is the last thing in the answer, and in the signal after a change.
+static void panel_told(DBusMessage *said, void *unused) {
+    (void)unused;
+    It at, is;
+    if (!said || !dbus_message_iter_init(said, &at)) return;
+    while (dbus_message_iter_has_next(&at)) dbus_message_iter_next(&at);
+    if (dbus_message_iter_get_arg_type(&at) != DBUS_TYPE_VARIANT) return;
+    dbus_message_iter_recurse(&at, &is);
+    if (dbus_message_iter_get_arg_type(&is) != DBUS_TYPE_BOOLEAN) return;
+    dbus_bool_t dark;
+    dbus_message_iter_get_basic(&is, &dark);
+    dark_panel = dark;
+    if (there && shown && drawn_ink != ink()) tell(ITEM_PATH, ITEM, "NewIcon");
+}
+
+static void ask_panel(DBusConnection *bus) {
+    dbus_bus_add_match(bus, "type='signal',interface='" XFCONF "',member='PropertyChanged',arg0='" XFCE_PANEL "',arg1='" XFCE_PANEL_DARK "'", NULL);
+    DBusMessage *call = dbus_message_new_method_call(XFCONF, "/org/xfce/Xfconf", XFCONF, "GetProperty");
+    dbus_message_append_args(call, DBUS_TYPE_STRING, &(const char *){ XFCE_PANEL }, DBUS_TYPE_STRING, &(const char *){ XFCE_PANEL_DARK }, DBUS_TYPE_INVALID);
+    bloodcast_ask(bus, call, 5000, panel_told, NULL);
+}
+
 // The bar may start after us, or anew.
 static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *said, void *unused) {
     (void)bus, (void)unused;
@@ -382,6 +409,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *said, void *unu
         there = false;
         if (*now && shown) register_item();
     }
+    if (dbus_message_is_signal(said, XFCONF, "PropertyChanged")) panel_told(said, NULL);
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 
@@ -436,6 +464,7 @@ uint64_t bloodcast_menu_icon(uint64_t show) {
         dbus_connection_register_object_path(bus, MENU_PATH, &menu, NULL);
         dbus_bus_add_match(bus, "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='" WATCHER "'", NULL);
         dbus_connection_add_filter(bus, heard, NULL, NULL);
+        if (bloodcast_desktop() == DESKTOP_XFCE) ask_panel(bus);
         // Else once the desktop has told its colors.
         if (bloodcast_settings_known()) register_item();
     } else if (before != show) {

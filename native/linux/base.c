@@ -248,7 +248,7 @@ Desktop bloodcast_desktop(void) {
     if (kept >= 0) return (Desktop)kept;
     static const struct { const char *name; Desktop is; } known[] = {
         { "GNOME", DESKTOP_GNOME }, { "ubuntu", DESKTOP_GNOME }, { "Unity", DESKTOP_GNOME }, { "KDE", DESKTOP_KDE }, { "sway", DESKTOP_SWAY },
-        { "Hyprland", DESKTOP_HYPRLAND }, { "COSMIC", DESKTOP_COSMIC }, { "niri", DESKTOP_NIRI },
+        { "Hyprland", DESKTOP_HYPRLAND }, { "COSMIC", DESKTOP_COSMIC }, { "niri", DESKTOP_NIRI }, { "XFCE", DESKTOP_XFCE },
     };
     kept = DESKTOP_OTHER;
     char *all = strdup(getenv("XDG_CURRENT_DESKTOP") ?: ""), *rest = all;

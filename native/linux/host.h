@@ -128,7 +128,7 @@ void bloodcast_tray_colors(void);
 // The accent color in the low 24 bits, or 0, and the bit above them when the desktop is light.
 uint64_t bloodcast_desktop_colors(void);
 
-typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI } Desktop;
+typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI, DESKTOP_XFCE } Desktop;
 Desktop bloodcast_desktop(void);
 
 // Whether the user can choose a color from the screen, and is doing so now.

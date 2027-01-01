@@ -78,7 +78,7 @@ uint64_t bloodcast_desktop_colors(void) {
     }
     // A desktop is light unless it is told otherwise. Somebody who has put their own together, and set nothing, gets the
     // look that Bloodcast is known for.
-    if (!is) is = bloodcast_desktop() == DESKTOP_OTHER ? DARK : LIGHT;
+    if (!is) is = bloodcast_desktop() == DESKTOP_OTHER || bloodcast_desktop() == DESKTOP_XFCE ? DARK : LIGHT;
     if (is != last && bloodcast_settings_known()) {
         last = is;
         bloodcast_keep("ground", is == DARK ? "dark" : "light");
