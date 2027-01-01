@@ -1170,7 +1170,7 @@ struct handover {
     uint64_t pictures; // How many bytes of copied pictures follow the text.
     uint64_t icons; // And how many of drawn icons after those, from older versions. Now they are in kept.m.
     uint32_t reopened; // The user opened the app while the old one was already leaving,
-    char link[1024]; // perhaps with a link.
+    char link[8192]; // perhaps with a link, in which a letter can take twelve.
 };
 
 // Takes the place of the app's delegate while a process is on its way out. When the user opens the app then,

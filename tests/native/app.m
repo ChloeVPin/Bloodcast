@@ -243,6 +243,12 @@ static void check_handover(void) {
         else expect("one in time stays", renewed == 1 && h->state == 1);
         munmap(h, size);
     }
+    // The longest text that a link is heard for, in letters of four bytes.
+    char link[sizeof "bloodcast://search?text=" + 12 * 500] = "bloodcast://search?text=";
+    for (int i = 0; i < 500; i++) strcat(link, "%F0%9F%8E%B2");
+    struct handover left;
+    strlcpy(left.link, link, sizeof left.link);
+    expect("a link has room for all that is heard of it", !strcmp(left.link, link));
     uint8_t out[16] = "";
     expect("it was opened meanwhile, with a link", bloodcast_reopened() && !bloodcast_reopened() && bloodcast_wanted(out, sizeof out) == 13 && !memcmp(out, "bloodcast://x", 13) && !bloodcast_wanted(out, sizeof out));
     expect("too little room only tells how much there is", bloodcast_carried(out, 3) == 4);
