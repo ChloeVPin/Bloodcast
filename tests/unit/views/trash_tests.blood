@@ -80,6 +80,8 @@ test "what is never offered for the Trash" {
         let w = filed_at(path, .Mac)
         assert trash_labels(mut w) == ""
     }
+    let home = filed_at("/Users/me", .Mac)
+    assert trash_labels(mut home) == ""
 }
 
 test "an app that is walked to is asked about as well, and a file is not" {
@@ -114,7 +116,7 @@ test "the script looks before Finder is asked" {
     let script = trash_script("/Applications/It's.app", 4u64)
     assert script.starts_with("p='/Applications/It'\\''s.app'; ")
     let parts = script.split("/usr/bin/osascript")
-    assert parts.len() == 2u64 && parts[0].contains("exit 17") && parts[0].contains("! -L \"$$p\"") && parts[0].contains("restricted") && parts[1].contains("-- \"$$p\" 4 2>&1")
+    assert parts.len() == 2u64 && parts[0].contains("exit 17") && parts[0].contains("! -L \"$$p\"") && parts[0].contains("restricted") && parts[0].contains("io.github.chloevpin.bloodcast") && parts[0].contains("/usr/bin/stat -f %d /Applications") && parts[1].contains("-- \"$$p\" 4 2>&1")
 }
 
 test "how it ended is told, and what the user kept about the app stays" {
