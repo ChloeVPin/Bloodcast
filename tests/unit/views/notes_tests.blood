@@ -229,6 +229,24 @@ test "notes in folders are read too, also behind a link, and go by their name al
     }
 }
 
+test "a long reading of notes lets the keys through, and goes on where it was" {
+    provide { std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.set_step(std.time.Duration { ns: 1000000 })
+        let dir = "/home/writer/.bloodcast"
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes")
+        for i in 0..40u64 { let _ = try std.sys.write_text("$dir/notes/Note $i.md", "note number $i") }
+        let s = State { own_dir: dir }
+        update(mut s, .SetQuery("number"))
+        let turns: u64 = 0
+        while !s.notes.read && turns < 1000u64 {
+            poll_notes(mut s, true)
+            turns += 1u64
+            assert s.notes.read || (reads_notes(s) && turn_ms(s, true) == 0u64)
+        }
+        assert turns > 1u64 && s.notes.all.len() == 40u64 && !reads_notes(s)
+    }
+}
+
 test "notes in any script can be added to and have links in their lists" {
     let all = [Note { title: name.clone(), text: name.clone(), words: name.clone(), file: "$name.md" } for name in ["покупки", "购物清单"]]
     for name in ["покупки", "购物清单"] {
