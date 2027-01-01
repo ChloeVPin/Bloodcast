@@ -13,6 +13,8 @@ static NSMutableArray<NSString *> *g_events;
 void tell(NSString *key, NSString *value) {
     // A file dialog can outlast the window.
     if (!g_settings) return;
+    // `poll_pane` has room for 8192 bytes.
+    if (value.length > 2000) value = [value substringToIndex:[value rangeOfComposedCharacterSequenceAtIndex:2000].location];
     // The control shows what the user did already. If Bloodcast decides otherwise it has to be put back, even
     // when `form` says the same as before.
     forget_shown();

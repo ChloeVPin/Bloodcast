@@ -767,6 +767,15 @@ static void take_back(void) {
     check(![g_events containsObject:@"undo\t"], @"but in a field it is about what is typed");
 }
 
+// `poll_pane` in settings_window.blood has room for 8192 bytes, and what does not fit would be lost.
+static void long_text(void) {
+    [g_events removeAllObjects];
+    tell(@"find", [@"" stringByPaddingToLength:9000 withString:@"語" startingAtIndex:0]);
+    uint8_t out[8192];
+    const uint64_t n = bloodcast_form_event(out, sizeof out);
+    check(n > 1000 && n <= sizeof out, [NSString stringWithFormat:@"a very long text pasted into a field still arrives: %llu bytes", n]);
+}
+
 // The picture runs with the screen while it plays, and that must not hold the window once it is closed.
 static void let_go(void) {
     enum { TIMES = 10 };
@@ -855,6 +864,7 @@ int main(int argc, char **argv) {
         held_escape();
     moved_keys();
     take_back();
+        long_text();
         let_go();
         closed_early();
         flow_without_settings();
