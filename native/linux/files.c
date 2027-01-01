@@ -15,7 +15,7 @@
 #include <unistd.h>
 
 #define LISTED 90
-#define SHOTS 300
+#define SHOTS 3000
 // Names older than this are gone through again.
 #define FRESH_NS 15000000000ull
 

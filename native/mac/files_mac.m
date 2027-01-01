@@ -15,7 +15,7 @@
 // Spotlight stops at this many matches on the whole Mac, and only then leaves out those outside the place that
 // is searched. So it is far above what is needed, and the newest come first.
 static const CFIndex kGather = 50000;
-static const NSUInteger kListed = 90;
+static const NSUInteger kListed = 90, kShots = 3000;
 // A letter or two is in nearly every name, so words shorter than this have to start one.
 static const NSUInteger kShort = 3;
 
@@ -297,7 +297,7 @@ static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *quer
         NSString *hay = !words.count ? @"" : [@[path.lastPathComponent, text ?: @"", [day stringFromDate:a[0]], [NSCalendar.currentCalendar isDateInToday:a[0]] ? @"today" : [NSCalendar.currentCalendar isDateInYesterday:a[0]] ? @"yesterday" : @""] componentsJoinedByString:@" "];
         bool fits = true;
         for (NSString *w in words) fits = fits && [hay rangeOfString:w options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
-        if (fits && out.count < 300) [out addObject:line_for(path, kind, a[0], [a[3] longLongValue])];
+        if (fits && out.count < kShots) [out addObject:line_for(path, kind, a[0], [a[3] longLongValue])];
     }
     if (read && unread.count) dispatch_async(dispatch_get_main_queue(), ^{ read_texts(unread, since); });
     return out;

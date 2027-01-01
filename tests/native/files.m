@@ -485,6 +485,16 @@ static void check_found(NSString *folder) {
     if (![lines containsString:[NSString stringWithFormat:@"\n%@/Zqother.app\tShown Zqother\n", folder]] || bloodcast_apps_found(NULL, 0)) puts("FAIL  files: the list of apps is not handed over once"), g_bad = 1;
 }
 
+static void check_shots(void) {
+    NSMutableArray<NSArray *> *shots = [NSMutableArray array];
+    for (int i = 0; i < 2000; i++) [shots addObject:@[[NSDate dateWithTimeIntervalSince1970:i * 60], [NSString stringWithFormat:@"/Users/nobody/Desktop/zqshot %d.mov", i], NSDate.distantPast, @1, @[@"public.movie"]]];
+    CFAbsoluteTime from = CFAbsoluteTimeGetCurrent();
+    NSArray<NSString *> *lines = shots_from(shots, @"", false, 0);
+    printf("      files: 2000 screenshots take %.0f ms\n", (CFAbsoluteTimeGetCurrent() - from) * 1000);
+    expect(@"screenshots shown of 2000", @(lines.count).stringValue, @"2000");
+    expect(@"the oldest of them", [[lines.lastObject componentsSeparatedByString:@"\t"][0] lastPathComponent], @"zqshot 0.mov");
+}
+
 static void check_own_more(void) {
     char made[64];
     snprintf(made, sizeof made, "/tmp/bloodcast-own.XXXXXX");
@@ -665,6 +675,7 @@ int main(int argc, char **argv) {
         NSArray<NSString *> *places = @[@"home", @"/Users/one/Code", @"/Users/one/Old"];
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
+        check_shots();
         check_cache_links();
         check_interrupted_write();
         check_going();
