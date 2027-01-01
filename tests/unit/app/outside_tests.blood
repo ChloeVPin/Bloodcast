@@ -21,6 +21,9 @@ test "lists put back from a backup are not written over by the next use" {
         assert !s.habits_dirty && s.favorites.len() == 3u64 && s.hidden.contains("app:/d")
         assert (std.sys.Fs.read_text(own("favorites.txt")) ?? "").contains("app:/c") && (std.sys.Fs.read_text(own("hidden.txt")) ?? "").contains("app:/d")
         for key in ["app:/a", "app:/b", "app:/e"] { assert (std.sys.Fs.read_text(own("habits.tsv")) ?? "").contains(key) }
+        std.sys.write_text(own("hidden.txt"), "app:/e")?
+        take_lists(mut s)
+        assert s.hidden == ["app:/e"]
     }
 }
 
@@ -42,6 +45,59 @@ test "what was marked here stays when the file changed as well, and a file that 
         std.sys.Fs.remove(own("favorites.txt"))?
         take_lists(mut s)
         assert s.favorites == ["app:/a", "app:/b"]
+        std.sys.write_text(own("hidden.txt"), "app:/a")?
+        take_lists(mut s)
+        s.hidden.push("app:/b")
+        std.sys.write_text(own("hidden.txt"), "app:/other")?
+        take_lists(mut s)
+        assert s.hidden == ["app:/a", "app:/b"]
+    }
+}
+
+test "a reload waits while an edit, a save or the settings pane is open" {
+    provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 10 * QUIET_NS })
+        std.sys.Fs.make_dir_all(own("snippets"))?
+        std.sys.write_text(own("snippets/A.md"), "a")?
+        let s = State { now: 1000 }
+        load_all(mut s)
+        reload_files(mut s)
+        s.shows = 1
+        assert !files_changed(mut s)
+        std.sys.write_text(own("snippets/New.md"), "new")?
+        s.shows = 2
+        s.binding_edits = [BindingEdit { target: "app:/x", part: .Alias, value: "x" }]
+        assert !files_changed(mut s)
+        s.binding_edits.clear()
+        s.saving.left = [("web", "bing")]
+        assert !files_changed(mut s)
+        s.saving.left.clear()
+        s.pane.open = true
+        assert !files_changed(mut s)
+        s.pane.open = false
+        assert files_changed(mut s)
+    }
+}
+
+@tag("mac")
+test "a folder's newest write time is the one that counts" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let dir = "${own_in(home)}/snippets"
+            let _ = try std.sys.Fs.make_dir_all(dir)
+            let _ = try std.sys.write_text("$dir/Old.md", "old")
+            let _ = try std.sys.write_text("$dir/New.md", "new")
+            let last: i64 = 0
+            let _ = files_mark(mut last)
+            let newest = try std.sys.Fs.stat("$dir/New.md")
+            let older = try std.sys.Fs.stat("$dir/Old.md")
+            assert newest is .Ok(n) && older is .Ok(o) && n.modified.ns > o.modified.ns && last == n.modified.ns
+        }
+        tmp.close_quiet()
     }
 }
 
@@ -67,7 +123,7 @@ test "files edited outside are noticed once at the next opening" {
         assert files_changed(mut s)
         reload_files(mut s)
         assert s.snippets.any(|x| x.body == "Good morning")
-        for name in ["settings.txt", "commands.tsv", "scripts/hello.sh", "snippets/New.md"] {
+        for name in ["settings.txt", "commands.tsv", "bindings.tsv", "scripts/hello.sh", "snippets/New.md"] {
             s.shows += 1u64
             assert !files_changed(mut s)
             s.shows += 1u64
@@ -75,6 +131,10 @@ test "files edited outside are noticed once at the next opening" {
             assert files_changed(mut s)
             reload_files(mut s)
         }
+        std.sys.Fs.rename(own("snippets/New.md"), own("snippets/Moved.md"))?
+        s.shows += 1u64
+        assert files_changed(mut s)
+        reload_files(mut s)
         // All of it gone is no reason to start from the beginning.
         std.sys.Fs.remove(own("settings.txt"))?
         s.shows += 1u64
