@@ -48,6 +48,7 @@ static char *find(void) {
         found = said ? strdup(said) : NULL;
     }
     if (!there(found)) free(found), found = bloodcast_config_entry("gtk-3.0/settings.ini", "Settings", "gtk-icon-theme-name");
+    if (kde && !there(found)) free(found), found = strdup("breeze");
     static const char *const usual[] = { "Adwaita", "breeze", "Papirus", "Yaru", "Mint-Y", "elementary", "hicolor" };
     for (size_t i = 0; i < sizeof usual / sizeof *usual && !there(found); i++) free(found), found = strdup(usual[i]);
     return found;
