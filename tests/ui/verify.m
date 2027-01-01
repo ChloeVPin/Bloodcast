@@ -9,6 +9,13 @@ static BOOL onDesktop(pid_t pid) {
     return NO;
 }
 
+// The same empty space in the first result before and after the pointer moves to the fourth.
+// Count the white desktop that shows through the light panel.
+static CGFloat firstRow(NSBitmapImageRep *image) {
+    NSColor *color = [[image colorAtX:800 y:200] colorUsingColorSpace:NSColorSpace.genericGamma22GrayColorSpace];
+    return 1 - color.alphaComponent * (1 - color.whiteComponent);
+}
+
 static BOOL checkFrames(NSString *dir) {
     NSArray *names = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil];
     // The self-check itself fails when one of them can't be saved.
@@ -16,6 +23,7 @@ static BOOL checkFrames(NSString *dir) {
         fprintf(stderr, "Only %lu UI frames\n", (unsigned long)names.count);
         return NO;
     }
+    CGFloat selected = 1, plain = 0;
     NSData *previous = nil;
     for (NSString *name in [names sortedArrayUsingSelector:@selector(compare:)]) @autoreleasepool {
         NSData *bytes = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:name]];
@@ -31,6 +39,8 @@ static BOOL checkFrames(NSString *dir) {
             fprintf(stderr, "Missing or wrong-sized Retina frame: %s\n", name.UTF8String);
             return NO;
         }
+        if ([name isEqual:@"01-initial.png"]) selected = firstRow(image);
+        if ([name isEqual:@"01-pointed.png"]) plain = firstRow(image);
         // An empty Metal target can still be a valid PNG.
         NSUInteger first[5], pixel[5];
         [image getPixel:first atX:0 y:0];
@@ -48,6 +58,10 @@ static BOOL checkFrames(NSString *dir) {
             fprintf(stderr, "Blank frame: %s\n", name.UTF8String);
             return NO;
         }
+    }
+    if ([NSProcessInfo.processInfo.environment[@"BLOODCAST_LIGHT"] isEqual:@"1"] && plain - selected < 0.10) {
+        fprintf(stderr, "Light selection too faint: %.3f selected, %.3f plain\n", selected, plain);
+        return NO;
     }
     return YES;
 }
