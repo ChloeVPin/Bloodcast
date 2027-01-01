@@ -38,7 +38,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_way.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_events.blood`, `selfcheck_looks.blood`, `selfcheck_market.blood`, `selfcheck_setup.blood`, `selfcheck_way.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -56,6 +56,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `menus.blood` | The rows of the menus macOS draws |
 | `sources.blood` | Commands and snippets, and what the system has to open |
 | `sources_mac.blood`, `sources_linux.blood` | Apps, settings panes and system actions of each |
+| `pasted.blood` | What is typed or pasted into the search field, and how much of a long text is used |
 | `far_apps.blood`, `native/mac/found_apps.inc` | Apps outside the folders for apps, as Spotlight knows them |
 | `places.blood`, `native/mac/places.m` | The single settings that macOS lists for each of its pages |
 | `order.blood` | The order of favorites and pinned copies, and what is hidden from the search |
@@ -90,7 +91,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `paper.blood`, `ratios.blood` | Sheets of paper and pixels at the resolution of a print; the shape of a picture and how steep a slope is |
 | `money_sums.blood` | Sums of amounts whose currency is a code or a word |
 | `dates.blood`, `clock_words.blood`, `weeks.blood`, `day_counts.blood`, `ages.blood`, `easter.blood`, `feasts.blood`, `zones.blood`, `zone_words.blood`, `zone_rules.blood` | Days and times; the time of day in words; weeks by their number; how many days, weeks and Mondays there are; ages; both Easters; holidays by the moon; time zones; places and hours in more words; their rules, which `scripts/make-zones.py` writes |
-| `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
+| `currency.blood`, `money_words.blood` | Currencies: reading a question, getting the rates once a day, keeping them; the words of amounts and exchanges |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
 | `romanian_words.blood` | The Romanian words for all of it, each behind its English |
@@ -98,6 +99,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `spoken.blood`, `spoken_times.blood`, `spoken_sums.blood` | Questions typed in German, French and Spanish: the sentences of a language and what stands in their gaps; numbers, times and days; sums, units and money |
 | `german.blood`, `french.blood`, `spanish.blood` | The words and sentences of each, behind the English ones. Another language is another such file |
 | `wording.blood` | Texts turned into others while they are typed: `uppercase hello` |
+| `digits.blood` | Sums and dates typed with the digits of other keyboards |
+| `seasons.blood` | When the seasons begin |
 | `machine.blood` | What it tells about this computer: address, battery, storage, memory |
 | `sites.blood` | Searching one website: `youtube cats` |
 
@@ -152,6 +155,11 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `openers.blood` | The app or browser that the user chose for a link |
 | `long.blood` | A question for a long text, on a sheet with the lines of the editor |
 | `every.blood` | What an extension does by itself, once the user turned that on. An update that would do more of it is asked about |
+| `arriving.blood` | An extension that is being installed: the ring that closes, then a check mark |
+| `bounds.blood` | What an extension may have, which site each secret belongs to, and what an update may keep |
+| `extension_setup.blood` | Filling in what an extension needs to know, and asking it again after an update |
+| `extension_views.blood` | What stays on screen between two answers of an extension |
+| `market.blood` | The marketplace list and the programs it offers |
 | `saving.blood` | Files that go into a folder that the user chose, and what a tool in the lock may read |
 | `used.blood` | How often an extension used what it may use, and what it was refused. Counted in memory, written while Bloodcast rests |
 | `offered.blood` | The extensions from the marketplace’s list that are offered where a search finds little |
@@ -185,6 +193,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
 | `art.blood`, `native/mac/sign.inc`, `native/mac/file_icons.inc` | Which icons a frame needs, and keeping them ready; drawing our own signs, and having macOS make those of files ahead |
+| `fit.blood` | Words that have to fit into a room or beside larger ones |
 | `glass.blood` | The glass and the controls on Linux, which has none of its own |
 | `ring.blood` | The ring that says that something is on its way, and becomes a check mark |
 | `letters.blood` | The letters of a field, and marking them with the pointer |
