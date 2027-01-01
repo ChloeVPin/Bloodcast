@@ -241,15 +241,15 @@ static void tidy_marks(const List *l, Marks *m, const char *file, NSArray<NSStri
 }
 
 typedef enum { SAYS_NO, SAYS_SO, UNREAD } Said;
-typedef struct { Said said; time_t changed; off_t size; } Looked;
+typedef struct { Said said; time_t changed; off_t size; int64_t stamp; } Looked;
 
 static Said look_into(const char *path, const Sought *s, char *raw, char *folded, struct stat *st, Added *marks) {
     if (!document_kind(path)) return file_says(path, &s->words, raw, folded, st, marks) ? SAYS_SO : SAYS_NO;
     // What is only in iCloud stays there.
     if (lstat(path, st) || !S_ISREG(st->st_mode) || st->st_size > DOCUMENT_MOST || st->st_flags & SF_DATALESS) return SAYS_NO;
-    const char *text = kept_text(&s->kept, path, st->st_mtime);
+    const char *text = kept_text(&s->kept, path, text_stamp(st));
     if ((text && !document_says(text, &s->words)) || access(path, R_OK)) return SAYS_NO;
-    return text ? SAYS_SO : s->known || is_given_up(path, st->st_mtime) ? SAYS_NO : UNREAD;
+    return text ? SAYS_SO : s->known || is_given_up(path, text_stamp(st)) ? SAYS_NO : UNREAD;
 }
 
 static NSArray<NSString *> *lines_of(NSDictionary<NSNumber *, NSString *> *found) {
@@ -309,7 +309,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, bool mac, bool kno
                 struct stat st;
                 if (atomic_load(&g_asked) != mine || !listed_path(l, files[i].file.folder, path, sizeof path) || strlcat(path, l->names + NAME_AT(files[i].file), sizeof path) >= sizeof path) continue;
                 Said said = look_into(path, s, raw, folded, &st, files[i].read ? &marks : NULL);
-                if (said != SAYS_NO) looked[i - from] = (Looked){ said, st.st_mtime, st.st_size };
+                if (said != SAYS_NO) looked[i - from] = (Looked){ said, st.st_mtime, st.st_size, text_stamp(&st) };
             }
             @synchronized (found) { add_bytes(&fresh, marks.data, marks.len); }
             free(raw), free(folded), free(marks.data);
@@ -319,7 +319,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, bool mac, bool kno
             Looked *one = &looked[at - from];
             NSString *path = one->said == SAYS_NO ? nil : path_at(at);
             if (!path || is_clutter(path) || is_left_out(path, places)) continue;
-            if (one->said == UNREAD) [unread addObject:path], [unread_as addObject:@[@(at), @(one->changed), @(one->size)]];
+            if (one->said == UNREAD) [unread addObject:path], [unread_as addObject:@[@(at), @(one->changed), @(one->size), @(one->stamp)]];
             else found[@(at)] = line_for(path, kind_listed(path, false, one->size), [NSDate dateWithTimeIntervalSince1970:one->changed], one->size);
         }
         keep_marks(marked_in.fileSystemRepresentation, left_out, &fresh);
@@ -328,11 +328,11 @@ static NSArray<NSString *> *find_inside_listed(const List *l, bool mac, bool kno
     read_documents(unread, mine, ^(NSUInteger i, const char *text) {
         NSString *path = unread[i];
         time_t changed = unread_as[i][1].longValue;
-        long long size = unread_as[i][2].longLongValue;
-        if (!text) return give_up(path.fileSystemRepresentation, changed);
+        long long size = unread_as[i][2].longLongValue, stamp = unread_as[i][3].longLongValue;
+        if (!text) return give_up(path.fileSystemRepresentation, stamp);
         bool fits = document_says(text, &s->words);
         @synchronized (found) {
-            keep_text(kept_in.fileSystemRepresentation, changed, path.fileSystemRepresentation, text);
+            keep_text(kept_in.fileSystemRepresentation, stamp, path.fileSystemRepresentation, text);
             if (fits) found[unread_as[i][0]] = line_for(path, kind_listed(path, false, size), [NSDate dateWithTimeIntervalSince1970:changed], size);
             tell();
         }

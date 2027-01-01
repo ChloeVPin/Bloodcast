@@ -377,6 +377,21 @@ static void check_given_up(NSString *in) {
     if (is_given_up("/zq one.pdf", 5)) puts("FAIL  files: a document is given up for good"), g_bad = 1;
 }
 
+// A document that is saved twice in a second, or gets its old date back.
+static void check_saved_twice(NSString *in) {
+    NSString *path = [in stringByAppendingPathComponent:@"twice.rtf"];
+    struct timespec first[] = { { 1700000000, 100 }, { 1700000000, 100 } }, second[] = { { 1700000000, 200 }, { 1700000000, 200 } };
+    const char *const said[] = { "zqfirst", "zqagain", "zqlonger" };
+    for (int i = 0; i < 3; i++) {
+        [[NSString stringWithFormat:@"{\\rtf1 %s}", said[i]] writeToFile:path atomically:NO encoding:NSUTF8StringEncoding error:nil];
+        utimensat(AT_FDCWD, path.fileSystemRepresentation, i ? second : first, 0);
+        wait_for_list(), let_list_age();
+        expect(@"a document that was saved again in the same second", answer_as(@"files\nw", @(said[i]), @"twice.rtf"), @"twice.rtf");
+    }
+    unlink(path.fileSystemRepresentation);
+    answer_as(@"files\nw", @"zqnowhere", @"");
+}
+
 static size_t marks_kept(void) {
     Marks m = open_marks(marks_path(true).fileSystemRepresentation);
     size_t n = m.count;
@@ -517,6 +532,7 @@ static void check_inside(NSString *folder) {
     expect(@"a word in every kind of document", says_it(@"zqwalrus", wanted), wanted);
     check_handles(in);
     check_given_up(in);
+    check_saved_twice(in);
     // With the broken one, and the sheet that is there already.
     expect(@"documents that are kept", @(documents_kept()).stringValue, @"18");
     struct { NSString *query, *names; } asked[] = {

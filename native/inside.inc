@@ -240,9 +240,19 @@ static void mend_text(char *text) {
 // Goes up when the same document would say something else, and is how the file begins.
 static const char kept_form[] = "4\0/\0";
 
-// The file has for each: when it changed, its path and its folded text, each with a zero behind.
+// The file has for each: what `text_stamp` makes of it, its path and its folded text, each with a zero behind.
 typedef struct { const char *path, *text; int64_t changed; } KeptText;
 typedef struct { char *map; size_t size; KeptText *all; size_t count; } KeptTexts;
+
+// Two saves can fall into one second, and a tool can put the old date back.
+static int64_t text_stamp(const struct stat *st) {
+#ifdef __APPLE__
+    struct timespec changed = st->st_mtimespec;
+#else
+    struct timespec changed = st->st_mtim;
+#endif
+    return (int64_t)((uint64_t)changed.tv_sec * 1000000000u + (uint64_t)changed.tv_nsec + (uint64_t)st->st_size);
+}
 
 static int by_path(const void *a, const void *b) {
     const KeptText *x = a, *y = b;
@@ -313,7 +323,7 @@ static KeptTexts current_texts(const char *file) {
     size_t stay = 0, all = k.count;
     for (size_t i = 0; i < all; i++) {
         struct stat st;
-        if (lstat(k.all[i].path, &st) == 0 && (int64_t)st.st_mtime == k.all[i].changed && (!stay || by_path(&k.all[stay - 1], &k.all[i]))) k.all[stay++] = k.all[i];
+        if (lstat(k.all[i].path, &st) == 0 && text_stamp(&st) == k.all[i].changed && (!stay || by_path(&k.all[stay - 1], &k.all[i]))) k.all[stay++] = k.all[i];
     }
     k.count = stay;
     if (stay == all) return k;

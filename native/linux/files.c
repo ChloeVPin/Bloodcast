@@ -368,11 +368,11 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
         bool fits;
         if (kind && kind->how != 'R') {
             if (lstat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > DOCUMENT_MOST || access(path, R_OK)) continue;
-            const char *text = kept_text(&kept, path, st.st_mtime);
-            if (!text && (!(kind->how == 'P' ? reads_pdfs : unzips) || is_given_up(path, st.st_mtime))) continue;
+            const char *text = kept_text(&kept, path, text_stamp(&st));
+            if (!text && (!(kind->how == 'P' ? reads_pdfs : unzips) || is_given_up(path, text_stamp(&st)))) continue;
             char *read = text ? NULL : document_text(path, kind);
-            if (read) keep_text(file, st.st_mtime, path, read);
-            else if (!text) give_up(path, st.st_mtime);
+            if (read) keep_text(file, text_stamp(&st), path, read);
+            else if (!text) give_up(path, text_stamp(&st));
             fits = (text || read) && document_says(text ?: read, &words);
             free(read);
         } else fits = file_says(path, &words, raw, folded, &st, marked(&marks, key_of_entry(x, e, &in), &begin) == NOT_READ ? &fresh : NULL);
