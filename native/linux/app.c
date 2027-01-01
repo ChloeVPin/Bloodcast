@@ -291,7 +291,7 @@ static char *errand(void) {
 uint64_t bloodcast_reader(void) {
     // Started through /proc/self/exe it would be called "exe" in every list of processes.
     prctl(PR_SET_NAME, "bloodcast");
-    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_altered() || bloodcast_tool_locked() || bloodcast_film_played() || bloodcast_said() || bloodcast_prepared()) return 1;
+    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_altered() || bloodcast_png_written() || bloodcast_tool_locked() || bloodcast_film_played() || bloodcast_said() || bloodcast_prepared()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (bloodcast_started_as("--version") || bloodcast_started_as("-v")) {

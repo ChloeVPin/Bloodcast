@@ -1,5 +1,6 @@
 // Reads a large clipboard offered in pieces on X11, and refuses one that is longer than allowed.
 #include "../../native/linux/clipboard.c"
+#include <wayland-protocols.inc>
 #include <assert.h>
 
 static xcb_connection_t *conn;
@@ -61,6 +62,33 @@ static void intern_all(void) {
     incr_atom = bloodcast_x_atom("INCR");
 }
 
+struct wl_display *bloodcast_wl(void) { return NULL; }
+void *bloodcast_wl_bind_as(const char *name, const struct wl_interface *interface, uint32_t version) { return (void)name, (void)interface, (void)version, NULL; }
+void *bloodcast_wl_bind(const struct wl_interface *interface, uint32_t version) { return (void)interface, (void)version, NULL; }
+struct wl_seat *bloodcast_wl_seat(void) { return NULL; }
+void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *)) { (void)heard; }
+xcb_timestamp_t bloodcast_x_time(void) { return XCB_CURRENT_TIME; }
+char *bloodcast_transfer(const char *paths) { return (void)paths, NULL; }
+uint8_t *bloodcast_as_png(int file, size_t *len) {
+    (void)file;
+    return *len = 3, (uint8_t *)strdup("png");
+}
+
+// What a picture of an extension is offered as. Nobody asks for it here.
+static bool offers(const char *bytes, size_t len, const char *first, int count) {
+    char dir[] = "/tmp/bloodcast-kept-XXXXXX";
+    assert(mkdtemp(dir));
+    char *path = bloodcast_format("%s/a", dir), *name = bloodcast_format("%s\na", dir);
+    FILE *f = fopen(path, "w");
+    assert(f);
+    fwrite(bytes, 1, len, f), fclose(f);
+    bloodcast_kept_copy((const uint8_t *)name, strlen(name));
+    bool good = part_count == count && !strcmp(parts[0].kind, first) && (count == 1 || !strcmp(parts[1].kind, PNG));
+    remove(path), rmdir(dir);
+    free(path), free(name);
+    return good;
+}
+
 int main(void) {
     int screen_number = 0;
     conn = xcb_connect(NULL, &screen_number);
@@ -96,7 +124,11 @@ int main(void) {
     printf("%s clipboard: one that fits in pieces is whole\n", whole ? "ok  " : "FAIL");
     free(out);
 
+    static const char jpeg[40] = "\377\330\377", png[40] = "\211PNG\r\n\032\n";
+    bool both = offers(jpeg, sizeof jpeg, "image/jpeg", 2) && offers(png, sizeof png, PNG, 1);
+    printf("%s clipboard: a picture of an extension is offered as a PNG too\n", both ? "ok  " : "FAIL");
+
     xcb_disconnect(conn);
     free(long_text);
-    return !(refused_flag && refused && whole);
+    return !(refused_flag && refused && whole && both);
 }

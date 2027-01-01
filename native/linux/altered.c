@@ -7,9 +7,12 @@
 #include "exif.h"
 #include <dlfcn.h>
 #include <math.h>
+#include <poll.h>
 #include <signal.h>
+#include <spawn.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
+#include <sys/wait.h>
 
 #define MOST_DOTS 200000000.0
 
@@ -94,4 +97,53 @@ bool bloodcast_altered(void) {
     if (got > 0) exif_write(bytes, (size_t)got, stdout);
     printf("}");
     _exit(fflush(stdout) ? 1 : 0);
+}
+
+#define PNG_NS 2000000000ull
+#define MOST_PNG (64u << 20)
+
+extern char **environ;
+
+// Writes the picture that is its input as a PNG.
+bool bloodcast_png_written(void) {
+    if (!bloodcast_started_as("--as-png")) return false;
+    prctl(PR_SET_PDEATHSIG, SIGKILL);
+    setrlimit(RLIMIT_AS, &(struct rlimit){ 2ul << 30, 2ul << 30 });
+    const char *path = "/proc/self/fd/0";
+    int wide = 0, high = 0;
+    if (!load() || !pix.info(path, &wide, &high) || !dots_fit(wide, high, 8)) _exit(1);
+    void *p = pix.open(path, NULL);
+    char *bytes = NULL;
+    size_t len = 0;
+    if (!p || !(p = pix.turned(p)) || !pix.save(p, &bytes, &len, "png", (char *[]){ "compression", NULL }, (char *[]){ "1", NULL }, NULL)) _exit(1);
+    _exit(fwrite(bytes, 1, len, stdout) == len && !fflush(stdout) ? 0 : 1);
+}
+
+// The picture in `file` as a PNG, or NULL when it can't be read soon. The caller frees it.
+uint8_t *bloodcast_as_png(int file, size_t *len) {
+    int ends[2];
+    if (pipe2(ends, O_CLOEXEC)) return NULL;
+    posix_spawn_file_actions_t does;
+    posix_spawn_file_actions_init(&does);
+    posix_spawn_file_actions_adddup2(&does, file, 0);
+    posix_spawn_file_actions_adddup2(&does, ends[1], 1);
+    pid_t child;
+    int status = -1;
+    bool began = !posix_spawn(&child, "/proc/self/exe", &does, NULL, (char *[]){ "bloodcast", "--as-png", NULL }, environ);
+    posix_spawn_file_actions_destroy(&does);
+    close(ends[1]);
+    Text got = {};
+    char some[65536];
+    ssize_t n = -1;
+    uint64_t end = bloodcast_now_ns() + PNG_NS;
+    for (uint64_t now; began && got.len <= MOST_PNG && (now = bloodcast_now_ns()) < end;) {
+        if (poll(&(struct pollfd){ ends[0], POLLIN, 0 }, 1, (int)((end - now) / 1000000) + 1) <= 0) continue;
+        if ((n = read(ends[0], some, sizeof some)) <= 0) break;
+        bloodcast_add_bytes(&got, some, (size_t)n);
+    }
+    close(ends[0]);
+    if (began && n) kill(child, SIGKILL);
+    if (began && waitpid(child, &status, 0) == child && !status && got.len) return *len = got.len, (uint8_t *)got.data;
+    free(got.data);
+    return NULL;
 }

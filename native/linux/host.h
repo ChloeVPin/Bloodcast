@@ -148,6 +148,8 @@ bool bloodcast_started_as(const char *word);
 // Whether this process was started to fetch something. If so, it has done so when this returns.
 bool bloodcast_fetched(void);
 bool bloodcast_altered(void);
+bool bloodcast_png_written(void);
+uint8_t *bloodcast_as_png(int file, size_t *len);
 // The same for a process that has the graphics driver ready for the first opening, and the call that starts one.
 bool bloodcast_prepared(void);
 void bloodcast_prepare_soon(void);
