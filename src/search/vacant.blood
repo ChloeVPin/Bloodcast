@@ -128,7 +128,7 @@ pub fn empty_subtitle(s: State) -> str {
     if s.mode is .Files && q.len() > 0u64 && (s.prefs.files_in != "mac" || s.prefs.leave_out.len() > 0u64) { return "Nothing matches “${head_of(q, 30u64)}” where Bloodcast looks. Settings, Files says where" }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }
+        .Clipboard => if !s.prefs.clipboard || (s.paused && !s.prefs.menu_bar) { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Emoji => "Install one, such as Noto Color Emoji"

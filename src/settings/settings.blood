@@ -190,6 +190,8 @@ pub enum PaneMsg {
     Recorded(Chord)
     Login(bool)
     Flip(Switch)
+    /// Go on with the clipboard history after a pause.
+    Resume
     /// Ask for the latest version now.
     CheckNow
     /// Show the opening and the setup again.
@@ -469,6 +471,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             }
             put_line(mut s, w.name(), if on { "on" } else { "off" })
         }
+        .Resume => s.paused = false,
         .CheckNow => s.news.ask_at = 0,
         .Replay => {
             if s.setup.waits { first_setup(mut s) } else { begin_setup(mut s, true) }
@@ -886,6 +889,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "access" => .Some(.Do(.Allow(2u64)))
         "allow_copies" => .Some(.Do(.Allow(4u64)))
         "allow_calendar" => .Some(.Do(.Allow(ALLOW_CALENDAR)))
+        "resume" => .Some(.Resume)
         "check_now" => .Some(.CheckNow)
         "log" => .Some(.Do(.ShowLog))
         "opening" => .Some(.Replay)

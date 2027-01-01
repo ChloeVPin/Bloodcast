@@ -551,3 +551,17 @@ test "opening the editor leaves no question behind it" {
     update(mut s, .Pane(.Write { msg: .Open("/own/commands.tsv"), cell: 0.0 }))
     assert s.pane.editor.open() && s.pane.sure is .None
 }
+
+test "a paused history goes on from Settings, also when the icon that paused it is hidden" {
+    let s = opened()
+    menu_chosen(mut s, .Pause)
+    update(mut s, .Pane(.Flip(.MenuBar)))
+    update(mut s, .SetMode(.Clipboard))
+    s.clipboard.clear()
+    assert empty_subtitle(s).contains("Settings")
+    s.clipboard = [Clip { text: "kept", at: 1 }]
+    update(mut s, .Pane(.Go(.Clipboard)))
+    assert form(s).contains("\tresume\tResume\t")
+    update(mut s, .Pane(pane_event(s, "resume", "") ?? .Close))
+    assert !s.paused && s.clipboard.len() == 1u64 && !form(s).contains("\tresume\t")
+}
