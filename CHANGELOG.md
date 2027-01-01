@@ -17,6 +17,9 @@
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
 - **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
 - Every page of System Settings is found with the word settings, such as `wifi settings`
+- Apps, actions and settings are found by many more everyday names, also in German, French and Spanish: `sticky notes`, `turn off screen`, `connect headphones`, `videoanruf`
+- `how much space is left`, `is it charging` and `what version of macos do i have` are answered, and `battery` and `storage` show how much is left before the page of the settings
+- `what day is christmas` tells the next one
 - `mute` mutes, `alarm` sets one, and `email`, `todo` and `tasks` find Mail and Reminders
 - Keep Awake comes before Keep Awake for 1 Hour, and `disable sleep` means it without an end
 - Running Processes speaks your language to the last word
