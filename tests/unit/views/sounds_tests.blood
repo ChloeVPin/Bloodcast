@@ -22,6 +22,7 @@ test "what a sound device is called in a sentence, and what it is for" {
         ("switch sound to airpods", "airpods", "out"), ("set audio output to usb audio", "usb audio", "out"), ("change microphone to usb", "usb", "in"), ("play on living room", "living room", "")
         ("use speakers", "speakers", ""), ("Switch To AirPods!", "AirPods", "")
         ("airpods", "-", ""), ("sound output", "-", ""), ("speakers", "-", ""), ("use", "-", ""), ("sound off", "-", ""), ("volume 30", "-", ""), ("audio book", "-", ""), ("switch wifi", "-", ""), ("", "-", "")
+        ("set sound to 2", "-", ""), ("output 2", "-", ""), ("switch to 2", "-", ""), ("change audio device", "-", ""), ("choose sound device", "-", "")
     ] {
         let (n, i) = asked_device(typed) ?? ("-", Option<bool>.None)
         let for_what = if i is .Some(input) { if input { "in" } else { "out" } } else { "" }
@@ -42,6 +43,18 @@ test "the sound devices that are named are found, each for its direction" {
     s.prefs.system = false
     update(mut s, .SetQuery("use airpods "))
     assert heard(s) == ""
+}
+
+test "an app that is meant comes before a sound device that begins like it" {
+    for (typed, app) in [("switch to ma", "Mail"), ("switch to teams", "Microsoft Teams"), ("switch to studio", "Studio One"), ("switch to zoom", "zoom.us")] {
+        let s = fixture()
+        for name in ["Mail", "Microsoft Teams", "Studio One", "zoom.us"] { s.apps.push(AppEntry { name: name.clone(), path: "/Applications/$name.app" }) }
+        update(mut s, .SetQuery(typed.clone()))
+        let before = s.results.len()
+        take_sounds(mut s, "here\nout\t1\ta\tMacBook Pro Speakers\nout\t0\tb\tMicrosoft Teams Audio\nout\t0\tc\tStudio Display Speakers\nout\t0\td\tZoomAudioDevice\n", 1u64)
+        assert s.results[0].title == app && s.results.len() == before + 1u64
+    }
+    assert with_sounds("switch to airpods").results[0].action == Action.Hear { id: "pods", input: false }
 }
 
 test "sound devices in other scripts are found by a part of them" {

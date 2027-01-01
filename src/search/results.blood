@@ -848,7 +848,7 @@ priv fn add_of_computer(mut out: Vec<ResultItem>, s: State, asked: str) {
     add_ports(mut out, asked, MEANT)
     add_hosts(mut out, s, asked, MEANT)
     if !s.prefs.system { return }
-    add_asked_sounds(mut out, s, asked, MEANT)
+    add_asked_sounds(mut out, s, asked, MEANT, true)
     add_awake(mut out, s, asked)
 }
 
@@ -944,11 +944,10 @@ pub fn rebuild(mut s: State) {
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
                 let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
                 let called = found && out.any(|r| r.score >= CALLED - 30)
-                if !found {
-                    f = add_told(mut out, s, asked) ?? f
-                    if out.len() == 0u64 { add_site(mut out, s, asked) }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if timers.len() > 0u64 { OFFER_SCORE - 20 } else if told { SCATTERED - 1 } else { MEANT - 1 }) }
-                } else { f = add_besides(mut out, s, asked) ?? f }
+                f = (if found { add_besides(mut out, s, asked) } else { add_told(mut out, s, asked) }) ?? f
+                add_asked_sounds(mut out, s, asked, MEANT, false)
+                if !found && out.len() == 0u64 { add_site(mut out, s, asked) }
+                if !found && out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if timers.len() > 0u64 { OFFER_SCORE - 20 } else if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
                 if !called { add_meant(mut out, s, asked) }
                 if s.prefs.panes { add_places(mut out, s, f, sure) }

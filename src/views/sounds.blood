@@ -54,7 +54,7 @@ fn asked_device(typed: str) -> Option<(str, Option<bool>)> {
     let from = if verb > 0u64 { verb } else { led_by(words, 0u64, DIRECTED_VERBS) }
     if verb == 0u64 && led_by(words, from, "$OUTPUT_WORDS|$INPUT_WORDS|sound|audio") == to - from { return .None }
     let input: Option<bool> = .None
-    for (said, side) in [(INPUT_WORDS, true), (if from > 0u64 { "$OUTPUT_WORDS|sound|audio" } else { OUTPUT_WORDS }, false)] {
+    for (said, side) in [(INPUT_WORDS, true), (if from > 0u64 { "$OUTPUT_WORDS|sound device|audio device|sound|audio" } else { OUTPUT_WORDS }, false)] {
         let lead = led_by(words, from, said)
         if lead > 0u64 && from + lead < to {
             input = .Some(side)
@@ -69,7 +69,8 @@ fn asked_device(typed: str) -> Option<(str, Option<bool>)> {
             break
         }
     }
-    if verb == 0u64 && input is .None { .None } else { .Some((joined_words(words, from, to), input)) }
+    // A number is a volume.
+    if (verb == 0u64 && input is .None) || all_digits(joined_words(words, from, to)) { .None } else { .Some((joined_words(words, from, to), input)) }
 }
 
 /// Where the last words before `to` begin that are one of `phrases`, from `from` on, or `to`.
@@ -127,10 +128,15 @@ pub fn add_sounds(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-/// The devices that `asked` names, in the search.
-pub fn add_asked_sounds(mut out: Vec<ResultItem>, s: State, asked: str, score: i64) {
-    if s.sounds.all.len() == 0u64 { return }
+/// The devices that `asked` names, in the search: with `sided` where it says that they are for playing or listening. Without that an
+/// app, a window or the volume in `out` comes first: `switch to teams`.
+pub fn add_asked_sounds(mut out: Vec<ResultItem>, s: State, asked: str, most: i64, sided: bool) {
+    if s.sounds.all.len() == 0u64 || !s.prefs.system { return }
     let .Some((name, input)) = asked_device(asked) else { return }
+    if (input is .Some(_)) != sided { return }
+    let best: i64 = 0
+    for r in out { if r.kind is .App | .Window && r.score > best { best = r.score } }
+    let score = if sided || best == 0 || best - 2 > most { most } else { best - 2 }
     for d in s.sounds.all {
         if (input ?? d.input) == d.input && is_device_called(d.name, name) { out.push(ResultItem { score: if d.input { score } else { score + 1 }, ..device_row(d, sound_mode(d.input).title()) }) }
     }
