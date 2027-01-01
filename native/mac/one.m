@@ -19,7 +19,7 @@ static bool outlived(NSRunningApplication *app) {
 }
 
 // macOS runs an app that was never moved out of Downloads from a place that it makes up.
-static bool made_up_place(NSURL *bundle) { return [bundle.path containsString:@"/AppTranslocation/"]; }
+bool bloodcast_made_up_place(NSURL *bundle) { return [bundle.path containsString:@"/AppTranslocation/"]; }
 
 static NSString *version_at(NSURL *bundle) {
     NSURL *about = [bundle URLByAppendingPathComponent:@"Contents/Info.plist"];
@@ -28,7 +28,7 @@ static NSString *version_at(NSURL *bundle) {
 
 // Whether the Bloodcast at `mine` takes the place of `app`, rather than have it show itself.
 static bool takes_over(NSRunningApplication *app, NSURL *mine) {
-    return outlived(app) || (made_up_place(app.bundleURL) && !made_up_place(mine))
+    return outlived(app) || (bloodcast_made_up_place(app.bundleURL) && !bloodcast_made_up_place(mine))
         || [version_at(mine) compare:version_at(app.bundleURL) options:NSNumericSearch] == NSOrderedDescending;
 }
 

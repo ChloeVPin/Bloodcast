@@ -385,3 +385,16 @@ test "first key frame of the last setup step keeps the same button under the poi
         assert a.w > 104.0 && a.x == b.x && a.w == b.w && a.y == b.y
     }
 }
+
+test "run from Downloads, opening at login says what is missing instead of pretending to be on" {
+    let s = State {}
+    s.pane.login = 4
+    let found = false
+    for row in setup_rows(s) {
+        let .Flip { key, sub, on, .. } = row else { continue }
+        if key == "login" { found = sub == MOVE_FIRST && !on }
+    }
+    assert found
+    s.pane.open = true
+    assert form(s).contains(MOVE_FIRST) && !control_keys(s).any(|k| k.0 == "login")
+}

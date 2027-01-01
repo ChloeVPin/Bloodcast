@@ -408,9 +408,10 @@ uint64_t bloodcast_lock_screen(void) {
 }
 
 // Whether Bloodcast opens at login: 0 no, 1 yes, 2 once allowed in System Settings, 3 not possible,
-// because it does not run from an app bundle.
+// because it does not run from an app bundle, 4 not before it was moved to Applications.
 uint64_t bloodcast_login_item(void) {
     if (!NSBundle.mainBundle.bundleIdentifier) return 3;
+    if (bloodcast_made_up_place(NSBundle.mainBundle.bundleURL)) return 4;
     switch (SMAppService.mainAppService.status) {
         case SMAppServiceStatusEnabled: return 1;
         case SMAppServiceStatusRequiresApproval: return 2;
@@ -421,7 +422,7 @@ uint64_t bloodcast_login_item(void) {
 // Turns opening at login on or off, and returns the state after it.
 uint64_t bloodcast_set_login_item(uint64_t on) {
     uint64_t now = bloodcast_login_item();
-    if (now == 3) return now;
+    if (now >= 3) return now;
     if (on) [SMAppService.mainAppService registerAndReturnError:nil];
     else [SMAppService.mainAppService unregisterAndReturnError:nil];
     now = bloodcast_login_item();

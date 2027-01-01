@@ -21,6 +21,7 @@ uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, si
 void bloodcast_glass_light(bool light) { (void)light; }
 void bloodcast_allow(uint64_t what) { (void)what; }
 bool bloodcast_drag_busy(void) { return false; }
+bool bloodcast_made_up_place(NSURL *bundle) { (void)bundle; return false; }
 bool bloodcast_picks_color(void) { return false; }
 uint64_t bloodcast_texts_unread(void) { return 0; }
 uint64_t bloodcast_window_powers(void) { return 5; }

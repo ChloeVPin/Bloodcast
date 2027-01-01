@@ -64,12 +64,16 @@ fn asking_row(s: State, what: Danger, row: FormRow, label: str, question: str, a
     FormRow { key: row.key.clone(), title: question.clone(), controls: [button(KEEP_IT, "Cancel"), Control.Push { key: what.key(), label: act.clone(), danger: true }] }
 }
 
+/// What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+pub const MOVE_FIRST: str = "Move Bloodcast to the Applications folder, then open it from there"
+
 priv fn general_groups(s: State) -> Vec<FormGroup> {
     let recording = s.pane.recording && s.pane.record_for.len() == 0u64
     let refused = s.refusal.len() > 0u64 && !s.by_hand && !recording
     let login = match s.pane.login {
         2 => "Allow it in System Settings, General, Login Items & Extensions"
         3 => "Only when Bloodcast runs as an app"
+        4 => MOVE_FIRST
         _ => "Starts hidden, ready for the shortcut"
     }
     let out: Vec<FormGroup> = [
@@ -78,7 +82,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         ] }
     ]
     out.push(FormGroup { rows: [
-        FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
+        FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64 || s.pane.login == 4u64, also: "start startup launch", controls: if s.pane.login >= 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
         FormRow { key: "menu_bar", title: s.os.pick("Show in the menu bar", "Show in the system tray"), sub: if s.pane.no_tray { "This desktop has none. On GNOME, the AppIndicator extension adds one" } else { "A bolt that opens Bloodcast, a view or Settings" }, also: "icon", controls: [switch_of(s.prefs, .MenuBar)] }
         FormRow { key: "paste", title: "Paste into other apps", sub: paste_line(s), also: "permission accessibility windows media keys", controls: [Control.Toggle { key: "switch:paste", on: pastes(s) }] }
     ] })
