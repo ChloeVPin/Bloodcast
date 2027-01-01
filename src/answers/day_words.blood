@@ -80,13 +80,13 @@ priv fn Reader.numeric(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Optio
         r.at += 5
         return .Some(Day { day, sure: true })
     }
-    if (sep != "/" && !(sep == "." && r.dots)) || first_len > 2u64 || r.peek(2u64).len() > 2u64 { return .None }
+    // 24.12. is how a day is written where it comes first.
+    let closed = sep == "." && !month_first(m) && r.peek(3u64) == "." && r.is_tight(3u64) && r.digits(4u64) is .None
+    if (sep != "/" && !(sep == "." && (r.dots || closed))) || first_len > 2u64 || r.peek(2u64).len() > 2u64 { return .None }
     let month_leads = sep == "/" && (month_first(m) || b > 12) && a <= 12
     let .Some(day) = nearest_year(near, lean) { y => if month_leads { day_of(y, a, b) } else { day_of(y, b, a) } } else { return .None }
-    r.at += 3
-    // 1.1.
-    if sep == "." { let _ = r.phrase(".") }
-    .Some(Day { day, bare: true })
+    r.at += if closed { 4u64 } else { 3u64 }
+    .Some(Day { day, bare: !closed, sure: closed })
 }
 
 /// Read a day in any way that leaves no doubt that it is one. Without a year, it is one on the side of `near` that

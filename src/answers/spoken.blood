@@ -146,10 +146,17 @@ priv fn letter_of(c: u32) -> Letter {
     if c >= 128u32 || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) { .Letter } else { .Other }
 }
 
+/// Whether `said` ends with a day such as `24.12.`, whose last point belongs to it.
+priv fn ends_in_day(said: str) -> bool {
+    let words = said.split(" ")
+    let parts = words[words.len() - 1u64].split(".")
+    parts.len() == 3u64 && all_digits(parts[0]) && all_digits(parts[1]) && parts[2].len() == 0u64
+}
+
 /// `typed` apart at spaces, hyphens and apostrophes, and between a number and what follows it: 10-Minuten-Timer, d'eau, 7h30, 6u30, 5€.
 pub fn spoken_of(typed: str, code: str) -> Spoken {
     let said = typed.replace("’", "'").replace("¿", "").replace("¡", "").trim()
-    while said.ends_with("?") || said.ends_with(".") || said.ends_with("!") { said = said[0u64..said.len() - 1u64].trim() }
+    while said.ends_with("?") || (said.ends_with(".") && !ends_in_day(said)) || said.ends_with("!") { said = said[0u64..said.len() - 1u64].trim() }
     let q = Spoken { words: [], own: [], between: [] }
     let chars: Vec<u32> = []
     for c in said.chars() {
