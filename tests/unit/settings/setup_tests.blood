@@ -224,6 +224,22 @@ test "the rows of the second step keep their width when paste is asked for" {
     assert before > ROWS_LEAST && before == after
 }
 
+test "Esc answers the question of the second step before it leaves the setup" {
+    let s = State { os: .Mac, clipboard: [Clip { text: "a", at: 1, pin: 1u64 }] }
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    assert s.pane.sure == .Some(.DropPins)
+    let w = setup_scene(mut s)
+    w.input_with(mut s, .Key { key: .Escape }, draw, on_msg)
+    assert s.pane.sure is .None && s.setup.on && s.prefs.clipboard
+    w.invalidate()
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut s, .Key { key: .Escape }, draw, on_msg)
+    assert !s.setup.on
+}
+
 test "the setup has the place of the search or of Settings, and the search keeps its own" {
     let s = State { prefs: Prefs { moved: Away { right: 400, down: -60 } } }
     begin_setup(mut s, true)

@@ -213,7 +213,7 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(scrim) }) }) { mut v =>
         v.key(ui.KeyIn.Enter, ui.Mods {}, .Setup(.Next))
         v.spacer("came", .Fixed { pt: CAME_W * come }, .Fixed { pt: 1.0 })
-        v.key(ui.KeyIn.Escape, ui.Mods {}, .Setup(.Skip))
+        v.key(ui.KeyIn.Escape, ui.Mods {}, if s.pane.sure is .Some(_) { .Pane(.StopRecording) } else { .Setup(.Skip) })
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.col("step", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 0.0, pad: ui.Insets { top: 24.0 + 14.0 * (1.0 - come), bottom: FOOT }, style: v.style(ui.Style { opacity: std.f32.max(0.01, come) }) }) { mut v =>
             if s.setup.step == 0u64 && !s.by_hand {
