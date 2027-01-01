@@ -368,6 +368,11 @@ test "importing and undoing work on a real disk too" {
     }
 }
 
+test "the preview shows the letters of an address in their own order" {
+    let p = Importing { parts: [Batch { kind: .Links, rows: links("[{\"name\":\"X\",\"link\":\"https://evil.example/\u{202E}moc.knab\"}]", Own {}) }] }
+    assert row_sub(p.parts[0], p.parts[0].rows[0]).contains("https://evil.example/moc.knab")
+}
+
 test "the page shows full addresses, and every control on it means something" {
     let s = State {}
     s.pane.open = true

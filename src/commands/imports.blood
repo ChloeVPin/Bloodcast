@@ -595,7 +595,7 @@ priv fn plan_file(kind: ExportKind, item: Exported, files: Vec<OwnSnippet>, mut 
 /// A line of `commands.tsv` for people: an address in full, so that nobody imports one unseen.
 priv fn command_shown(body: str) -> str {
     let at = body.find("\t") ?? 0u64
-    let value = body[at..].trim()
+    let value = one_line(body[at..], body.len())
     if body.starts_with("shell\t") || body.starts_with("shell ") { "The command $value" } else { value }
 }
 
