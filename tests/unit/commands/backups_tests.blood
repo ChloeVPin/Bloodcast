@@ -66,6 +66,8 @@ test "a command becomes a script that asks for the same and runs in the same pla
     assert problems.len() == 0u64 && c.name == "Say hi" && c.confirm && c.printed is .Shown && c.asks.len() == 2u64 && c.asks[0].name == "Who" && !c.asks[0].optional && c.asks[1].optional && c.command.contains("/h/Desktop")
     let py = script_of(r##"{"name":"P\n# @bloodcast.mode x","command":"#!/usr/bin/env python3\nprint(1)"}"##)
     assert py.body.starts_with("#!/usr/bin/env python3\n# @bloodcast.title P # @bloodcast.mode x\n") && py.body.ends_with("\nprint(1)\n")
+    // What runs it can be a command by itself.
+    assert script_shown(script_of(r##"{"name":"P","command":"#!/bin/zsh -c touch${IFS}x\necho hi"}"##).body).starts_with("#!/bin/zsh -c touch")
     assert script_of(r#"{"name":"N"}"#).bad == "It has no text"
 }
 
