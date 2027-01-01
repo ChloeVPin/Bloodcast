@@ -109,6 +109,32 @@ test "questions about the Mac and sums in Italian" {
     ]) == ""
 }
 
+test "questions about the Mac and sums in Portuguese" {
+    assert local_speech_wrong("pt", [
+        ("quanto tem de bateria", "battery level"),
+        ("quanta bateria tenho", "battery level"),
+        ("quanto espaço livre", "disk space"),
+        ("quanta memória ram", "memory usage"),
+        ("qual versão do macos", "macos version"),
+        ("que versão do macos tenho", "macos version"),
+        ("qual é o meu ip", "my ip"),
+        ("qual mac eu tenho", "which mac do i have"),
+        ("que mac tenho", "which mac do i have"),
+        ("hoje", "today"),
+        ("amanhã", "tomorrow"),
+        ("natal", "christmas"),
+        ("que horas são", "time now"),
+        ("que dia é natal", "what day is christmas"),
+        ("quantos dias faltam para o natal", "days until christmas"),
+        ("15% de 80", "15% of 80"),
+        ("10 km em milhas", "10 km in miles"),
+        ("70 kg em libras", "70 kg in pounds"),
+        ("100 fahrenheit em celsius", "100 fahrenheit in celsius"),
+        ("1,50 euro em dólares", "1,50 eur in usd"),
+        ("2 horas em minutos", "2 hours in minutes"),
+    ]) == ""
+}
+
 test "English words that are also Italian, Portuguese, Dutch or Japanese stay English" {
     for code in ["it", "pt", "nl", "ja"] {
         let app = State { tongue: Tongue { code: code.clone() } }
