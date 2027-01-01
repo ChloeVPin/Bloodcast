@@ -130,3 +130,9 @@ test "a wallpaper that failed says which" {
         assert wallpaper_problem(s, 4u64) == "Your desktop did not take that"
     }
 }
+
+test "an image that is there but can't be read is not called missing" {
+    assert unread_picture("/shots/Sea.png", true) == "Could not read that image"
+    assert unread_picture("/shots/Sea.png", false) == "Sea.png is not there any more"
+    assert unread_picture("", true) == "The image is not there any more"
+}
