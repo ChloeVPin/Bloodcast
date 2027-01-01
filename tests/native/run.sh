@@ -93,6 +93,7 @@ build allow $mac -framework QuartzCore -framework CoreText tests/native/allow.m 
 build app $hangs -framework Carbon -framework Metal -framework QuartzCore -framework ServiceManagement -framework UniformTypeIdentifiers tests/native/app.m native/mac/type.m
 build parts $mac -framework QuartzCore -framework CoreServices -framework IOKit -framework SystemConfiguration tests/native/parts.m native/mac/places.m native/mac/meaning.m native/mac/machine.m native/mac/switches.m native/mac/held.m native/mac/photograph.m
 build opening $mac -framework Metal -framework QuartzCore -framework CoreText tests/native/opening.m native/mac/type.m
+build One.app/Contents/MacOS/one $mac tests/native/one.m
 build converse -Wall -Wextra -Werror tests/native/converse.c
 build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
@@ -101,7 +102,7 @@ build naughty -Wall -Wextra tests/native/naughty.c
 build altered $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/altered.m native/mac/altered.m
 build talk $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/talk.m native/mac/talk.m native/mac/upload.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
-mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
+mkdir -p "$tmp/One.app/Contents/MacOS" "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
 plutil -create xml1 "$tmp/Look.app/Contents/Info.plist"
 for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.bloodcast.look.$$ CFBundlePackageType=APPL "$(sed -n 's/.*<key>\(NSAccentColorName\)<.key><string>\(.*\)<.string>/\1=\2/p' scripts/make-app.sh)"; do
@@ -128,7 +129,8 @@ look() {
 }
 # These mostly wait, and look at how long something took. So nothing that works hard runs beside them.
 run install tests/native/install.sh
-mkdir "$tmp/market-test"
+mkdir "$tmp/market-test" "$tmp/one-test"
+run one "$tmp/One.app/Contents/MacOS/one" "$tmp/one-test"
 run market "$tmp/market" "$tmp/market-test"
 mkdir "$tmp/texts-home"
 run texts env CFFIXED_USER_HOME="$tmp/texts-home" "$tmp/texts" texts

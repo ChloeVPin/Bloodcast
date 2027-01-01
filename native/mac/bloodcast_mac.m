@@ -444,21 +444,6 @@ __attribute__((constructor)) static void watch_launch(void) {
 
 uint64_t bloodcast_opened_at_login(void) { return g_at_login; }
 
-// When another copy of Bloodcast is running, has it show its palette and returns 1.
-uint64_t bloodcast_hand_over(void) {
-    NSString *identifier = NSBundle.mainBundle.bundleIdentifier;
-    if (!identifier) return 0;
-    for (NSRunningApplication *app in [NSRunningApplication runningApplicationsWithBundleIdentifier:identifier]) {
-        if (app.processIdentifier == getpid() || app.terminated || !app.bundleURL) continue;
-        dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        [NSWorkspace.sharedWorkspace openApplicationAtURL:app.bundleURL configuration:[NSWorkspaceOpenConfiguration configuration]
-                                        completionHandler:^(NSRunningApplication *a, NSError *e) { (void)a; (void)e; dispatch_semaphore_signal(done); }];
-        dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
-        return 1;
-    }
-    return 0;
-}
-
 // Writes the app's version, or nothing outside an app bundle.
 uint64_t bloodcast_app_name(const uint8_t *path, size_t len, uint8_t *out, size_t cap) {
     @autoreleasepool {
