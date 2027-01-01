@@ -129,3 +129,14 @@ test "the offers join the list where a new search would have them" {
         assert joined == twice
     }
 }
+
+test "without a list to look in, the marketplace is not held up" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        let s = State { own_dir: "/nowhere/at/all" }
+        assert Native.market_begin("https://gone.example", s.own_dir, "", 0u64, ONLY_NAMES) == 1u64
+        s.market.work = .Names
+        while Native.market_size() == MARKET_RUNNING {}
+        poll_offers(mut s, true, 1u64)
+        assert s.market.work is .Idle
+    }
+}

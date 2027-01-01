@@ -657,6 +657,8 @@ priv fn finish_install(mut s: State, how: i64, visible: bool) needs { Native, st
     s.dirty = true
 }
 
+/// What `Native.market_size` says until it is done. Below that it says what went wrong.
+const MARKET_RUNNING: i64 = -1
 /// For `Native.market_begin`: read what the search needs from the list that is here, and ask nobody for another.
 const ONLY_NAMES: u64 = 2
 
@@ -671,7 +673,7 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
     if s.market.work is .Fetch && s.market.pending.len() > 0u64 && Native.market_defer() == 1u64 { s.market.work = .Idle }
     if !(s.market.work is .Idle) {
         let n = Native.market_size()
-        if n == -1i64 { return }
+        if n == MARKET_RUNNING { return }
         if s.market.work is .Install { finish_install(mut s, n, visible) } else {
             // Never let a refresh change what the person is about to install.
             if s.menu.open || s.market.review is .Some(_) { return }

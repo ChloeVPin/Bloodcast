@@ -214,7 +214,7 @@ fn skip_offers(mut s: State) {
 /// Read the list, and look something up in it, once typing rests.
 fn poll_offers(mut s: State, visible: bool, now: u64) needs { Native, std.sys.Fs, std.sys.Env } {
     if s.market.work is .Names {
-        if Native.market_size() < 0 { return }
+        if Native.market_size() == MARKET_RUNNING { return }
         let handle = Native.market_catalog()
         if handle > 0u64 {
             let came = std.hot.box_into_inner<OfferNames>(handle)
