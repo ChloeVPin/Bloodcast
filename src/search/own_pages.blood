@@ -35,6 +35,12 @@ fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
+/// Add the page of the system and the apps that `asked` names.
+fn add_meant(mut out: Vec<ResultItem>, s: State, asked: str) {
+    add_meant_pages(mut out, s, asked)
+    add_named_apps(mut out, s, app_in(asked))
+}
+
 /// Add the page of the system that `asked` names. Where there are only settings of Bloodcast it comes behind them: `change language`
 /// may mean either.
 fn add_meant_pages(mut out: Vec<ResultItem>, s: State, asked: str) {

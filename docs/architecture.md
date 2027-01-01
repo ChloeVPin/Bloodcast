@@ -51,6 +51,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `row_actions.blood`, `row_menu.blood` | What can be done with a result, and in which words; the menu that lists it, and the questions |
 | `modes.blood` | The views of the palette: what they are called, and how Tab goes through them |
 | `results.blood` | What matches a query, in which order |
+| `called.blood` | How well a name fits, and the other names of a thing |
 | `handing.blood` | “Use In”: what of a row can be handed on, who can take it, and the way back through the steps |
 | `view.blood` | Drawing the palette: the window, the field, the open menu and the footer |
 | `view_rows.blood` | Drawing its rows and tiles, the light under the selected one, and the sheet beside a list |

@@ -284,31 +284,6 @@ pub fn found_score(f: Search, s: State, k: Findable, title: str, wanted: u64) ->
     std.num.max<i64>(best_found(f.q, k), pinyin_score(s.pinyin, f.q, title))
 }
 
-/// As much as being called what was typed by one of the other names, such as Turn Off Screen for Sleep Displays: a little less than
-/// beginning with it. A page of the settings only has such a thing on it.
-const CALLED: i64 = 815
-const HOLDS: i64 = 550
-
-/// Whether one of `names`, which are apart by `, `, is the whole of what was typed.
-fn named_whole(f: Search, names: str) -> bool {
-    let from: u64 = 0
-    while find_ci(f.q, names, from) is .Some(at) {
-        let end = at + f.q.len()
-        if (at == 0u64 || names.byte(at - 1u64) == 32u8 && at > 1u64 && names.byte(at - 2u64) == 44u8) && (end == names.len() || names.byte(end) == 44u8) { return true }
-        from = end
-    }
-    false
-}
-
-/// The same for a text of Bloodcast's own, which has its name in the user's language and in English.
-priv fn own_score(f: Search, s: State, title: str, also: str, called: i64 = HOLDS) -> i64 {
-    if f.q.len() == 0u64 { return 0 }
-    let said = s.tongue.word(title)
-    let fit = fit_score(f, s, title, also)
-    if fit > 0 && fit < called && named_whole(f, also) { fit = called }
-    if said == title { fit } else { std.num.max<i64>(fit, fit_score(f, s, said, "")) }
-}
-
 /// The score of a result that belongs in the list, or `None`. Everything belongs to an empty query.
 /// Habits lift a match by a little.
 pub fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
@@ -326,21 +301,6 @@ pub fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
 fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
     item.order = out.len()
     out.push(move item)
-}
-
-/// How far what an app is for stands behind what it is called.
-const WORDS_PENALTY: i64 = 300
-
-/// The best of an app's shown name, its file name and what it is for.
-priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
-    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), std.num.max<i64>(pinyin_score(s.pinyin, f.q, app.name), romaji_score(s.romaji, f.q, app.name))) }
-    if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
-    let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_name(f.q, app.file) }
-    // Whatever is called that comes first. Only whole words and how they begin count here.
-    let what = if app.words.len() == 0u64 || f.guess || f.q.len() < 3u64 { -1i64 } else { score_words(f.q, app.words) }
-    let best = if file > shown { file } else { shown }
-    if best < CALLED && (named_whole(f, app.words) || (find_ci("apple ", f.q, 0u64) == .Some(0u64) && app.path.starts_with("/System/") && eq_ci(f.q[6u64..], plain(app.name)))) { return CALLED }
-    if what >= 700 && what - WORDS_PENALTY > best { what - WORDS_PENALTY } else { best }
 }
 
 /// The letters that whatever fits `f` has, or 0 when something without them can fit too.
@@ -567,7 +527,7 @@ priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     for en in s.settings {
         let key = "set:${en.name}"
-        let .Some(score) = rank(f, own_score(f, s, en.name, en.words), -25, key) else { continue }
+        let .Some(score) = rank(f, own_score(f, s, en.name, en.words, HOLDS), -25, key) else { continue }
         add(mut out, ResultItem {
             kind: .Setting, title: en.name.clone(), note: PANES.clone(), payload: en.symbol.clone()
             action: .Open(en.command.clone()), score, key, section: PANES.clone()
@@ -669,7 +629,7 @@ priv fn add_pages(mut out: Vec<ResultItem>, s: State, name: str) {
     put_first(mut out, s, pages)
 }
 
-priv fn add_named_apps(mut out: Vec<ResultItem>, s: State, name: str) {
+fn add_named_apps(mut out: Vec<ResultItem>, s: State, name: str) {
     if name.len() == 0u64 { return }
     let apps: Vec<ResultItem> = []
     add_apps(mut apps, s, search_for(s, name), false)
@@ -974,10 +934,7 @@ pub fn rebuild(mut s: State) {
                     if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if timers.len() > 0u64 { OFFER_SCORE - 20 } else if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
-                if !called {
-                    add_meant_pages(mut out, s, asked)
-                    add_named_apps(mut out, s, app_in(asked))
-                }
+                if !called { add_meant(mut out, s, asked) }
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && out.len() == 0u64 { if begun_in_speech(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
