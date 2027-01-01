@@ -185,6 +185,22 @@ test "taking back that the history was turned on asks first when copies were pin
     }
 }
 
+test "the question before Cmd+Z deletes pinned copies shows wherever the change was made" {
+    for how in [Page.General, Page.About] {
+        let s = opened()
+        s.clipboard.clear()
+        put_line(mut s, "clipboard", "off")
+        update(mut s, .Pane(.Go(how)))
+        if how is .General {
+            update(mut s, .Pane(.FindSetting("clipboard")))
+            update(mut s, .Pane(.Flip(.Clipboard)))
+        } else { for _ in 0..2u64 { update(mut s, .Pane(.Dangerous(.ResetSettings))) } }
+        s.clipboard.push(Clip { text: "a", at: 50, pin: 1 })
+        update(mut s, .Pane(.Undo))
+        assert s.prefs.clipboard && s.pane.sure == .Some(.DropPins) && form(s).contains("Clear all clipboard history?")
+    }
+}
+
 test "the paste switch asks macOS first, then turns pasting off and on" {
     let s = opened()
     assert !pastes(s) && paste_line(s) == "Off until macOS allows it, like window commands and media keys"
