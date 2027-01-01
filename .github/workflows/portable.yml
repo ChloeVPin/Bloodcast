@@ -43,7 +43,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang-18 clang-19 libclang-rt-19-dev llvm-18 pkg-config wayland-protocols libwayland-bin \
             libdbus-1-dev libfontconfig-dev libfreetype-dev libharfbuzz-dev libwayland-dev libxcb-icccm4-dev libxcb-randr0-dev libxcb-xfixes0-dev \
             libxcb-xinput-dev libxcb-xkb-dev libxcb-xtest0-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libxext-dev libegl-dev libgles-dev \
-            libegl1 libgles2 libgl1-mesa-dri libfontconfig1 libgdk-pixbuf-2.0-0 librsvg2-2 fonts-noto-color-emoji xvfb rpm
+            libegl1 libgles2 libgl1-mesa-dri libfontconfig1 libgdk-pixbuf-2.0-0 librsvg2-2 fonts-noto-color-emoji xvfb rpm sway grim
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
           echo "BLOOD_CC=$PWD/scripts/cc-linux.sh" >> "$GITHUB_ENV"
           ./scripts/get-blood.sh "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
@@ -60,6 +60,7 @@ jobs:
       - run: ./tests/native/app_linux.sh
       - run: ./tests/native/awake_linux.sh
       - run: ./tests/native/clipboard_linux.sh
+      - run: ./tests/native/display_linux.sh
       - run: ./tests/native/facts_linux.sh
       - run: ./tests/native/films_linux.sh
       - run: ./tests/native/front_linux.sh

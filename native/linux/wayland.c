@@ -844,6 +844,7 @@ static void find_output(Window *w) {
     else if (points > 0 && pixels > 0) rescale(w, roundf(pixels / points * 120) / 120);
 }
 
+static void drop_role(WlWindow *own);
 static void open_layer(Window *w) {
     WlWindow *own = w->own;
     find_output(w);
@@ -867,7 +868,11 @@ static bool measure(Window *w) {
 
 static bool wl_display_of(Window *w, bool at_pointer, DisplayMetrics *out) {
     (void)at_pointer; // The compositor opens it on the display in use.
+    static uint64_t asked_at;
     WlWindow *own = w->own;
+    // It did not open after the last time, and another display may be in use by now.
+    if (own->stage == MEASURED && bloodcast_now_ns() - asked_at > 300000000ull) drop_role(own);
+    asked_at = bloodcast_now_ns();
     if (!own->panel || !measure(w)) return false;
     *out = (DisplayMetrics){ .frame = { 0, 0, own->room_w, own->room_h }, .visible = { 0, 0, own->room_w, own->room_h }, .scale = w->scale, .flags = DISPLAY_IS_PRIMARY };
     return true;
@@ -1003,18 +1008,13 @@ static bool wl_open(Window *w) {
 
 static void drop_role(WlWindow *own) {
     end_travel();
-    if (own->frame) wl_callback_destroy(own->frame);
-    if (own->landing) wl_callback_destroy(own->landing);
-    if (own->layer) zwlr_layer_surface_v1_destroy(own->layer);
-    if (own->frame_by) zxdg_toplevel_decoration_v1_destroy(own->frame_by);
-    if (own->top) xdg_toplevel_destroy(own->top);
-    if (own->xdg) xdg_surface_destroy(own->xdg);
-    own->frame = own->landing = NULL;
+    if (own->frame) wl_callback_destroy(own->frame), own->frame = NULL;
+    if (own->landing) wl_callback_destroy(own->landing), own->landing = NULL;
+    if (own->layer) zwlr_layer_surface_v1_destroy(own->layer), own->layer = NULL;
+    if (own->frame_by) zxdg_toplevel_decoration_v1_destroy(own->frame_by), own->frame_by = NULL;
+    if (own->top) xdg_toplevel_destroy(own->top), own->top = NULL;
+    if (own->xdg) xdg_surface_destroy(own->xdg), own->xdg = NULL;
     own->lands = false;
-    own->layer = NULL;
-    own->frame_by = NULL;
-    own->top = NULL;
-    own->xdg = NULL;
     own->stage = AWAY;
 }
 
