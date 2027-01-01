@@ -2,7 +2,7 @@ namespace bloodcast
 
 test "a typed address is opened, and a name with a dot in it is not taken for one" {
     for c in [
-        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com"), ("ann@example.com", "mailto:ann@example.com"), ("ann.b+news@mail.example.co.uk", "mailto:ann.b+news@mail.example.co.uk")
+        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com"), ("ann@example.com", "mailto:ann@example.com"), ("ann.b+news@mail.example.co.uk", "mailto:ann.b+news@mail.example.co.uk"), ("o'brien@example.ie", "mailto:o'brien@example.ie")
         ("example.com", "https://example.com"), ("Example.co.uk", "https://Example.co.uk"), ("example.com/", "https://example.com/"), ("example.com/a", "https://example.com/a"), ("example.com?q=1", "https://example.com?q=1")
         ("www.example.museum", "https://www.example.museum"), ("example.com:8080", "https://example.com:8080"), ("localhost:3000", "http://localhost:3000"), ("localhost/x", "http://localhost/x")
         ("192.168.1.1", "http://192.168.1.1"), ("10.0.0.1:81/x", "http://10.0.0.1:81/x"), ("bücher.de", "https://bücher.de"), ("[::1]", "http://[::1]"), ("[::1]:8080", "http://[::1]:8080"), ("[::1]:8080/x", "http://[::1]:8080/x"), ("[2001:DB8::1]/", "http://[2001:DB8::1]/")
