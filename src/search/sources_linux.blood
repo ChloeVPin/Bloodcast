@@ -63,7 +63,7 @@ priv fn exec_words(exec: str) -> Vec<str> {
     let quote = 0u8
     let from = 0u64
     for i in 0u64..exec.len() {
-        let c = exec.byte(i)
+        let c = if exec.byte(i) == 9u8 { 32u8 } else { exec.byte(i) }
         if if quote == 0u8 { c != 32u8 && c != 34u8 && c != 39u8 } else { c != quote } { continue }
         word = "$word${exec[from..i]}"
         from = i + 1u64
@@ -216,7 +216,8 @@ priv fn env(name: str) -> str needs { std.sys.Env } { std.sys.Env.var(name) ?? "
 priv fn entries() -> Vec<FoundEntry> needs { std.sys.Fs, std.sys.Env } {
     let langs = languages(env("LC_ALL"), env("LC_MESSAGES"), env("LANG"), env("LANGUAGE"))
     let desktops = env("XDG_CURRENT_DESKTOP").split(":")
-    let paths = env("PATH").split(":")
+    // Without any, programs are started from these.
+    let paths = (std.sys.Env.var("PATH") ?? "/usr/local/bin:/usr/bin:/bin").split(":")
     let out: Vec<FoundEntry> = []
     let seen: Set<str> = Set.new<str>()
     for dir in data_dirs(home_dir(), env("XDG_DATA_HOME"), env("XDG_DATA_DIRS")) {
