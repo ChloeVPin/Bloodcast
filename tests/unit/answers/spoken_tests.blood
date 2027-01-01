@@ -3,6 +3,8 @@ namespace bloodcast
 
 /// What is read in the language `code` other than each line of `pairs` says.
 priv fn misread(code: str, pairs: str) -> str {
+    let app = State { tongue: Tongue { code: code.clone() } }
+    learn_speeches(mut app)
     let s = speech_of(code, speech_text(code))
     let wrong = ""
     for line in pairs.trim().split("\n") {
@@ -11,7 +13,7 @@ priv fn misread(code: str, pairs: str) -> str {
         let want = line[at + 3u64..].clone()
         for q in [typed.clone(), plain(typed)] {
             let got = asked_in_speech(s, q) ?? "none"
-            if plain(got) != plain(want) { wrong.push("$q: $got, not $want\n") }
+            if plain(got) != plain(want) || as_asked(app, q) != got { wrong.push("$q: $got, not $want\n") }
         }
     }
     wrong
@@ -767,4 +769,31 @@ test "a mixed number is understood in every language, and in a name stays as typ
     let de = State { tongue: Tongue { code: "de" } }
     learn_speeches(mut de)
     assert as_asked(de, "erinnere mich um 8 an ½ Liter Milch") == "remind me at 8 about ½ Liter Milch"
+}
+
+test "a negative number keeps its sign in every tongue" {
+    for code in ["de", "fr", "es"] {
+        let st = State { tongue: Tongue { code: code.clone() } }
+        learn_speeches(mut st)
+        assert as_asked(st, "-40 c") == "-40 c" && as_asked(st, "-25%") == "-25%"
+        assert (answer("-40 c", Moment {}) ?? Answer { text: "" }).text == "-40 °F" && (answer("-25%", Moment {}) ?? Answer { text: "" }).text == "-0.25"
+    }
+    let fr = speech_of("fr", speech_text("fr"))
+    assert asked_in_speech(fr, "-5 km en miles") == .Some("-5 km in miles")
+    assert (answer(asked_in_speech(fr, "-5 km en miles") ?? "none", Moment {}) ?? Answer { text: "" }).text == "-3.10686 mi"
+}
+
+test "a formula already read in English goes through every tongue untouched" {
+    let m = Moment { now: 1798642000, offset: 7200, zone: "Europe/Paris" }
+    for lang in ["de", "fr", "es"] {
+        let s = State { tongue: Tongue { code: lang.clone() }, now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
+        learn_speeches(mut s)
+        for q in ["-40 c", "5!", "1/2", "0x100", "1e-2*100", "#f80 to hex", "1 GB to MB", "#00ff80", "100 usd to eur", "12d10f", "25!"] { assert as_asked(s, q) == q }
+    }
+    let fr = State { tongue: Tongue { code: "fr" }, now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
+    learn_speeches(mut fr)
+    assert as_asked(fr, "-5 km en miles") == "-5 km in miles" && as_asked(fr, "1,5 km en miles") == "1,5 km in miles" && as_asked(fr, "le 1/2") == "february 1"
+    let de = State { tongue: Tongue { code: "de" }, now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
+    learn_speeches(mut de)
+    assert as_asked(de, "Wecker um 7") == "alarm at 7"
 }

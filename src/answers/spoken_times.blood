@@ -34,10 +34,13 @@ priv fn counted_words(code: str) -> str {
 pub fn Spoken.number(mut q: Spoken, s: Speech) -> Option<str> {
     let word = q.next(0u64)
     if word.len() == 0u64 { return .None }
-    if !is_digit(word.byte(0u64)) { return q.named(s, "numbers") }
-    if !all_digits(word.replace(".", "").replace(",", "")) { return .None }
+    let minus = word.byte(0u64) == 45u8 && word.len() > 1u64
+    let digits = if minus { word[1u64..].clone() } else { word.clone() }
+    if !is_digit(digits.byte(0u64)) { return q.named(s, "numbers") }
+    if !all_digits(digits.replace(".", "").replace(",", "")) { return .None }
     q.at += 1
-    .Some(without_end(without_end(word, ","), "."))
+    let bare = without_end(without_end(digits, ","), ".")
+    .Some(if minus { "-$bare" } else { bare })
 }
 
 /// Read 20 %, 20 Prozent or vingt pour cent.

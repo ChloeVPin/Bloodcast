@@ -27,13 +27,27 @@ pub struct Speech {
     sentences: Vec<Sentence> = []
     /// What stands within a sum.
     sums: Vec<Sentence> = []
+    /// The words of its own.
+    words: Map<str, bool> = Map.new<str, bool>()
 }
 
 /// `text` as it is compared: without marks, also where they are typed as in `fuer`, and apart at hyphens and apostrophes.
 priv fn bare_words(text: str, code: str) -> str {
     if text == "-" { return "-" }
-    let t = lower_word(plain(text).replace("'", " ")).replace("-", " ")
+    let t = ""
+    let parts = lower_word(plain(text).replace("'", " ")).split("-")
+    for i in 0..parts.len() {
+        let part = parts[i]
+        // The hyphen in -40 and 20-30 is a sign.
+        let sign = part.len() > 0u64 && is_digit(part.byte(0u64)) && !(t.len() > 0u64 && is_letter(t.byte(t.len() - 1u64)))
+        t.push(if i == 0u64 { part } else if sign { "-$part" } else { " $part" })
+    }
     if code == "de" { t.replace("ß", "ss").replace("ae", "a").replace("oe", "o").replace("ue", "u") } else { t.replace("œ", "oe") }
+}
+
+/// Note the words of at least `shortest` letters in `text`.
+priv fn Speech.note_words(mut s: Speech, text: str, shortest: u64) {
+    for word in text.split(" ") { if word.len() >= shortest && is_letter(word.byte(0u64)) && !has_digit(word) { s.words.insert(word.clone(), true) } }
 }
 
 /// The language that `text` describes.
@@ -52,16 +66,26 @@ pub fn speech_of(code: str, text: str) -> Speech {
         if list == "sentences" || list == "sums" {
             for one in after.split(" | ") {
                 let sentence = Sentence { english: english.clone(), parts: s.parts_of(one) }
+                for p in sentence.parts {
+                    match p {
+                        .Words(all) | .Maybe(all) => for w in all { s.note_words(w, 2u64) }
+                        _ => {}
+                    }
+                }
                 if list == "sums" { s.sums.push(sentence) } else { s.sentences.push(sentence) }
             }
             continue
         }
+        if list == "examples" { continue }
         let before = s.list(list)
         let said: Vec<str> = [bare_words(w, code).trim() for w in after.split(", ")]
         if list == "roles" {
+            for w in said { s.note_words(w, 2u64) }
             s.roles.insert(english, said)
             continue
         }
+        let shortest = if list == "units" || list == "money" { 3u64 } else { 2u64 }
+        for w in after.split(", ") { s.note_words(bare_words(w, code), shortest) }
         s.lists.insert(list.clone(), "$before${if before.len() > 0u64 { "|" } else { "" }}$english=${std.text.join(said, ",")}")
     }
     s
@@ -310,6 +334,12 @@ pub fn Spoken.told(mut q: Spoken, s: Speech, sentences: Vec<Sentence>) -> Option
     .None
 }
 
+/// Whether `q` holds a word of the language of `s`.
+priv fn spoken_in(s: Speech, q: Spoken) -> bool {
+    for word in q.words { if s.words.lookup_str(word) ?? false { return true } }
+    false
+}
+
 /// The English that `typed` asks in the language `s`, or `None` when it is not in it or not understood.
 pub fn asked_in_speech(s: Speech, typed: str) -> Option<str> {
     if typed.len() > 200u64 { return .None }
@@ -319,7 +349,7 @@ pub fn asked_in_speech(s: Speech, typed: str) -> Option<str> {
         q.own.truncate(q.words.len())
     }
     let n = q.words.len()
-    if n == 0u64 { return .None }
+    if n == 0u64 || !spoken_in(s, q) { return .None }
     let all = q.text(0u64, n)
     for list in ["whole", "actions", "names", "spots"] { if english_of(s.list(list), all) is .Some(to) { return .Some(to) } }
     if q.told(s, s.sentences) is .Some(to) { return .Some(to) }
