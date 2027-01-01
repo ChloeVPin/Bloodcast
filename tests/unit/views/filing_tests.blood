@@ -80,9 +80,17 @@ test "a folder is chosen from a few, by its name or by its path" {
     assert s.results.len() == 0u64
 }
 
+test "nothing is written over, not even a link that leads nowhere" {
+    for deal in [Deal.Copy, .Move, .Rename] { for os in [Os.Mac, .Linux] { assert filing_script(os, deal, "/a", "/b").contains("if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then ") } }
+}
+
 test "a folder does not go into itself, and a copy may stay beside the original" {
     let s = asked(ask_folder("/home/me/Documents", false))
     assert shown_titles(s) == "Downloads"
+    update(mut s, .SetQuery("work"))
+    s.look.found = [Found { path: "/home/me/Documents/Work", kind: "d" }, Found { path: "/home/me/Documents 2/Work", kind: "d" }]
+    rebuild(mut s)
+    assert s.results.len() == 1u64 && s.results[0].action == Action.Answer("/home/me/Documents 2/Work")
     let c = asked(ask_folder("/home/me/Downloads/plan.md", true))
     assert shown_titles(c) == "Documents|Downloads|Home Folder" && c.results[1].note == "It is there now" && primary_label(c, c.results[1]) == "Copy"
     assert action_of(c, c.results[1]) == Action.File { deal: .Copy, from: "/home/me/Downloads/plan.md", to: "/home/me/Downloads/plan copy.md" }

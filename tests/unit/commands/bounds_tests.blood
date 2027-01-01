@@ -25,6 +25,9 @@ test "a secret goes only to a site that it belongs to" {
     // One that names a site which it does not need reaches nobody.
     let far = oak_of(TWO_SITES.replace("site api.oak.example", "site evil.example"))
     assert filled_want(far, read_wants("fetch https://api.oak.example/{secret:token}\n")[0], secrets) is .None
+    assert filled_want(far, read_wants("fetch https://evil.example/{secret:token}\n")[0], secrets) is .None
+    // What was typed for a question stays one text in JSON, however many lines it has.
+    assert json_letters("a\nb\t\"") == "a\\nb\\t\\\""
 }
 
 test "a secret can belong to the site that the user set" {
@@ -42,6 +45,9 @@ test "a secret is told to a device only when it belongs to it" {
     assert said.with == ["ta T"]
     for bad in ["talk tls://mail.oak.example:465\ntell {secret:token}\n", "talk tls://mail.oak.example:465\ntell {base64:{sha256:{secret:token}}}\n", "talk ws://192.168.1.6:4455\ntell {secret:token}\n", "talk tcp://192.168.1.5:4455\ntell {secret:token}\n", "talk ws://192.168.1.6:4455/{secret:token}\n"] { assert filled_want(e, read_wants(bad)[0], secrets) is .None }
     assert filled_want(e, read_wants("talk tls://mail.oak.example:465\ntell hello\n")[0], secrets) is .Some(_)
+    // Another door of the same machine is somebody else.
+    let doors = oak_of(about.replace("site ws://{server}\n", "site tls://mail.oak.example:465\n").replace("needs talk ws://{server}\n", "needs talk tls://mail.oak.example:993\n"))
+    assert filled_want(doors, read_wants("talk tls://mail.oak.example:993\ntell {secret:token}\n")[0], secrets) is .None && filled_want(doors, read_wants("talk tls://mail.oak.example:465\ntell {secret:token}\n")[0], secrets) is .Some(_)
     // Without a word on it, it belongs to the only one that there is, and to none of two.
     let open = oak_of(about.replace("site ws://{server}\n", ""))
     assert filled_want(open, read_wants("talk tls://mail.oak.example:465\ntell {secret:token}\n")[0], secrets) is .None
@@ -79,7 +85,7 @@ test "an update keeps no secret for another site, and nothing filled in becomes 
 test "an update that signs in elsewhere or tells a secret to another site asks first" {
     let old = oak_of(HOUSE)
     assert !asks_anew(old, oak_of(HOUSE.replace("1.0.0", "1.0.1")))
-    for (from, to) in [("https://accounts.oak.example/in", "https://accounts.0ak.example/in"), ("kind secret\nsite api.oak.example", "kind secret\nsite {server}"), ("needs folder {place}", "needs folder ~/Oak")] {
+    for (from, to) in [("https://accounts.oak.example/in", "https://accounts.0ak.example/in"), ("tokens https://api.oak.example/token", "tokens {server}/token"), ("kind secret\nsite api.oak.example", "kind secret\nsite {server}"), ("needs folder {place}", "needs folder ~/Oak")] {
         assert asks_anew(old, oak_of(HOUSE.replace(from, to)))
     }
 }
@@ -126,7 +132,7 @@ test "a secret that was typed for a question goes where one that is kept would, 
 }
 
 test "what the system starts by itself is not written" {
-    for path in ["~/Library/LaunchAgents", "~/Library", "~/library/launchagents/", "~/Library/Application Support", "~/Library/Application Scripts/x", "~/Library/Services", "~/.config", "~/.config/autostart", "~/.ssh", "~/.zshrc", "~/.oh-my-zsh/custom", "~/Applications", "~/bin", "/Library/LaunchDaemons", "/Applications", "/usr/local/bin", "/opt/homebrew", "/etc", "/Volumes/Macintosh HD/Users/jo/Library/LaunchAgents"] {
+    for path in ["~/Library/LaunchAgents", "~/Library", "~/library/launchagents/", "~/Library/Application Support", "~/Library/Application Scripts/x", "~/Library/Application Support/com.apple.backgroundtaskmanagementagent", "~/Library/Services", "~/.config", "~/.config/autostart", "~/.ssh", "~/.zshrc", "~/.oh-my-zsh/custom", "~/Applications", "~/bin", "/Library/LaunchDaemons", "/Applications", "/usr/local/bin", "/opt/homebrew", "/etc", "/Volumes/Macintosh HD/Users/jo/Library/LaunchAgents"] {
         let e = oak_of("name A\nneeds folder $path write\ncommand a A\n")
         let full = if path.starts_with("~") { "/Users/jo${path[1u64..]}" } else { path }
         assert folders_for(e, "/Users/jo") == "r$full\0"

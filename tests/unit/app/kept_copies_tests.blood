@@ -53,6 +53,18 @@ test "new copies are written a little later, and deleted ones go at once" {
     settle_kept(mut t, clips)
     update(mut t, .ClipboardCaptured { text: "third", from: "" })
     assert !kept_due(mut t, 2000, true)
+    // The same text with another look is a change too.
+    let u = copied("all")
+    clips = kept_clips(u)
+    settle_kept(mut u, clips)
+    u.clipboard[0].style = 56
+    assert kept_due(mut u, 2000, true)
+}
+
+test "after the disk refused, copies wait before they are written again" {
+    let s = copied("all")
+    wrote_kept(mut s, 1000, 3)
+    assert !kept_due(mut s, 1000, false) && !kept_due(mut s, 1599, false) && kept_due(mut s, 1600, false) && kept_due(mut s, 1001, true)
 }
 
 test "what was kept comes back behind what was copied since" {
