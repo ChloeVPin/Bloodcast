@@ -19,7 +19,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 ### Your language
 
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents
-- **And in Italian, Portuguese and Dutch.** `sveglia alle sette e mezza`, `10 reais em dólares` and `hoe laat is het`. Japanese knows the Mac and the day
+- **And in Italian, Portuguese and Dutch.** `sveglia alle sette e mezza`, `10 reais em dólares` and `hoe laat is het`, with roots, taxes and discounts. Japanese knows the Mac and the day
 - **Romanian understands far more.** Also while Bloodcast is in English: `opreste wifi`, `20% din 350`, `alarma 7:30 in fiecare zi`
 - **Names as macOS has them.** Pages of System Settings and folders go by the names of your Mac, and Japanese ones are found in Latin letters, such as `tokei`
 - In Hebrew and Arabic the arrow keys move the cursor to where they point, and keys with Control leave Japanese, Chinese and Korean alone while you compose
@@ -36,15 +36,17 @@ Files without Spotlight, questions in your own language, speakers and microphone
 
 ### Alarms and days
 
-- **Alarms ring when you say.** `7:30 alarm`, `every day except sunday`, `monday to friday` and `wake me up at 7` are understood, also with the days of 13 more languages. What is not clear sets no alarm instead of a wrong one
+- **Alarms ring when you say.** `7:30 alarm`, `every day except sunday`, `monday to friday` and `wake me up at 7` are understood, also with the days of every language Bloodcast speaks. What is not clear sets no alarm instead of a wrong one
 - `remind me to pay rent on the 1st` rings on the next 1st, and repeated alarms keep their hour when you travel
-- **More answers about days.** Working days in a month, quarters, `today + 30`, `time until 5`, `8:30 + 7:45`, and many more holidays, also those by the moon
+- **More answers about days.** Working days in a month, quarters, `today + 30`, `time until 5`, `8:30 + 7:45 - 0:30`, and many more holidays, also those by the moon
 - `what time is 9am in new york` tells your time too
 
 ### Sums and money
 
 - **Sums with any units.** `3 m x 4 m x 20 cm`, `12 m2 / 3 m` and `2 kW for 3 h`, with many more units for engineers
-- **Currencies as you say them.** `eur/usd`, `1.5m usd to eur`, `$15/hour in eur` and `100 usd to eur and gbp`, and `1.500` is read the way your system writes numbers
+- **Currencies as you say them.** `eur/usd`, `1.5m usd to eur`, `$15/hour in eur` and `100 usd to eur and gbp`, and `€1.500` is read the way your system writes numbers
+- **Numbers as India writes them.** `1,00,000`, `₹5 lakh in usd` and `2 crore`
+- `20% + 30%` is 50%, and sums copied from a page with other signs for times and minus work
 - Tips, tax and discounts in every currency, ranges such as `5-10 km in miles`, `1½` in every question, and negative numbers in every base
 - Colors that let something through, slopes, pace, envelopes, and a cup of flour in grams
 - Some sums with units, ranges and mixed numbers gave a wrong answer
