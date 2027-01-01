@@ -98,6 +98,10 @@ build converse -Wall -Wextra -Werror tests/native/converse.c
 build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
 build kept_copies -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined tests/native/kept_copies.c
+build keychain $mac -framework Security tests/native/keychain.m
+build backup -fobjc-arc -framework AppKit -lAppleArchive tests/native/backup.m native/mac/backup.m
+build emoji $mac -framework CoreText tests/native/emoji.m native/mac/emoji.m
+build intel_mac $mac -framework Metal tests/native/intel_mac.m
 build naughty -Wall -Wextra tests/native/naughty.c
 build altered $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/altered.m native/mac/altered.m
 build talk $mac -framework ImageIO -framework UniformTypeIdentifiers tests/native/talk.m native/mac/talk.m native/mac/upload.m
@@ -138,7 +142,10 @@ for one in altered files converse wallpaper windows front selected clipboard eve
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
-for one in layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place opening; do run $one "$tmp/$one"; done
+mkdir "$tmp/keychain-test" "$tmp/backup-test"
+run keychain "$tmp/keychain" "$tmp/keychain-test"
+run backup "$tmp/backup" "$tmp/backup-test"
+for one in emoji intel_mac layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place opening; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
 run look look
