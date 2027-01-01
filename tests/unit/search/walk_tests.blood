@@ -275,7 +275,7 @@ test "Cmd+Return does what the menu and the hint say that it does" {
             s.prefs.calendar = true
             update(mut s, .SetMode(mode))
             update(mut s, .SetQuery(q.clone()))
-            if mode is .Processes { 
+            if mode is .Processes {
                 s.processes.all = [Process { pid: 501, path: "/Applications/Safari.app/Contents/MacOS/Safari", app: "/Applications/Safari.app", name: "Safari", bytes: 9 }, Process { pid: 77, path: "/usr/local/bin/node", name: "node", ports: [3000u64], bytes: 8 }]
                 rebuild(mut s)
             }

@@ -125,11 +125,11 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
     .Err(if most == 0u64 { "There is no copied text to fill in" } else if !s.prefs.clipboard { "This needs an older copy, and clipboard history is off" } else { "This needs an older copy than there is" })
 }
 
-/// Something chosen that has to wait: for a text from another app, selected or copied there, which has yet to hand it over, or for
-/// the disk of a file.
 /// Whether `path` is that of a file, and nothing is there.
 priv fn is_gone(path: str) -> bool needs { Native } { path.starts_with("/") && Native.file_ready(PATH_CHOSEN, path) == 2u64 }
 
+/// Something chosen that has to wait: for a text from another app, selected or copied there, which has yet to hand it over, or for
+/// the disk of a file.
 pub struct Waiting {
     pub act: Action
     /// What `State` had for after it.
