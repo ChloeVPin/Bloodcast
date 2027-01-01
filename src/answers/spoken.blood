@@ -146,7 +146,7 @@ priv fn letter_of(c: u32) -> Letter {
     if c >= 128u32 || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) { .Letter } else { .Other }
 }
 
-/// `typed` apart at spaces, hyphens and apostrophes, and between a number and what follows it: 10-Minuten-Timer, d'eau, 7h30, 5€.
+/// `typed` apart at spaces, hyphens and apostrophes, and between a number and what follows it: 10-Minuten-Timer, d'eau, 7h30, 6u30, 5€.
 pub fn spoken_of(typed: str, code: str) -> Spoken {
     let said = typed.replace("’", "'").replace("¿", "").replace("¡", "").trim()
     while said.ends_with("?") || said.ends_with(".") || said.ends_with("!") { said = said[0u64..said.len() - 1u64].trim() }
@@ -164,7 +164,7 @@ pub fn spoken_of(typed: str, code: str) -> Spoken {
         let c = chars[i]
         let kind = letter_of(c)
         let hyphen = c == 45u32 && last != .Other && i + 1u64 < chars.len() && letter_of(chars[i + 1u64]) == .Letter
-        let apart = quoted || (last == .Digit && (kind == .Letter || kind == .Sign) && !word.starts_with("#")) || (last == .Sign && kind == .Digit) || (kind == .Digit && word == "h" && gap.len() == 0u64)
+        let apart = quoted || (last == .Digit && (kind == .Letter || kind == .Sign) && !word.starts_with("#")) || (last == .Sign && kind == .Digit) || (kind == .Digit && (word == "h" || (word == "u" && q.words.len() > 0u64)) && gap.len() == 0u64)
         if (c == 32u32 || hyphen || apart) && word.len() > 0u64 {
             q.push(word, gap, code)
             word = ""

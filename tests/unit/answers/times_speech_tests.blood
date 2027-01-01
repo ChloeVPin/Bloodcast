@@ -254,3 +254,50 @@ test "a word that is also a name or a number asks for no time" {
         for q in words.split(";") { assert as_asked(app, q) == q }
     }
 }
+
+test "everyday orders in Italian, Portuguese and Dutch in more words" {
+    assert timed_wrong("it", [
+        ("metti la sveglia per le 6:30", "alarm at 6:30"),
+        ("metti la sveglia per domani alle 7", "alarm tomorrow at 7"),
+        ("punta la sveglia alle 6 e mezza", "alarm at 6:30"),
+        ("sveglia domattina alle 7", "alarm tomorrow at 7am"),
+        ("metti il timer a 12 minuti", "timer 12 minutes"),
+        ("timer per il forno 35 minuti", "timer 35 minutes for il forno"),
+        ("che giorno era ieri", "what day is yesterday"),
+        ("che giorno cade natale", "when is christmas"),
+        ("che data è oggi", "today"),
+        ("100 giorni da oggi", "in 100 days"),
+        ("quanti giorni mancano alla fine dell'anno", "days until end of year"),
+        ("mancano a natale", "days until christmas"),
+    ]) == ""
+    assert timed_wrong("pt", [
+        ("coloque um timer de 10 minutos", "timer 10 minutes"),
+        ("bota um timer de 5 minutos", "timer 5 minutes"),
+        ("defina um alarme para as 6:30", "alarm at 6:30"),
+        ("alarme para amanhã às 7", "alarm tomorrow at 7"),
+        ("que dia foi ontem", "what day is yesterday"),
+        ("em que dia cai a páscoa", "when is easter"),
+        ("horário de nova york", "time in new york"),
+        ("faltam para o natal", "days until christmas"),
+    ]) == ""
+    assert timed_wrong("nl", [
+        ("herinner me op 3 maart aan de verjaardag van Anna", "remind me march 3 about de verjaardag van Anna"),
+        ("herinner me eraan om morgen de huur te betalen", "remind me tomorrow about de huur te betalen"),
+        ("wekker op 7 uur", "alarm at 7"),
+        ("wekker 6u30", "alarm at 6:30"),
+        ("timer 1u30", "timer 1 hours 30 minutes"),
+        ("zet een wekker voor morgen 7 uur", "alarm tomorrow at 7"),
+        ("hoeveel dagen nog tot kerst", "days until christmas"),
+        ("op welke dag valt 5 mei", "what day is may 5"),
+        ("timer annuleren", "stop timer"),
+        ("welke datum is het", "today"),
+    ]) == ""
+}
+
+test "a farewell and a count ask for no time" {
+    for (code, words) in [("it", "a domani;a lunedì;a natale;per domani;per natale;fino a domani;da 1 a 10;sveglia per la scuola;timer per la pasta"), ("pt", "até amanhã;até segunda;para hoje;para o natal;de 1 a 10;horário de trabalho;horário de verão;timer para o bolo"), ("nl", "tot morgen;tot zondag;u2;u2 one;wekker voor school;timer voor de oven")] {
+        let app = State { tongue: Tongue { code: code.clone() } }
+        learn_speeches(mut app)
+        for q in words.split(";") { for way in [q.clone(), plain(q)] { assert as_asked(app, way) == way } }
+    }
+}

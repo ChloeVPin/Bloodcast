@@ -279,7 +279,8 @@ pub fn Spoken.clock(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
                 }
             } }
             q.at = said
-            if named || english_of(s.list("spans"), q.next(0u64)) is .None { return .Some(h) }
+            // op 3 maart
+            if named || (english_of(s.list("spans"), q.next(0u64)) is .None && english_of(s.list("months"), q.next(0u64)) is .None) { return .Some(h) }
         }
     }
     q.at = start
