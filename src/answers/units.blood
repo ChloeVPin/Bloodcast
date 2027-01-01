@@ -652,6 +652,7 @@ priv fn over_time(query: str) -> Option<Answer> {
 /// The answer to what is typed so far when it ends with a sign that waits for more: 4 for `2+2*`. The answer would come
 /// and go with every sign otherwise.
 pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
+    if query.len() > MAX_MATH { return .None }
     let rest = plain_marks(query).trim_end()
     let signs: u64 = 0
     while ["+", "-", "*", "/", "^", "("].any(|c| rest.ends_with(c)) {
@@ -669,6 +670,7 @@ pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
 
 /// The answer to what is `typed`: a conversion, a number in another base, a day, a time, a share, or a sum.
 pub fn answer(typed: str, m: Moment) -> Option<Answer> {
+    if typed.len() > MAX_MATH { return .None }
     let query = said_numbers(typed, m.style)
     let c = convert_all(query)
     if c is .Some(_) { return c }
@@ -714,6 +716,7 @@ priv fn sum_answer(query: str, text: str) -> Answer {
 /// What can be said about what is `typed` that is no question, and may as well be a part of a name that is looked for: `march 3`,
 /// `90 min`, `log 100`. It comes after what has that name.
 pub fn aside(typed: str, m: Moment) -> Option<Answer> {
+    if typed.len() > MAX_MATH { return .None }
     let query = said_numbers(typed, m.style)
     let r = read(query)
     if r.tokens.len() == 0u64 { return .None }

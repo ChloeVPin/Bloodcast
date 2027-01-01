@@ -622,6 +622,7 @@ pub fn evaluate(input: str) -> f64 fails { CalcError } { (evaluate_all(input)?).
 
 /// The same, and whether it is a sum only when it is asked for, see `Parser.loose`.
 priv fn evaluate_all(input: str) -> (f64, bool) fails { CalcError } {
+    if input.trim().len() > MAX_MATH { fail CalcError.Syntax }
     let src = plain_signs(input.trim()).replace("°", " deg ")
     let total = src.len()
     if total == 0u64 { fail CalcError.Empty }
