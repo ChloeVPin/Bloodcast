@@ -307,3 +307,105 @@ test "Cmd+Return does what the menu and the hint say that it does" {
     }
     assert wrong == ""
 }
+
+/// What can come late, each with something new in front of what was there.
+priv fn walk_arrival(mut s: State, which: u64) -> bool {
+    match which {
+        0 => {
+            let apps: Vec<AppEntry> = [AppEntry { name: "Aardvark", path: "/Applications/Aardvark.app" }]
+            for a in s.apps { apps.push(a.clone()) }
+            take_apps(mut s, apps)
+        }
+        1 => {
+            if wanted_files(s).len() == 0u64 { return true }
+            s.look.asked = wanted_files(s)
+            let text = "${s.look.asked.replace("\n", "\t")}\n/a/first.png\tt\t1\t2\t9:41\tToday"
+            for f in s.look.found { text.push("\n${f.path}\t${f.kind}\t${f.at}\t${f.size}\t${f.time}\t${f.day}") }
+            take_found(mut s, text)
+        }
+        2 => take_windows(mut s, "\n9\t0\t/A/Mail.app\tMail\tInbox\n1\t0\t/System/Applications/Notes.app\tNotes\tShopping\n2\t0\t/Applications/Safari.app\tSafari\tNews\n")
+        3 => {
+            let all: Vec<Event> = [Event { start: s.now + 60, end: s.now + 120, title: "First", show: "first" }]
+            for e in s.events.all { all.push(e.clone()) }
+            take_events(mut s, .Allowed, all, 2u64)
+        }
+        4 => {
+            let all: Vec<Project> = [Project { name: "first", place: "~/first", path: "/Users/me/first", editor: "VS Code", app: "/Applications/Visual Studio Code.app" }]
+            for p in s.projects.all { all.push(p.clone()) }
+            take_projects(mut s, all)
+        }
+        5 => {
+            // They are read once, when their view opens.
+            if s.bookmarks.read { return true }
+            let all: Vec<Bookmark> = [Bookmark { name: "First", link: "https://first.example", place: "Bookmarks bar", browser: "Safari" }]
+            for b in s.bookmarks.all { all.push(b.clone()) }
+            take_bookmarks(mut s, all)
+        }
+        6 => {
+            let all: Vec<Note> = [make_note("First\n", "First.md", s.now)]
+            for n in s.notes.all { all.push(n.clone()) }
+            take_notes(mut s, all)
+        }
+        7 => take_menus(mut s, "more\n8\tApple\tAbout\t0\t0\t0\t0\t0\ndone\n")
+        8 => heard_rates(mut s, "[{\"date\":\"2026-12-25\",\"base\":\"EUR\",\"quote\":\"USD\",\"rate\":1.09},{\"date\":\"2026-12-25\",\"base\":\"EUR\",\"quote\":\"EUR\",\"rate\":1.0}]", s.now)
+        9 => take_told(mut s, "gone\0rows\0list\0\0\0", "row Late\nopen https://late.example\n", 0u64, false)
+        10 => heard_log(mut s, "[]", s.now)
+        11 => heard_latest(mut s, "v99.0.0", s.now)
+        12 => take_shortcuts(mut s, "Aaa\n", false)
+        13 => take_around(mut s, false, CAN_ALL, ["/Applications/Safari.app"])
+        14 => update(mut s, .ClipboardCaptured { text: "late copy", from: "Mail" })
+        15 => take_processes(mut s, "", 5u64)
+        16 => take_events(mut s, .Refused, [], 3u64)
+        _ => return false
+    }
+    true
+}
+
+test "what comes late leaves the view, the selection and the menu where they are, and does nothing" {
+    let wrong = ""
+    for mode in [Mode.All, .Clipboard, .Files, .Screenshots, .Snippets, .Emoji, .Apps, .Windows, .Notes, .Projects, .Events, .Bookmarks, .Menus, .Examples] {
+        let first = walk_state()
+        first.pane.open = false
+        first.prefs.calendar = true
+        for i in 0..first.events.all.len() { first.events.all[i].show = "event $i" }
+        first.snippets.push(SnippetEntry { name: "Address", preview: "1 Sample Street", body: "1 Sample Street" })
+        update(mut first, .SetMode(mode))
+        if mode is .Menus { made_up_menus(mut first) }
+        if mode is .Files | .Screenshots {
+            first.look.asked = wanted_files(first)
+            take_found(mut first, "${first.look.asked.replace("\n", "\t")}\n/a/one.png\tt\t1\t2\t9:41\tToday\n/a/two.png\tt\t1\t2\t9:41\tToday")
+        }
+        assert first.results.len() > 1u64
+        for menu in [false, true] {
+            for which in 0..20u64 {
+                let s = first.clone()
+                update(mut s, .Move(1))
+                if menu { update(mut s, .OpenActions) }
+                let was = s.results[s.sel].title.clone()
+                let (note, payload) = (s.results[s.sel].note.clone(), s.results[s.sel].payload.clone())
+                let (sel, labels) = (s.menu.sel, [m.label.clone() for m in s.menu.items])
+                let at = "$mode, ${if menu { "menu of " } else { "" }}$was, $which: "
+                if !walk_arrival(mut s, which) { break }
+                if s.mode != mode || s.query != "" || !(s.action is .None) || s.want_hide || s.summon || s.status != "" { wrong.push("$at does something\n") }
+                // What is not allowed any more, or not there, is not shown.
+                let gone = which == 16u64 && mode is .Events
+                if !gone && (s.results.len() <= s.sel || s.results[s.sel].title != was || s.results[s.sel].payload != payload || s.results[s.sel].note != note) { wrong.push("$at selects ${if s.sel < s.results.len() { s.results[s.sel].title.clone() } else { "nothing" }}\n") }
+                if !gone && (s.menu.open != menu || s.menu.sel != sel || [m.label.clone() for m in s.menu.items] != labels) { wrong.push("$at changes the menu\n") }
+                let why = walk_broken(s)
+                if why.len() > 0u64 { wrong.push("$at $why\n") }
+            }
+        }
+    }
+    assert wrong == ""
+}
+
+test "what comes once the search is closed does not bring it back" {
+    for which in 0..20u64 {
+        let s = walk_state()
+        s.pane.open = false
+        update(mut s, .SetMode(.Notes))
+        reset_after_hide(mut s)
+        if !walk_arrival(mut s, which) { break }
+        assert s.mode is .All && s.query == "" && s.sel == 0u64 && !s.summon && !s.want_hide && s.action is .None && s.status == "" && s.notice == "" && !s.menu.open
+    }
+}

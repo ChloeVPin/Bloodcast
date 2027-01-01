@@ -295,3 +295,40 @@ test "every secret of a command that does several things stays out of the histor
     remember_copy(mut s, "two")
     assert s.clipboard.len() == 0u64
 }
+
+test "an answer that comes while the menu of a row is open leaves it at that row, or closes it" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "row Ash\ncopy a\ncopy b\nrow Elm\ncopy c\ncopy d\n", 0u64, false)
+    update(mut s, .Move(1))
+    update(mut s, .OpenActions)
+    update(mut s, .Move(1))
+    take_told(mut s, asked_of(s), "row New\ncopy n\nrow Ash\ncopy a\nrow Elm\ncopy c\ncopy d\n", 0u64, false)
+    assert s.results[s.sel].title == "Elm" && s.menu.open && s.menu.sel == 1u64
+    let other = s.clone()
+    update(mut s, .Pick(1u64))
+    assert s.action == Action.Copy("d")
+    take_told(mut other, asked_of(other), "row New\ncopy n\n", 0u64, false)
+    assert !other.menu.open && other.action is .None
+    // The extension is taken away, or another one comes in its place.
+    let gone = s.clone()
+    gone.action = .None
+    update(mut gone, .OpenActions)
+    gone.extensions = []
+    rebuild_around(mut gone)
+    update(mut gone, .Pick(0u64))
+    update(mut gone, .Hide)
+    assert gone.results.len() == 3u64 || !gone.menu.open
+}
+
+test "the menu of a page stays with what the page says" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "page # Rose\ncopy rose\ncopy rose 2\n", 0u64, false)
+    update(mut s, .OpenActions)
+    assert s.menu.open
+    take_told(mut s, asked_of(s), "page # Lily\ncopy lily\ncopy lily 2\n", 0u64, false)
+    // What is picked is what its row said when the menu was opened, or nothing.
+    if s.menu.open {
+        update(mut s, .Pick(1u64))
+        assert s.action == Action.Copy("rose 2")
+    }
+}
