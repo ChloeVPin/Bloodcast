@@ -151,7 +151,7 @@ pub fn moments_meant(text: str, m: Moment, enough: Enough) -> Vec<i64> {
         let _ = r.phrase("on")
         // The sun and the sat are short for a day only with something else beside them.
         let short = r.peek(0u64).len() < 4u64 && r.at + 1u64 == r.tokens.len() && r.at == 0u64
-        may_be_today = r.names(0u64, WEEKDAYS)
+        may_be_today = r.names(if r.peek(0u64) == "this" { 1u64 } else { 0u64 }, WEEKDAYS)
         let .Some(d) = r.day(m, .Ahead, today) else { return near }
         if short { return near }
         day = .Some(d.day)
