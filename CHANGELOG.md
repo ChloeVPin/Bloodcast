@@ -138,6 +138,7 @@
 - On KDE, apps have their icons when no icon theme was chosen, and on GNOME and XFCE the icon in the bar is a light bolt on a dark bar
 - On GNOME with displays of different scale, the search and Settings are sharp and as large as everything else, and the search opens on the display with the pointer, also while GNOME is busy
 - On GNOME, a search that is slow to draw the first time is no longer offered to be ended
+- On Linux without a graphics card, the first search after the start comes sooner, and what you type while it is drawn counts, also Escape
 - On Linux, pressing the shortcut again while the search is still being drawn no longer closes it unseen
 - On KDE, window commands and the app in front stay right after the desktop was slow to answer once
 - On Linux, Control held in a window that closes no longer counts as held, and on GNOME an app that was updated while it ran is still known
