@@ -100,32 +100,69 @@ priv fn command_in(line: str) -> str {
     if found.len() == 1u64 { found[0].name.clone() } else { "" }
 }
 
-/// The lines with `line` in front of number `at`.
-priv fn with_line(lines: Vec<str>, at: u64, line: str) -> Vec<str> {
-    let out: Vec<str> = [l.clone() for l in lines[0u64..at]]
-    out.push(line.clone())
-    for l in lines[at..] { out.push(l.clone()) }
-    out
+struct Working {
+    text: Vec<str> = []
+    bare: Vec<str> = []
+    key: Vec<str> = []
+    counts: Map<str, u64> = Map.new<str, u64>()
 }
 
-priv fn without_line(lines: Vec<str>, at: u64) -> Vec<str> {
-    let out: Vec<str> = []
-    for i in 0..lines.len() { if i != at { out.push(lines[i].clone()) } }
-    out
+fn working(lines: Vec<str>) -> Working {
+    let w = Working {}
+    for line in lines { w.add(w.text.len(), line) }
+    w
 }
 
-/// Where the last line is that `fits`.
-priv fn last_line(lines: Vec<str>, fits: |str| -> bool) -> Option<u64> {
-    let at: Option<u64> = .None
-    for i in 0..lines.len() { if fits(lines[i]) { at = .Some(i) } }
-    at
+fn Working.add(mut w: Working, at: u64, line: str) {
+    let b = bare(line)
+    let k = name_key(command_in(b))
+    let _ = (try std.Vec.insert(mut w.text, at, line.clone())).ok()
+    let _ = (try std.Vec.insert(mut w.bare, at, b.clone())).ok()
+    let _ = (try std.Vec.insert(mut w.key, at, k)).ok()
+    w.counts.insert(b.clone(), (w.counts.lookup_str(b) ?? 0u64) + 1u64)
 }
 
-/// How many lines hold `line`, whatever an editor did to their ends.
-priv fn count_line(lines: Vec<str>, line: str) -> u64 {
-    let n: u64 = 0
-    for l in lines { if bare(l) == line { n += 1u64 } }
-    n
+fn Working.take(mut w: Working, at: u64) {
+    let b = w.bare[at].clone()
+    let c = w.counts.lookup_str(b) ?? 0u64
+    if c <= 1u64 { let _ = w.counts.remove(b) } else { w.counts.insert(b, c - 1u64) }
+    let _ = (try std.Vec.remove(mut w.text, at)).ok()
+    let _ = (try std.Vec.remove(mut w.bare, at)).ok()
+    let _ = (try std.Vec.remove(mut w.key, at)).ok()
+}
+
+fn Working.replace(mut w: Working, at: u64, line: str) {
+    let old = w.bare[at].clone()
+    let c = w.counts.lookup_str(old) ?? 0u64
+    if c <= 1u64 { let _ = w.counts.remove(old) } else { w.counts.insert(old, c - 1u64) }
+    let b = bare(line)
+    w.text[at] = line.clone()
+    w.bare[at] = b.clone()
+    w.key[at] = name_key(command_in(b))
+    w.counts.insert(b.clone(), (w.counts.lookup_str(b) ?? 0u64) + 1u64)
+}
+
+fn Working.count(w: Working, line: str) -> u64 { w.counts.lookup_str(line) ?? 0u64 }
+
+fn Working.first_bare(w: Working, line: str) -> Option<u64> {
+    for i in 0..w.bare.len() { if w.bare[i] == line { return .Some(i) } }
+    .None
+}
+
+fn Working.last_bare(w: Working, line: str) -> Option<u64> {
+    for i in 0..w.bare.len() {
+        let at = w.bare.len() - 1u64 - i
+        if w.bare[at] == line { return .Some(at) }
+    }
+    .None
+}
+
+fn Working.last_key(w: Working, key: str) -> Option<u64> {
+    for i in 0..w.key.len() {
+        let at = w.key.len() - 1u64 - i
+        if w.key[at] == key { return .Some(at) }
+    }
+    .None
 }
 
 /// A text that an import is taken out of.
@@ -152,7 +189,7 @@ priv fn brought_by(imports: Vec<ImportRecord>) -> Set<str> {
 }
 
 /// Put `line`, which the import had replaced, below line `at`, where the user has changed what replaced it.
-priv fn put_below(mut lines: Vec<str>, at: u64, line: str, brought: Set<str>) {
+priv fn put_below(mut w: Working, at: u64, line: str, brought: Set<str>) {
     let skipped: Vec<u64> = []
     let found = parse_commands(bare(line), mut skipped)
     // An import only ever replaces a command.
@@ -161,16 +198,18 @@ priv fn put_below(mut lines: Vec<str>, at: u64, line: str, brought: Set<str>) {
     let name = entry.name
     for n in 1..1000u64 {
         let other = if n == 1u64 { "$name before import" } else { "$name before import $n" }
-        if brought.contains("cmd:${name_key(other)}") { continue }
-        let there = lines.find_index(|l| same_alias(command_in(l), other))
+        let wanted = name_key(other)
+        if brought.contains("cmd:$wanted") { continue }
+        let there: Option<u64> = .None
+        for i in 0..w.key.len() { if w.key[i] == wanted { there = .Some(i); break } }
         if there is .None {
-            let end = if lines[at].ends_with("\r") { "\r" } else { "" }
-            lines = with_line(lines, at + 1u64, "$other\t${entry.column()}\t${entry.value}$end")
+            let end = if w.text[at].ends_with("\r") { "\r" } else { "" }
+            w.add(at + 1u64, "$other\t${entry.column()}\t${entry.value}$end")
             return
         }
         if there is .Some(i) {
             // It was put there by an undo that could not finish.
-            if bare(lines[i]) == "$other\t${entry.column()}\t${entry.value}" { return }
+            if w.bare[i] == "$other\t${entry.column()}\t${entry.value}" { return }
         }
     }
 }
@@ -178,44 +217,46 @@ priv fn put_below(mut lines: Vec<str>, at: u64, line: str, brought: Set<str>) {
 /// Take the import `f` out of `now`, which is `commands.tsv` as it is. `brought` is from `brought_by`.
 pub fn commands_without(f: ChangedFile, now: str, brought: Set<str>) -> TakenOut {
     let before = if f.had { whole_lines(f.before) } else { [] }
+    let before_bare: Vec<str> = [bare(l) for l in before]
+    let before_counts: Map<str, u64> = Map.new<str, u64>()
+    for b in before_bare { before_counts.insert(b.clone(), (before_counts.lookup_str(b) ?? 0u64) + 1u64) }
     let after = whole_lines(f.after)
     let out = TakenOut { text: "" }
-    let lines = now.split("\n")
+    let w = working(now.split("\n"))
     for i in 0..after.len() {
         let theirs = bare(after[i])
         let name = command_in(theirs)
         if i < before.len() {
-            if bare(before[i]) == theirs { continue }
-            // It replaced a line of the user's.
-            let old = bare(before[i])
+            let old = before_bare[i]
+            if old == theirs { continue }
             // The user may have had the same line further down already, which is not the import's.
-            let written: Option<u64> = if count_line(lines, theirs) > count_line(before, theirs) { lines.find_index(|l| bare(l) == theirs) } else { .None }
+            let written: Option<u64> = if w.count(theirs) > (before_counts.lookup_str(theirs) ?? 0u64) { w.first_bare(theirs) } else { .None }
             if written is .Some(at) {
-                lines[at] = instead(lines[at], old)
-            } else if count_line(lines, old) >= count_line(before, old) {
+                w.replace(at, instead(w.text[at], old))
+            } else if w.count(old) >= (before_counts.lookup_str(old) ?? 0u64) {
                 // It is back already.
-            } else if last_line(lines, |l| same_alias(command_in(l), name)) is .Some(at) {
+            } else if w.last_key(name_key(name)) is .Some(at) {
                 out.kept += 1u64
-                put_below(mut lines, at, old, brought)
+                put_below(mut w, at, old, brought)
             } else {
                 // Above the empty rest behind the last line break.
-                let end = if lines.len() > 0u64 && lines[lines.len() - 1u64].len() == 0u64 { lines.len() - 1u64 } else { lines.len() }
-                lines = with_line(lines, end, old)
+                let end = if w.text.len() > 0u64 && w.text[w.text.len() - 1u64].len() == 0u64 { w.text.len() - 1u64 } else { w.text.len() }
+                w.add(end, old)
             }
             continue
         }
         if name.len() == 0u64 { continue }
         // The last one like it: an older line of the user's comes first.
-        if last_line(lines, |l| bare(l) == theirs) is .Some(at) {
-            lines = without_line(lines, at)
+        if w.last_bare(theirs) is .Some(at) {
+            w.take(at)
             out.gone.push(name)
-        } else if last_line(lines, |l| same_alias(command_in(l), name)) is .Some(_) {
+        } else if w.last_key(name_key(name)) is .Some(_) {
             out.kept += 1u64
         } else {
             out.gone.push(name)
         }
     }
-    out.text = std.text.join(lines, "\n")
+    out.text = std.text.join(w.text, "\n")
     out
 }
 
