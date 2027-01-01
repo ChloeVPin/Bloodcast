@@ -164,7 +164,7 @@ static NSURLSessionTask *begin(NSURLRequest *ask, NSUInteger most, BOOL stays, B
     // Nothing is sent twice, and who asks for the new address hears it.
     BOOL reads = [ask.HTTPMethod isEqualToString:@"GET"] || [ask.HTTPMethod isEqualToString:@"HEAD"], asks = NO;
     for (NSString *line in f->more) asks |= [line caseInsensitiveCompare:@"header location"] == NSOrderedSame;
-    f->moves = more && reads && !upload && !asks ? MOST_MOVES : 0;
+    f->moves = stays && reads && !upload && !asks ? MOST_MOVES : 0;
     f->upload = upload;
     f->done = done;
     NSURLSessionDataTask *task = upload ? [session uploadTaskWithStreamedRequest:ask] : [session dataTaskWithRequest:ask];
@@ -225,6 +225,6 @@ void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *)) {
     NSURL *site = [NSURL URLWithString:url];
     if (!site) { done(nil); return; }
     NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:site];
-    [ask setValue:@"image/*" forHTTPHeaderField:@"Accept"];
+    [ask setValue:@"image/*, */*;q=0.5" forHTTPHeaderField:@"Accept"];
     bloodcast_fetch_for(ask, 4 << 20, ^(NSData *data, NSInteger said) { (void)said, done(data); });
 }

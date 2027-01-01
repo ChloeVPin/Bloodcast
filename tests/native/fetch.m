@@ -116,6 +116,10 @@ static void check_wanted(void) {
         });
     for (int i = 0; i < 500 && left; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
     for (NSString *one in @[@"small 1000 200, ", @"gone -1 404, ", @"moved -1 30"]) check([all containsString:one], "what extensions want did not come as it should");
+    __block NSData *picture;
+    bloodcast_fetch_picture(@"https://made.up/slash", ^(NSData *data) { picture = data ?: NSData.data; });
+    for (int i = 0; i < 500 && !picture; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    check(picture.length == 1000, "a picture that its site moved did not come");
 }
 
 // An extension goes on to where its site moved something, with all that it said, and nowhere else.

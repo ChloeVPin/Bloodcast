@@ -479,10 +479,10 @@ static void web_picture_came(Text *body, int code, void *data) {
     got->done = true;
 }
 
-// Use the existing HTTPS helper with redirects off. The main loop never sees the original bytes.
+// The HTTPS helper stays on this site. The main loop never sees the original bytes. Some sites refuse who takes nothing but pictures.
 static int web_picture(const char *url) {
     WebPicture got = {};
-    char *parts[] = { (char *)url, "GET", "Accept: image/*", "" };
+    char *parts[] = { (char *)url, "GET", "Accept: image/*, */*;q=0.5", "" };
     bloodcast_fetch_for(parts, PICTURE_LIMIT, web_picture_came, &got);
     while (!got.done) bloodcast_pump(30);
     int fd = got.body.data ? memfd_create("picture", MFD_CLOEXEC) : -1;

@@ -128,6 +128,8 @@ int main(int count, char **words) {
 
     expect("it follows only to the same site", leads("https://a.example/1", "https://a.example/2") && !leads("https://a.example/1", "https://b.example/2") && !leads("https://a.example/1", "http://a.example/2"));
 
+    expect("a picture too, and nothing that was sent or wants to hear of it", moves_for("GET", false, "") && !moves_for("POST", false, "") && !moves_for("GET", true, "") && !moves_for("GET", false, "header location"));
+
     expect("an answer comes whole", asks("https://plain", 1000, 5, 0, 200) && !strcmp(got.text, "bbbbb"));
     expect("so does a large one, and none at all", asks("https://large", 200000, 100000, 0, 200) && asks("https://empty", 1000, 0, 0, 200));
     expect("the headers come behind it", asks("https://head", 1000, 12, 7, 200) && !strcmp(got.text, "bbbbbetag 7\n"));

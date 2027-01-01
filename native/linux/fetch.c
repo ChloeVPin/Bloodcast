@@ -396,6 +396,11 @@ static bool moved_on(void *curl, Set set, Set tell, char **from) {
     return true;
 }
 
+// Nothing is sent twice, and who asks for the new address hears it.
+static int moves_for(const char *method, bool sends, const char *more) {
+    return !sends && (!strcmp(method, "GET") || !strcmp(method, "HEAD")) && !behind(more, "header location") ? MOST_MOVES : 0;
+}
+
 bool bloodcast_fetched(void) {
     if (!bloodcast_started_as("--fetch")) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
@@ -425,9 +430,8 @@ bool bloodcast_fetched(void) {
         passing.refusals = behind(part[4], "refusal") != NULL;
         passing.text = behind(part[4], "text") != NULL;
         passing.into = behind(part[4], "into") != NULL;
-        // Nothing is sent twice, and who asks for the new address hears it.
-        if (!sends && (!strcmp(part[1], "GET") || !strcmp(part[1], "HEAD")) && !behind(part[4], "header location")) passing.moves = MOST_MOVES;
     }
+    if (stays) passing.moves = moves_for(part[1], sends, asks ? part[4] : "");
     bool slow = sends || passing.left > MOST_CAME;
     if (slow) alarm(605);
     Sent *sent = sends ? sent_open(part + 6, count - 6, part[5]) : NULL;
