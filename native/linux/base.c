@@ -120,10 +120,13 @@ static bool write_whole_file(const char *path, const void *bytes, size_t len, mo
     return ok;
 }
 
+void bloodcast_make_way(char *path) {
+    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
+}
+
 void bloodcast_keep(const char *name, const char *text) {
     char *path = kept_path(name);
-    // The folders on the way there.
-    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
+    bloodcast_make_way(path);
     if (!text) unlink(path);
     else write_whole_file(path, text, strlen(text), 0600);
     free(path);

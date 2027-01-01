@@ -72,14 +72,17 @@ int main(int count, char **args) {
     assert(count == 2);
     char data[1024], home[1024], folder[1200], recent[1400];
     snprintf(home, sizeof home, "%s/home", args[1]);
-    snprintf(data, sizeof data, "%s/data", args[1]);
-    snprintf(folder, sizeof folder, "%s/RecentDocuments", data);
+    snprintf(data, sizeof data, "%s/new/data", args[1]);
     snprintf(recent, sizeof recent, "%s/recently-used.xbel", data);
     assert(!mkdir(home, 0700) || errno == EEXIST);
-    assert(!mkdir(data, 0700) || errno == EEXIST);
-    assert(!mkdir(folder, 0700) || errno == EEXIST);
     setenv("HOME", home, 1);
     setenv("XDG_DATA_HOME", data, 1);
+    // As on a system where no app has kept anything yet.
+    snprintf(folder, sizeof folder, "%s/Trash", data);
+    tell_if("the trash is made with the folders above it", trashes(home, "first.txt", folder, ""));
+    assert(!mkdir(data, 0700) || errno == EEXIST);
+    snprintf(folder, sizeof folder, "%s/RecentDocuments", data);
+    assert(!mkdir(folder, 0700) || errno == EEXIST);
     (void)recent;
     lay(folder, "one.desktop", "file:///home/one.txt");
     struct timespec first = { .tv_sec = 1000000, .tv_nsec = 100 };

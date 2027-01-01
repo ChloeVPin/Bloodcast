@@ -48,6 +48,8 @@ char *bloodcast_read_file(const char *path, size_t *len);
 // A line of our own that outlives the session, by its name: reads it, to free, or writes it, or with NULL drops it.
 char *bloodcast_kept(const char *name);
 void bloodcast_keep(const char *name, const char *text);
+// Makes the folders that lead to `path`.
+void bloodcast_make_way(char *path);
 // Straight RGBA, not made smaller.
 bool bloodcast_write_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h);
 

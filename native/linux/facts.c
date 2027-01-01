@@ -355,7 +355,7 @@ uint64_t bloodcast_trash(const uint8_t *bytes, size_t len) {
     while (n > 1 && path[n - 1] == '/') path[--n] = 0;
     struct stat file, home, up;
     bool done = false;
-    mkdir(bloodcast_data_home(), 0700);
+    bloodcast_make_way(trash);
     if (*path == '/' && lstat(path, &file) == 0 && stat(bloodcast_data_home(), &home) == 0) {
         if (file.st_dev == home.st_dev) done = put_in(trash, path, NULL);
         if (!done) {
