@@ -112,5 +112,14 @@ int main(int count, char **args) {
     char *apps[4];
     size_t n = bloodcast_apps_for("image/x-made-up", apps, 4);
     is("the usual app of the desktop", n == 2 ? strrchr(apps[0], '/') + 1 : NULL, "two.desktop");
+
+    // A letter from the web can be called so, and would start what it likes.
+    lay("Downloads/Invoice.desktop", "[Desktop Entry]\nType=Application\nName=Invoice\nExec=draw\n");
+    char *letter = bloodcast_format("%s/Downloads/Invoice.desktop", home), *app = bloodcast_format("%s/applications/one.desktop", home), *around = bloodcast_format("%s/applications/../Downloads/Invoice.desktop", home);
+    if (getuid()) is("a downloaded one starts nothing", is_trusted(letter) || is_trusted(around) ? "starts" : "text", "text");
+    is("an installed one does", is_trusted(app) ? "starts" : "text", "starts");
+    assert(!chmod(letter, 0755));
+    is("and one that was marked as a program", is_trusted(letter) ? "starts" : "text", "starts");
+    free(letter), free(app), free(around);
     return bad;
 }

@@ -696,6 +696,18 @@ static bool is_desktop_file(const char *path) {
     return path[0] == '/' && len > 8 && !strcmp(path + len - 8, ".desktop");
 }
 
+// Whether opening this one may start what it names. Its icon and name can be those of a letter, so one that was only downloaded is
+// shown as the text that it is. Installed ones start, and those that were marked as a program, as the desktops have it.
+static bool is_trusted(const char *path) {
+    struct stat st;
+    if (access(path, X_OK) == 0 || (stat(path, &st) == 0 && st.st_uid == 0)) return true;
+    for (const char *const *dir = bloodcast_data_dirs(); *dir; dir++) {
+        size_t len = strlen(*dir);
+        if (!strncmp(path, *dir, len) && !strncmp(path + len, "/applications/", 14) && !strstr(path, "/../")) return true;
+    }
+    return false;
+}
+
 static uint64_t open_with_usual(const char *kind, const char *what) {
     char *apps[1];
     uint64_t run = 0;
@@ -717,8 +729,9 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *bytes, size_t len) {
         char *action = access(what, F_OK) ? strrchr(what, '#') : NULL;
         if (action) *action++ = 0;
         if (access(what, F_OK) == 0) {
-            if (as_text) run = open_with_usual("text/plain", what);
-            else if (is_desktop_file(what)) run = bloodcast_launch(what, NULL, action);
+            bool app = is_desktop_file(what);
+            if (as_text || (app && !is_trusted(what))) run = open_with_usual("text/plain", what);
+            else if (app) run = bloodcast_launch(what, NULL, action);
             else run = open_with_usual(bloodcast_kind_of(what), what);
         }
     } else if (what && !strncmp(what, "event:", 6)) {
