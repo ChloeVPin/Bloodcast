@@ -206,6 +206,8 @@ test "a name that is taken is replaced or kept twice only when chosen" {
             } else {
                 assert file_now("snippets/Address.md") == "1 Example Street\n" && file_now("snippets/address 2.md") == "2 Other Road"
                 assert file_now("bindings.tsv").contains("snip:address 2\tadr2\t")
+                // The same file again finds both there.
+                assert fate_count(rows_now(previewed(SNIPPETS)), .Clash) == 0u64
             }
             run_undo(mut p)
             assert all_files() == before

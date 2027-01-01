@@ -310,6 +310,21 @@ priv fn Names.free(mut n: Names, name: str, key: str) -> str {
     "$name $at"
 }
 
+/// Where the user's own one of that name is: the one that is `same` if it or one with a number behind its name is, else the first.
+priv fn Names.own(n: Names, key: str, same: |u64| -> bool) -> Option<(u64, str)> {
+    let .Some(first) = n.taken.get(key) ?? Option.None else { return .None }
+    let name = key.clone()
+    let number = 2u64
+    let at = Option.Some(first)
+    while at is .Some(i) {
+        if same(i) { return .Some((i, name)) }
+        name = "$key $number"
+        number += 1u64
+        at = n.taken.get(name) ?? Option.None
+    }
+    .Some((first, key.clone()))
+}
+
 /// Whether the import has this already. It does from now on.
 priv fn Names.is_again(mut n: Names, key: str, body: str) -> bool {
     let all = "$key\n$body"
@@ -545,7 +560,8 @@ priv fn plan_file(kind: ExportKind, item: Exported, files: Vec<OwnSnippet>, mut 
             also(mut row.note, "Its keyword “${head_of(clean_name(item.extra), 20u64)}” can’t be an alias")
         }
     }
-    if (names.taken.get(row.key) ?? Option.None) is .Some(i) {
+    if names.own(row.key, |i| if files[i].text is .Some(t) { t == item.body } else { false }) is .Some((i, key)) {
+        row.key = key
         let mine = kind.called(files[i].file)
         if files[i].text is .Some(t) {
             if t == item.body {
@@ -593,7 +609,8 @@ priv fn plan_link(item: Exported, commands: Vec<OwnCommand>, mut names: Names) -
     also(mut row.note, m.note)
     // Finder opens folders anyway.
     if item.extra.len() > 0u64 && !(m.kind == "app" && eq_ci(item.extra, "Finder")) { also(mut row.note, "Opens in your usual app instead of ${clean_name(item.extra)}") }
-    if (names.taken.get(row.key) ?? Option.None) is .Some(i) {
+    if names.own(row.key, |i| "${commands[i].entry.column()}\t${commands[i].entry.value}" == row.body) is .Some((i, key)) {
+        row.key = key
         let body = "${commands[i].entry.column()}\t${commands[i].entry.value}"
         if body == row.body {
             keep_same(mut row, commands[i].entry.name)
