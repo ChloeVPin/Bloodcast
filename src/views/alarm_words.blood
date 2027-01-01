@@ -92,6 +92,7 @@ priv fn loose_time(words: Vec<str>, from: u64, to: u64) -> Loose {
         let word = r.peek(0u64)
         if r.clock() is .Some(_) && (!among(word, "noon|midday|midnight") || r.at_part()) { out.clock = true }
         r.at = 0
+        if is_slip(word, WEEKDAYS) || among(word, "tomorow|tomorro|tommorow|tommorrow|tomorrw") { out.day = true }
         let on = r.phrase("on")
         if loose_day(mut r, on) { out.day = true }
     }

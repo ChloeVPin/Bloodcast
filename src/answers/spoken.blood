@@ -489,6 +489,15 @@ priv fn Speech.each_words(s: Speech) -> Vec<str> { if s.code == "ro" { ["fiecare
 
 priv fn Speech.is_weekday(s: Speech, word: str) -> bool { english_of(if s.code == "ro" { RO_WEEKDAYS.clone() } else { "${s.list("weekdays")}|${s.list("each_week")}" }, word) is .Some(_) }
 
+/// Whether `word` is one of the days in `list` with a slip in it: monatg, mondya, monda.
+priv fn is_slip(word: str, list: str) -> bool {
+    if word.len() < 5u64 { return false }
+    list.replace("|", ",").replace("=", ",").replace(" ", ",").split(",").any { d =>
+        if d.len() < 6u64 || d == word { return false }
+        d.len() <= word.len() + 1u64 && word.len() <= d.len() && guess_score(word, d) > 0i64 && letters_in(word) & ~letters_in(d) == 0u64
+    }
+}
+
 /// Whether the name in `asked`, which is English already, says more in `s` about when to ring: sauf dimanche, cada dos días, 9 uhr.
 priv fn Speech.says_when(s: Speech, asked: str) -> bool {
     let reminds = asked.starts_with("remind me about ")
@@ -498,7 +507,7 @@ priv fn Speech.says_when(s: Speech, asked: str) -> bool {
     if reminds { return s.each_words().any(|e| name.starts_with("$e ")) }
     let words = name.split(" ")
     for i in 1..words.len() { if all_digits(words[i - 1u64]) && s.role("oclock").contains(words[i]) { return true } }
-    s.each_words().any(|e| " $name ".contains(" $e ")) || words.any(|w| s.is_weekday(w) || among(w, "$EXCEPT|ausser|behalve|afara|alle|monatlich|stundlich|lunar")) || words.all(|w| among(w, day_letters(s.code))) || EVERY_OTHER.split("|").any(|e| name.contains(e))
+    s.each_words().any(|e| " $name ".contains(" $e ")) || words.any(|w| s.is_weekday(w) || is_slip(w, s.list("weekdays")) || among(w, "$EXCEPT|ausser|behalve|afara|alle|monatlich|stundlich|lunar")) || words.all(|w| among(w, "${day_letters(s.code)}|bis|tot|und|en|-")) || among(name, "ab|bis|vanaf|tot") || EVERY_OTHER.split("|").any(|e| name.contains(e))
 }
 
 /// Whether `typed` asks for an alarm with a day or a time in `s` that was not read: alarme dia sim dia não às 7:30, alarm 7:30 call Domingo.

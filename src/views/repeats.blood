@@ -194,7 +194,7 @@ priv fn said_again(asked: Vec<str>) -> Again {
                 continue
             }
             if bits == 0 {
-                if skips_some(next, bare_word(words, i + 2u64)) { a.other = true }
+                if skips_some(next, bare_word(words, i + 2u64)) || is_slip(lower_word(next), WEEKDAYS) { a.other = true }
                 took = 1
             } else { a.sure = true }
         } else if bits == 0 && !among(before, OWN_THING) && among(w, "weekly|monthly|yearly|annually|hourly|fortnightly|biweekly|repeat|repeating|recurring") && (parts_at(words, i + 1u64) || among(next, "daily|weekly|everyday")) {
