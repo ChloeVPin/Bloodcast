@@ -240,6 +240,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **Your files** are in `~/.config/bloodcast/`.
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
+- **Before you remove the package**, run `bloodcast quit` and `bloodcast --give-back`. Your desktop then has its own shortcut back. The `install.sh` from the `.tar.gz` does both with `--remove`.
 - **The search turns into Settings** on X11, Sway and KDE Plasma. Elsewhere one fades into the other.
 - **The videos** in What’s New play when GStreamer and its good plugins are installed. Otherwise you see a picture, and a click opens the video in your browser.
 
