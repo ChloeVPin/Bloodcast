@@ -958,8 +958,20 @@ test "a new app list keeps the selection on its app" {
     let more = s.apps.clone()
     more.push(AppEntry { name: "Books", path: "/System/Applications/Books.app" })
     settle_apps(mut more, "")
-    take_apps(mut s, more)
+    take_apps(mut s, more.clone())
     assert s.dirty && s.results[s.sel].title == "Safari" && s.sel == 8u64
+    // An update can give one another name in its place, and other words to find it by.
+    for changed in [AppEntry { name: "Old Name", path: "/made/up.desktop" }, AppEntry { name: "New Name", path: "/made/up.desktop" }, AppEntry { name: "New Name", path: "/made/up.desktop", words: "Notes" }] {
+        let all = more.clone()
+        all.push(changed.clone())
+        settle_apps(mut all, "")
+        s.dirty = false
+        take_apps(mut s, all)
+        assert s.dirty && s.apps.any(|a| a.name == changed.name && a.words == changed.words)
+        s.dirty = false
+        take_apps(mut s, s.apps.clone())
+        assert !s.dirty
+    }
 }
 
 test "a huge paste into the search field is cut at a whole character" {

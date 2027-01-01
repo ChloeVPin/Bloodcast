@@ -912,7 +912,7 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     let same = apps.len() == s.apps.len()
     for i in 0..apps.len() {
         if !same { break }
-        same = apps[i].path == s.apps[i].path && apps[i].link == s.apps[i].link
+        same = apps[i].path == s.apps[i].path && apps[i].link == s.apps[i].link && apps[i].name == s.apps[i].name && apps[i].words == s.apps[i].words
     }
     if same { return }
     s.apps = move apps
