@@ -226,8 +226,8 @@ static void check_handover(void) {
     expect("a start like any other took over from nobody", bloodcast_renewed() == 0 && !bloodcast_carried(NULL, 0));
     g_arguments = @[@"bloodcast", FRESH, @(name)];
     expect("one whose old one is gone goes as well", bloodcast_renewed() == 2);
-    const pid_t old = fork();
-    if (!old) _exit(0);
+    pid_t old;
+    posix_spawn(&old, "/usr/bin/true", NULL, NULL, (char *[]){"true", NULL}, NULL);
     waitpid(old, NULL, 0);
     for (int turn = 0; turn < 2; turn++) {
         const int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
