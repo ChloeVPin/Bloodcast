@@ -9,6 +9,10 @@ test "a question in Chinese becomes the one in English" {
         ("东京现在几点？", "time in tokyo"), ("紐約現在幾點", "time in new york"), ("伦敦时间", "time in london"), ("现在巴黎几点", "time in paris"),
         ("距离圣诞节还有几天", "days until christmas"), ("離12月25日還有多少天", "days until december 25"), ("2030年1月1号还有多久", "days until january 1 2030"), ("到下周五还有几天", "days until march 13 2026"),
         ("100天后是几号", "100 days from now"), ("三周后", "3 weeks from now"), ("两个月前", "2 months ago"), ("今天星期几", "today"),
+        ("今天", "today"), ("明天", "tomorrow"), ("聖誕節", "christmas"), ("现在几点", "time now"), ("現在幾點", "time now"),
+        ("還有多少空間", "free space"), ("記憶體使用", "memory usage"), ("系統版本", "os version"), ("關於本機", "which mac do i have"),
+        ("打开深色模式", "turn on dark mode"), ("開啟深色模式", "turn on dark mode"), ("關閉深色模式", "turn off dark mode"), ("静音", "mute"), ("靜音", "mute"),
+        ("100華氏度等於多少攝氏度", "100 fahrenheit to celsius"),
         ("200的15%", "15% of 200"), ("兩百的百分之十五", "15% of 200"), ("80打八折", "20% off 80"), ("120打85折", "15% off 120"),
         ("10公里等于多少英里", "10 km to mi"), ("5尺10寸等于多少厘米", ""), ("180厘米是多少英寸", "180 cm to in"), ("摄氏30度是多少华氏度", "30 celsius to fahrenheit"), ("两千克等于多少磅", "2 kg to lb"), ("三千米等于多少英里", "3 km to mi"),
         ("100美元等于多少人民币", "100 usd to cny"), ("3萬日圓換成港幣", "30000 jpy to hkd"), ("100欧元兑USD", "100 eur to USD"), ("1.5万韩元换成美元", "15000 krw to usd"), ("五十英镑", "50 gbp"),
@@ -121,7 +125,7 @@ test "whose money it is goes by the language" {
 }
 
 test "what is no question stays a search" {
-    for typed in ["微信", "计算器", "时间", "时间机器", "提醒事项", "闹钟设置", "天气", "翻译", "几点", "三国", "十", "百度", "千千静听", "万达", "计时", "地图", "北京地图", "元", "半", "明天", "后天", "一加", "爱心", "把", "用", "的", "倒计时日", "公里", "3天", "点", "提醒我", "两点", "前", "后", "美元", "12月", "截图 2026年3月"] {
+    for typed in ["微信", "计算器", "时间", "时间机器", "提醒事项", "闹钟设置", "天气", "翻译", "几点", "三国", "十", "百度", "千千静听", "万达", "计时", "地图", "北京地图", "元", "半", "后天", "一加", "爱心", "把", "用", "的", "倒计时日", "公里", "3天", "点", "提醒我", "两点", "前", "后", "美元", "12月", "截图 2026年3月"] {
         let got = asked_in_chinese(typed, "zh-Hans", 20516) ?? ""
         assert got == "" || (typed == "提醒我" && got == "remind me") || (typed == "3天" && got == "3 days")
     }
