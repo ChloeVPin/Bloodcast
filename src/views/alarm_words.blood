@@ -45,9 +45,13 @@ priv fn meant_word(words: Vec<str>) -> Option<str> {
     .None
 }
 
-/// `7:30` for `7.30` and `730`.
+/// `7:30` for `7.30` and `730`, and `15:30` for `15h30`, which before noon can be a length.
 priv fn with_colon(word: str) -> Option<str> {
     let parts = word.split(".")
+    if parts.len() == 1u64 && word.contains("h") {
+        parts = word.split("h")
+        if (plain_number(parts[0])? <= 12) { return .None }
+    }
     if parts.len() == 1u64 && (word.len() == 3u64 || word.len() == 4u64) && all_digits(word) { parts = [word[0u64..word.len() - 2u64].clone(), word[word.len() - 2u64..].clone()] }
     if parts.len() != 2u64 || parts[0].len() > 2u64 || parts[1].len() != 2u64 { return .None }
     if plain_number(parts[0])? > 23 || plain_number(parts[1])? > 59 { return .None }
