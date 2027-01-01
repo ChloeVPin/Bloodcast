@@ -385,7 +385,7 @@ priv fn Terms.shown_in(r: Terms, t: Term) -> Option<u64> {
             let name = r.made(pattern)
             // Watts for some seconds are joules.
             if name.len() == 0u64 || (k.family == "energy" && r.typed("time") == "s") { continue }
-            let .Some(i) = r.all.find_index(|u| u.family == k.family && u.names.any(|n| eq_ci(n, name))) else { continue }
+            let i = for at in named(r.all, name) { if r.all[at].family == k.family { break at } } else { continue }
             if v == 0.0 || (v / r.all[i].factor >= 1.0e-6 && v / r.all[i].factor < 1.0e10) { return .Some(i) }
         }
         let best: Option<u64> = .None

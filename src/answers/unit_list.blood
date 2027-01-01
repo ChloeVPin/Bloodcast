@@ -29,9 +29,9 @@ priv fn common_units() -> Vec<Unit> {
         Unit { names: ["ft", "foot", "feet", "'"], family: "length", factor: 0.3048 }
         Unit { names: ["yd", "yard", "yards", "yds"], family: "length", factor: 0.9144 }
         Unit { names: ["mi", "mile", "miles"], family: "length", factor: 1609.344 }
-        Unit { names: ["nmi", "nautical mile", "nautical miles"], family: "length", factor: 1852.0 }
         Unit { names: ["µm", "um", "micrometer", "micrometers", "micrometre", "micrometres", "micron", "microns"], family: "length", factor: 1.0e-6 }
         Unit { names: ["nm", "nanometer", "nanometers", "nanometre", "nanometres"], family: "length", factor: 1.0e-9 }
+        Unit { names: ["nmi", "NM", "nautical mile", "nautical miles"], family: "length", factor: 1852.0 }
         Unit { names: ["mil", "mils", "thou"], family: "length", factor: 0.0000254 }
         Unit { names: ["fathom", "fathoms"], family: "length", factor: 1.8288 }
         Unit { names: ["furlong", "furlongs"], family: "length", factor: 201.168 }
@@ -46,6 +46,7 @@ priv fn common_units() -> Vec<Unit> {
         Unit { names: ["lb", "lbs", "pound", "pounds"], family: "mass", factor: 453.59237 }
         Unit { names: ["st", "stone", "stones"], family: "mass", factor: 6350.29318 }
         Unit { names: ["t", "tonne", "tonnes", "metric ton", "metric tons", "metric tonne", "metric tonnes"], family: "mass", factor: 1000000.0 }
+        Unit { names: ["Mg", "megagram", "megagrams"], family: "mass", factor: 1000000.0 }
         Unit { names: ["short ton", "short tons", "ton", "tons", "us ton", "us tons"], family: "mass", factor: 907184.74 }
         Unit { names: ["long ton", "long tons", "uk ton", "uk tons", "imperial ton", "imperial tons"], family: "mass", factor: 1016046.9088 }
         Unit { names: ["ct", "carat", "carats"], family: "mass", factor: 0.2 }
@@ -118,7 +119,7 @@ priv fn common_units() -> Vec<Unit> {
         Unit { names: ["MB/s", "MBps", "megabytes per second"], family: "rate", factor: 1000000.0 }
         Unit { names: ["GB/s", "GBps", "gigabytes per second"], family: "rate", factor: 1000000000.0 }
         Unit { names: ["MiB/s"], family: "rate", factor: 1048576.0 }
-        Unit { names: ["kbit/s", "kbps", "Kb/s", "kilobits per second"], family: "rate", factor: 125.0 }
+        Unit { names: ["kbit/s", "kbps", "Kbps", "Kb/s", "kilobits per second"], family: "rate", factor: 125.0 }
         Unit { names: ["Mbit/s", "Mbps", "mbps", "Mb/s", "megabits per second"], family: "rate", factor: 125000.0 }
         Unit { names: ["Gbit/s", "Gbps", "gbps", "Gb/s", "gigabits per second"], family: "rate", factor: 125000000.0 }
         Unit { names: ["km/h", "kmh", "kph", "kmph", "kilometers per hour", "kilometres per hour"], family: "speed", factor: 1.0 }
@@ -181,6 +182,7 @@ priv fn technical_units() -> Vec<Unit> {
         Unit { names: ["N", "newton", "newtons"], family: "force", factor: 1.0 }
         Unit { names: ["kN", "kilonewton", "kilonewtons", "KN"], family: "force", factor: 1000.0 }
         Unit { names: ["MN", "meganewton", "meganewtons"], family: "force", factor: 1000000.0 }
+        Unit { names: ["mN", "millinewton", "millinewtons"], family: "force", factor: 0.001 }
         Unit { names: ["daN", "decanewton", "decanewtons"], family: "force", factor: 10.0 }
         Unit { names: ["lbf", "pound force", "pounds force"], family: "force", factor: 4.4482216152605 }
         Unit { names: ["kgf", "kilogram force"], family: "force", factor: 9.80665 }
@@ -250,6 +252,7 @@ priv fn building_units() -> Vec<Unit> {
         Unit { names: ["t/m²", "t/m2", "t/m^2"], family: "pressure", factor: 9806.65 }
         Unit { names: ["kg/cm²", "kg/cm2", "kg/cm^2", "kgf/cm2", "kgf/cm²", "kgf/cm^2"], family: "pressure", factor: 98066.5 }
         Unit { names: ["MN/m²", "mn/m2", "mn/m^2"], family: "pressure", factor: 1000000.0 }
+        Unit { names: ["mN/m²", "mN/m2", "mN/m^2"], family: "pressure", factor: 0.001 }
         Unit { names: ["kN/cm²", "kn/cm2", "kn/cm^2"], family: "pressure", factor: 1.0e7 }
         Unit { names: ["kN/mm²", "kn/mm2", "kn/mm^2"], family: "pressure", factor: 1.0e9 }
         Unit { names: ["N/cm²", "n/cm2", "n/cm^2"], family: "pressure", factor: 10000.0 }
@@ -260,6 +263,7 @@ priv fn building_units() -> Vec<Unit> {
         Unit { names: ["N/m", "newtons per meter", "newtons per metre"], family: "load", factor: 1.0 }
         Unit { names: ["kN/m", "kilonewtons per meter", "kilonewtons per metre"], family: "load", factor: 1000.0 }
         Unit { names: ["MN/m"], family: "load", factor: 1000000.0 }
+        Unit { names: ["mN/m", "millinewtons per meter", "millinewtons per metre"], family: "load", factor: 0.001 }
         Unit { names: ["daN/m"], family: "load", factor: 10.0 }
         Unit { names: ["N/mm"], family: "load", factor: 1000.0 }
         Unit { names: ["N/cm"], family: "load", factor: 100.0 }
@@ -271,12 +275,14 @@ priv fn building_units() -> Vec<Unit> {
         Unit { names: ["kN/m³", "kn/m3", "kn/m^3", "kn/mc", "kilonewtons per cubic meter", "kilonewtons per cubic metre"], family: "weight", factor: 1000.0 }
         Unit { names: ["N/m³", "n/m3", "n/m^3"], family: "weight", factor: 1.0 }
         Unit { names: ["MN/m³", "mn/m3", "mn/m^3"], family: "weight", factor: 1000000.0 }
+        Unit { names: ["mN/m³", "mN/m3", "mN/m^3"], family: "weight", factor: 0.001 }
         Unit { names: ["kg/m³", "kg/m3", "kg/m^3", "kg/mc"], family: "weight", factor: 9.80665 }
         Unit { names: ["t/m³", "t/m3", "t/m^3", "t/mc"], family: "weight", factor: 9806.65 }
         Unit { names: ["pcf", "lb/ft³", "lb/ft3", "lbf/ft³", "lbf/ft3"], family: "weight", factor: 157.08746384624603 }
         Unit { names: ["Nm", "N·m", "N m", "newton meter", "newton meters", "newton metre", "newton metres"], family: "moment", factor: 1.0 }
         Unit { names: ["kNm", "kN·m", "kN m", "kilonewton meter", "kilonewton meters", "kilonewton metre", "kilonewton metres"], family: "moment", factor: 1000.0 }
         Unit { names: ["MNm", "MN·m"], family: "moment", factor: 1000000.0 }
+        Unit { names: ["mNm", "mN·m", "millinewton meter", "millinewton meters", "millinewton metre", "millinewton metres"], family: "moment", factor: 0.001 }
         Unit { names: ["Nmm", "N·mm"], family: "moment", factor: 0.001 }
         Unit { names: ["Ncm", "N·cm"], family: "moment", factor: 0.01 }
         Unit { names: ["kNcm", "kN·cm"], family: "moment", factor: 10.0 }
