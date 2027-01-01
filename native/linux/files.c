@@ -153,6 +153,7 @@ typedef struct {
     char kind;
     bool read;
     char *all, *query;
+    const char *ends; // how the name may end, with a space between them
     const char *left_out; // folders, with 0x1F before each
 } Ask;
 
@@ -405,6 +406,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         for (uint32_t i = 0; i < x->file_count; i++) {
             const Entry *e = &x->files[i];
             if ((i & 4095) == 0 && is_newer(mine)) break;
+            if (!ends_as(x->names.data + (e->name & ~IS_FOLDER), ask->ends)) continue;
             fold(x->names.data + (e->name & ~IS_FOLDER), name, sizeof name);
             double fit = fit_name(name, &words);
             if (fit < 0 && folder && e->name & IS_FOLDER) fit = fit_name(name, &rest);
@@ -551,6 +553,7 @@ static void take(Job *j, char *text, unsigned mine) {
     for (char *c = j->ask.all; *c; c++) if (*c == '\n') *c = '\t';
     snprintf(j->ask.what, sizeof j->ask.what, "%s", part[0] ?: "");
     j->ask.kind = part[1] && *part[1] != '-' ? *part[1] : 0;
+    j->ask.ends = part[1] && part[1][0] && part[1][1] ? part[1] + 2 : "";
     char *folders = part[2] ? strchr(part[2], '\x1F') : NULL;
     snprintf(j->ask.place, sizeof j->ask.place, "%.*s", (int)(folders ? folders - part[2] : 15), part[2] ?: "");
     j->ask.left_out = folders ?: "";
@@ -742,7 +745,7 @@ static void *search(void *unused) {
 }
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of file as a
-// letter or "-", the place, whether to read the text in screenshots, and the query. A newer request takes the place of
+// letter or "-" and behind a space each how its name may end, the place, whether to read the text in screenshots, and the query. A newer request takes the place of
 // an older one, and an empty one only ends that. The outcome comes through `bloodcast_found`, more than once while the folders are gone through.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     pthread_mutex_lock(&lock);

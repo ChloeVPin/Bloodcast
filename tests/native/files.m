@@ -60,18 +60,20 @@ static void make(NSString *folder, NSString *name, int days) {
 
 // The list that is asked instead of Spotlight, if any.
 static List *g_own;
+// How the names have to end.
+static NSString *g_ends = @"";
 
 // The names of what is found in `folder`, with bars between them.
 static NSString *found_in(NSString *folder, NSString *query, char kind) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
-    for (NSString *line in g_own ? find_listed(g_own, query, kind, @"home", kListed) : find_files(query, kind, @"home", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
+    for (NSString *line in g_own ? find_listed(g_own, query, kind, g_ends, @"home", kListed) : find_files(query, kind, g_ends, @"home", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
     // The disk may keep the marks apart from their letters.
     return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
 }
 
 static NSString *found_anywhere(NSString *folder, NSString *query, char kind) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
-    for (NSString *line in find_listed(g_own, query, kind, @"mac", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
+    for (NSString *line in find_listed(g_own, query, kind, g_ends, @"mac", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
     return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
 }
 
@@ -611,7 +613,7 @@ static void check_found(NSString *folder) {
         { @"zqx 100% done.txt", 0 }, { @"zqx C++ notes.txt", 0 }, { @"zqx F# (new).txt", 0 }, { @"zqx O'Brien.txt", 0 }, { @"zqx O’Brennan.txt", 0 }, { @"zqx L'été.txt", 0 },
         { @"xzqłódźkay.txt", 900 }, { @"zqt Zqłódźka.txt", 0 }, { @"xxzqorstedyy.txt", 900 }, { @"zqt Zqørsted.txt", 0 }, { @"zqt Zqstraße.txt", 0 },
         { @"zqs taxes/", 0 }, { @"zqs taxes.txt", 0 }, { @"zqr new folder/", 0 }, { @"zqr new folder.txt", 9 },
-        { @"zqkind.ts", 0 }, { @"zqkind.mkv", 0 }, { @"zqkind.rar", 0 }, { @"zqkind.tex", 0 }, { @"zqkind.png", 0 },
+        { @"zqkind.ts", 0 }, { @"zqkind.mkv", 0 }, { @"zqkind.rar", 0 }, { @"zqkind.tex", 0 }, { @"zqkind.png", 0 }, { @"zqends.js", 9 }, { @"zqends.JPEG", 0 },
         // The number is what the app calls itself.
         { @"One/Zqapp.app/Contents/Info.plist", 1 }, { @"Two/Zqapp.app/Contents/Info.plist", 1 }, { @"Zqother.app/Contents/Info.plist", 2 }, { @"Zqother.app/Contents/Zqpart.app/Contents/Info.plist", 3 },
         { @"Zq.xcarchive/Products/Applications/Zqkept.app/Contents/Info.plist", 4 }, { @"Zqphone.app/Info.plist", 5 }, { @".Trash/Zqgone.app/Contents/Info.plist", 6 }, { @"zqlast.txt", 0 },
@@ -628,6 +630,13 @@ static void check_found(NSString *folder) {
     list_again(&own, folder);
     g_own = &own;
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"the own list, asked for " stringByAppendingString:asked[i].query], found_in(folder, asked[i].query, asked[i].kind), asked[i].names);
+    for (int i = 0; i < 100; i++) make(folder, [NSString stringWithFormat:@"zqends%d.json", i], 0);
+    drop_list(&own), own = (List){}, list_again(&own, folder);
+    g_ends = @".js";
+    expect(@"one ending among many that go on", found_in(folder, @"zqends .js", 0), @"zqends.js");
+    g_ends = @".jpg .jpeg";
+    expect(@"two endings for one kind", found_in(folder, @"zqends .jp", 0), @"zqends.JPEG");
+    g_ends = @"";
     g_own = NULL;
     drop_list(&own);
     check_list(folder);

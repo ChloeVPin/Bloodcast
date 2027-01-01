@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <wctype.h>
 #ifdef __APPLE__
 #include <xlocale.h>
@@ -158,6 +159,17 @@ static bool starts_word(const char *name, const char *at) {
     while (before > name && ((uint8_t)*before & 0xC0) == 0x80) before--;
     uint32_t u = letter_at(before);
     return is_unspaced(u) || is_far_sign(u);
+}
+
+// Whether `name` ends with one of `ends`, which are apart by a space, or there are none.
+static bool ends_as(const char *name, const char *ends) {
+    size_t len = strlen(name);
+    for (const char *end = ends; *end; end += *end == ' ') {
+        size_t n = strcspn(end, " ");
+        if (n && n <= len && !strncasecmp(name + len - n, end, n)) return true;
+        end += n;
+    }
+    return !*ends;
 }
 
 static size_t letters_of(const char *text, size_t len) {

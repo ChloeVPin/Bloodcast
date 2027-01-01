@@ -13,7 +13,7 @@ static void link_to(NSString *folder, NSString *name, NSString *to) { symlink(to
 // The paths in `folder` of what is found, in order.
 static NSString *paths_in(const List *l, NSString *folder, NSString *query, NSString *place) {
     NSMutableArray<NSString *> *paths = [NSMutableArray array];
-    for (NSString *line in find_listed(l, query, 0, place, kListed)) [paths addObject:[[line componentsSeparatedByString:@"\t"][0] substringFromIndex:folder.length + 1]];
+    for (NSString *line in find_listed(l, query, 0, @"", place, kListed)) [paths addObject:[[line componentsSeparatedByString:@"\t"][0] substringFromIndex:folder.length + 1]];
     return [[paths sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@"|"];
 }
 

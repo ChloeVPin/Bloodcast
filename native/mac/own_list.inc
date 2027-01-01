@@ -516,7 +516,7 @@ static bool *unwanted_folders(const List *l, NSArray<NSString *> *places, NSArra
     return out;
 }
 
-static Fittings fitting_in(const List *l, NSString *query, char kind, const bool *unwanted) {
+static Fittings fitting_in(const List *l, NSString *query, char kind, NSString *ends, const bool *unwanted) {
     Words words, rest;
     split_words(&words, query.precomposedStringWithCanonicalMapping.UTF8String ?: "");
     bool folder = asks_folder(&rest, query.precomposedStringWithCanonicalMapping.UTF8String ?: "");
@@ -525,6 +525,7 @@ static Fittings fitting_in(const List *l, NSString *query, char kind, const bool
     Fittings *part = calloc(MAX(parts, 1), sizeof *part), all = {};
     if (!part) abort();
     const Words *w = &words, *r = &rest;
+    const char *endings = ends.UTF8String;
     uint32_t wanted = letter_set(words.all), rest_wanted = folder ? letter_set(rest.all) : 0;
     dispatch_apply(parts, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
         @autoreleasepool {
@@ -534,6 +535,7 @@ static Fittings fitting_in(const List *l, NSString *query, char kind, const bool
                 if (unwanted && unwanted[e.folder]) continue;
                 bool is_folder = e.name & IS_FOLDER;
                 if (wanted & ~e.letters && !(folder && is_folder && !(rest_wanted & ~e.letters))) continue;
+                if (!ends_as(l->names + NAME_AT(e), endings)) continue;
                 double fit = 0;
                 if (w->count) {
                     fold(l->names + NAME_AT(e), name, sizeof name);
@@ -582,10 +584,10 @@ static void look_closer(const List *l, Closer *c, char kind, NSArray<NSString *>
     c->there = true;
 }
 
-static NSArray<NSString *> *find_listed(const List *l, NSString *query, char kind, NSString *place, NSUInteger most) {
+static NSArray<NSString *> *find_listed(const List *l, NSString *query, char kind, NSString *ends, NSString *place, NSUInteger most) {
     NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"], *scope = scope_for(places[0]);
     bool *unwanted = unwanted_folders(l, places, scope), typed = words_in(query).count;
-    Fittings all = fitting_in(l, query, kind, unwanted);
+    Fittings all = fitting_in(l, query, kind, ends, unwanted);
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     Closer *close = calloc(LIST_CLOSER, sizeof *close);
     if (!close) abort();
@@ -697,7 +699,7 @@ static void answer_from_list(void) {
     if (asks_inside(p)) { answer_from_inside(p); return; }
     pthread_rwlock_rdlock(&g_list_lock);
     NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? shots_from(listed_shots(l), p[4], [p[3] hasPrefix:@"1"], g_list_since)
-        : find_listed(l, p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
+        : find_listed(l, p[4], kind_asked(p[1]), endings_asked(p[1]), p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
     pthread_rwlock_unlock(&g_list_lock);
     g_list_told = CFAbsoluteTimeGetCurrent();
     // With nothing found it says so only once the list is whole.

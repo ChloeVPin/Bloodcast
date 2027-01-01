@@ -102,10 +102,13 @@ priv fn place_asked(s: State) -> str {
 /// Behind whether the text in screenshots is read: an `o` when Bloodcast looks for files itself.
 priv fn by_whom(s: State) -> str { if s.prefs.own_files && !(s.os is .Linux) { "o" } else { "" } }
 
-/// The kind that is typed, or else chosen.
+/// The kind that is typed, or else chosen, and behind it the endings that are typed.
 priv fn kind_asked(s: State, want: Sought) -> str {
     let chosen = if s.mode is .Files { s.only.clone() } else { "" }
-    if want.kind.len() > 0u64 && chosen != BY_TEXT { want.kind.clone() } else if chosen.len() > 0u64 { chosen } else { "-" }
+    if chosen == BY_TEXT { return chosen }
+    let kind = if want.kind.len() > 0u64 { want.kind.clone() } else if chosen.len() > 0u64 { chosen } else { "-" }
+    for e in want.endings { kind.push(" $e") }
+    kind
 }
 
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.

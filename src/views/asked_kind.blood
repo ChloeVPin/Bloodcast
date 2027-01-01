@@ -4,22 +4,29 @@ namespace bloodcast
 /// The letters of `Found.kind`, and what people call those.
 priv const KIND_WORDS: [(str, str); 6] = [("d", "folder|folders|directory"), ("i", "image|images|picture|pictures|photo|photos"), ("v", "video|videos|movie|movies|film|films"), ("a", "audio|music|sound|song|songs"), ("t", "document|documents|text"), ("z", "archive|archives")]
 
+/// Endings that mean the same, or stand for newer ones too. Each has what all of them begin with.
+priv const LIKE: [(str, str, str); 10] = [("doc", "doc docx docm", "doc"), ("xls", "xls xlsx xlsm", "xls"), ("ppt", "ppt pptx pptm", "ppt"), ("jpg", "jpg jpeg", "jp"), ("jpeg", "jpg jpeg", "jp"), ("tif", "tif tiff", "tif"), ("tiff", "tif tiff", "tif"), ("htm", "htm html", "htm"), ("html", "htm html", "htm"), ("mpg", "mpg mpeg", "mp")]
+
 pub struct Sought {
     /// A letter of `Found.kind`, or `""` for any.
     pub kind: str = ""
     pub words: str = ""
     /// A kind was asked for, be it by an ending.
     pub narrowed: bool = false
-    /// How the last ending of the name begins, or `""` for any.
-    pub ending: str = ""
+    /// How the name has to end, one of these. None for any.
+    pub endings: Vec<str> = []
 }
 
 /// What `typed` looks for. A kind that is no word for many is an ending: `kind:pdf`.
 pub fn sought(typed: str) -> Sought {
     let out = Sought {}
     let words: Vec<str> = []
-    for w in typed.split(" ") {
+    let apart = false
+    for part in typed.split(" ") {
+        let w = if apart { "${words.pop() ?? ""}$part" } else { part.clone() }
         let kind = std.text.ascii_lower_str(w)
+        // People also put a space behind it.
+        apart = kind == "kind:"
         if !kind.starts_with("kind:") || kind.len() < 7u64 {
             words.push(w.clone())
             continue
@@ -27,8 +34,9 @@ pub fn sought(typed: str) -> Sought {
         kind = kind[5u64..].clone()
         out.narrowed = true
         if KIND_WORDS.find_index(|k| k.1.split("|").contains(kind)) is .Some(i) { out.kind = KIND_WORDS[i].0.clone() } else {
-            out.ending = ".$kind"
-            words.push(".$kind")
+            let like = if LIKE.find_index(|l| l.0 == kind) is .Some(i) { LIKE[i].clone() } else { (kind.clone(), kind.clone(), kind.clone()) }
+            out.endings = [".$e" for e in like.1.split(" ")]
+            words.push(".${like.2}")
         }
     }
     out.words = std.text.join(words, " ").trim().clone()
@@ -48,16 +56,8 @@ priv fn folder_named(q: str) -> str {
     std.text.join(words, " ")
 }
 
-/// Whether `f` has the ending that was asked for: docx for `kind:doc`, but not pdf.zip for `kind:pdf`, which what looks for files finds too.
-pub fn ends_as_asked(want: Sought, f: Found) -> bool {
-    let name = file_name(f.path)
-    let from: u64 = 0
-    while find_ci(want.ending, name, from) is .Some(at) {
-        from = at + 1u64
-        if want.ending.len() == 0u64 || !name[at + want.ending.len()..].contains(".") { return true }
-    }
-    false
-}
+/// Whether `f` has an ending that was asked for: docx for `kind:doc`, but not pdf.zip for `kind:pdf`, nor json for `kind:js`.
+pub fn ends_as_asked(want: Sought, f: Found) -> bool { want.endings.len() == 0u64 || want.endings.any(|e| ends_with_ci(f.path, e)) }
 
 /// Whether `f` still fits `q`, which is plain, before the answer to it is there.
 pub fn still_fits(q: str, f: Found) -> bool {

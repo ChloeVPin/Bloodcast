@@ -10,11 +10,11 @@ priv fn request_for(q: str, mode: Mode, only: str) -> str {
 test "a kind that is typed is asked for as the filter is, or as an ending" {
     let wrong = ""
     for c in [
-        ("kind:pdf", "- .pdf"), ("taxes kind:pdf", "- taxes .pdf"), ("kind:PDF taxes", "- .pdf taxes"), ("kind:folder taxes", "d taxes"), ("kind:folder", "d "), ("taxes kind:images", "i taxes"), ("kind:movie", "v ")
+        ("kind:pdf", "- .pdf .pdf"), ("taxes kind:pdf", "- .pdf taxes .pdf"), ("kind:PDF taxes", "- .pdf .pdf taxes"), ("kind: pdf", "- .pdf .pdf"), ("taxes Kind: folder", "d taxes"), ("kind:jpg", "- .jpg .jpeg .jp"), ("kind:doc", "- .doc .docx .docm .doc"), ("kind:js", "- .js .js"), ("kind:folder taxes", "d taxes"), ("kind:folder", "d "), ("taxes kind:images", "i taxes"), ("kind:movie", "v ")
         ("kind:", "- kind:"), ("kind:a", "- kind:a"), ("mankind:pdf", "- mankind:pdf"), ("folder taxes", "- folder taxes"), ("taxes", "- taxes")
     ] { for mode in [Mode.All, Mode.Files] { if request_for(c.0, mode, "") != c.1 { wrong.push("${c.0}: ${request_for(c.0, mode, "")}; ") } } }
     assert wrong == ""
-    assert request_for("taxes", .Files, "i") == "i taxes" && request_for("kind:pdf", .Files, "t") == "t .pdf" && request_for("kind:folder a", .Files, BY_TEXT) == "w kind:folder a"
+    assert request_for("taxes", .Files, "i") == "i taxes" && request_for("kind:pdf", .Files, "t") == "t .pdf .pdf" && request_for("kind:folder a", .Files, BY_TEXT) == "w kind:folder a"
 }
 
 test "what was found stays while it is of the kind that is typed" {
@@ -36,5 +36,6 @@ test "an ending that is asked for is at the end" {
         for q in ["kind:pdf", "annual kind:pdf"] { assert ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) == fits }
         assert ends_as_asked(sought("annual .pdf"), Found { path: path.clone(), kind: "t" })
     }
-    for (q, path) in [("kind:doc", "/a/b.docx"), ("kind:tar.gz", "/a/b.tar.gz"), ("kind:gz", "/a/b.tar.gz")] { assert ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) }
+    for (q, path) in [("kind:doc", "/a/b.docx"), ("kind:tar.gz", "/a/b.tar.gz"), ("kind:gz", "/a/b.tar.gz"), ("kind:jpg", "/a/b.JPEG"), ("kind:html", "/a/b.htm")] { assert ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) }
+    for (q, path) in [("kind:js", "/a/b.json"), ("kind:docx", "/a/b.doc"), ("kind:ts", "/a/b.tsx")] { assert !ends_as_asked(sought(q), Found { path: path.clone(), kind: "t" }) }
 }

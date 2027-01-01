@@ -155,6 +155,11 @@ static void make_many(void) {
 
 static void check_many(void) {
     char novel[2048];
+    make("many.js", ""), make("many.JPEG", "");
+    for (int i = 0; i < 120; i++) snprintf(novel, sizeof novel, "many%d.json", i), make(novel, "");
+    for (int i = 0; i < 20 && files_in(answer_to("- .js", "many .js")) != 1; i++) sleep(1);
+    tell_if("one ending among many that go on", strstr(answer_to("- .js", "many .js"), "/many.js\t"));
+    tell_if("two endings for one kind", strstr(answer_to("- .jpg .jpeg", "many .jp"), "/many.JPEG\t"));
     tell_if("more names than are shown", files_in(answer_to("-", "many")) == 91);
     tell_if("more texts than are shown", files_in(answer_to("w", "tamarind")) == 91 && !strstr(answer_to("w", "tamarind"), "?\tlong"));
     tell_if("nothing found, and a text that is too long", strstr(answer_to("w", "nowhere"), "\n?\tlong"));

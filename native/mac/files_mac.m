@@ -173,7 +173,11 @@ static int best_first(const void *a, const void *b) {
     return x->rank != y->rank ? (x->rank < y->rank ? 1 : -1) : x->at < y->at ? -1 : x->at > y->at;
 }
 
-static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *place, NSUInteger most) {
+// What the line `asked` says of the kind: its letter, or 0 for any, and behind it how the name may end.
+static char kind_asked(NSString *asked) { return [asked hasPrefix:@"-"] ? 0 : (char)[asked characterAtIndex:0]; }
+static NSString *endings_asked(NSString *asked) { return asked.length > 2 ? [asked substringFromIndex:2] : @""; }
+
+static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *ends, NSString *place, NSUInteger most) {
     NSArray<NSString *> *words = words_in(query);
     NSString *kind_word = folder_word(words);
     NSMutableArray<NSString *> *all = [NSMutableArray array], *latin_words = [NSMutableArray array], *but_kind = [NSMutableArray array];
@@ -191,6 +195,9 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
     }
     NSString *only = condition_for(kind);
     if (only) [all addObject:only];
+    NSMutableArray<NSString *> *ending = [NSMutableArray array];
+    for (NSString *end in words_in(ends)) [ending addObject:[NSString stringWithFormat:@"kMDItemFSName == \"*%@\"c", quoted(end)]];
+    if (ending.count) [all addObject:[NSString stringWithFormat:@"(%@)", [ending componentsJoinedByString:@" || "]]];
     if (!words.count) [all addObject:only ? @"kMDItemFSContentChangeDate >= $time.today(-60)" : @"kMDItemLastUsedDate >= $time.today(-60)"];
     if (kind != 'd' && !words.count) [all addObject:@"kMDItemContentTypeTree != \"public.folder\""];
     [all addObject:@"kMDItemContentTypeTree != \"com.apple.application\""];
@@ -340,7 +347,7 @@ static void hand_over(NSArray<NSString *> *asked, NSArray<NSString *> *lines, ui
 static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since);
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of
-// file as a letter, "-" for any or "w" for the words in it, the place with what is left out there behind 0x1F, whether to read the text in screenshots as 1 or 0, with an "o" behind to ask no Spotlight but look in the own list, and the query. A newer request
+// file as a letter, "-" for any or "w" for the words in it, and behind a space each how its name may end, the place with what is left out there behind 0x1F, whether to read the text in screenshots as 1 or 0, with an "o" behind to ask no Spotlight but look in the own list, and the query. A newer request
 // takes the place of an older one, and an empty one only ends that. The outcome comes through `bloodcast_found`.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];
@@ -354,7 +361,7 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
             if (own) { look_in_list(p, mine, since); return; }
             hand_over(p, [p[0] isEqualToString:@"screenshots"] ? shots_from(known_shots(), p[4], [p[3] hasPrefix:@"1"], since)
                 : [p[1] isEqualToString:@"w"] ? find_inside(p[4], p[2], mine)
-                : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed), mine);
+                : find_files(p[4], kind_asked(p[1]), endings_asked(p[1]), p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed), mine);
         }
     });
 }
