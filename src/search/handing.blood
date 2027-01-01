@@ -46,6 +46,7 @@ pub struct PastList {
     held: Passed
     takers: Vec<ResultItem>
     item: Option<ResultItem>
+    clip: Option<Clip>
     scroll: f32
 }
 
@@ -387,12 +388,14 @@ pub fn use_label(s: State, item: ResultItem) -> str {
 /// Whether Shift+Tab leads back to what something was handed on from.
 pub fn can_go_back(s: State) -> bool { s.hand.steps.len() > 0u64 }
 
+priv fn selected_clip(s: State) -> Option<Clip> { if s.mode is .Clipboard { s.clipboard.get_cloned(s.results.get_view(s.sel)?.source) } else { .None } }
+
 /// Remember the list on screen, before something in it goes on to the next one.
 priv fn note_step_here(mut s: State) {
     if s.hand.steps.len() == MOST_STEPS_BACK { s.hand.steps = [x.clone() for x in s.hand.steps[1u64..]] }
     s.hand.steps.push(PastList {
         mode: s.mode, query: s.query.clone(), only: s.only.clone(), narrow: s.narrow, asking: s.asking.clone(), extending: s.extending.clone(), showing: s.showing.clone(), look: s.look.clone()
-        chance: s.chance.clone(), held: s.hand.held.clone(), takers: s.hand.takers.clone(), item: s.results.get_cloned(s.sel), scroll: s.scroll
+        chance: s.chance.clone(), held: s.hand.held.clone(), takers: s.hand.takers.clone(), item: s.results.get_cloned(s.sel), clip: selected_clip(s), scroll: s.scroll
     })
     s.hand.going = true
 }
@@ -441,10 +444,8 @@ pub fn hand_back(mut s: State) -> bool {
     if step.showing.run > 0u64 && (step.showing.over || !show_again(mut s, step.showing.run)) { s.showing = step.showing.clone() }
     if is_extending(s) && !is_asking(s) { s.log.on = s.extending.view.body.len() > 0u64 }
     restart(mut s)
-    if step.item is .Some(item) {
-        // Something can have been copied since, which moves the others down.
-        if item.kind is .Clipboard { if s.results.find_index(|r| r.title == item.title && r.payload == item.payload) is .Some(at) { s.sel = at } } else { let _ = select(mut s, item) }
-    }
+    // Something can have been copied since, which moves the others down.
+    if step.clip is .Some(c) { if s.results.find_index(|r| s.clipboard[r.source].same(c)) is .Some(at) { s.sel = at } } else if step.item is .Some(item) { let _ = select(mut s, item) }
     scroll_to(mut s, step.scroll)
     normalize(mut s)
     true

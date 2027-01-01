@@ -246,3 +246,15 @@ test "a secret is never handed on" {
     hand_text(mut s, "Bearer {secret:token}")
     assert s.mode is .Clipboard
 }
+
+test "the way back finds the copy it came from, not one that begins alike" {
+    let s = hand_state()
+    let long = "the same words ".repeat(400u64)
+    s.clipboard = [Clip { text: "${long}one" }, Clip { text: "${long}two" }]
+    update(mut s, .SetMode(.Clipboard))
+    s.sel = 1
+    update(mut s, .UseIn)
+    update(mut s, .ClipboardCaptured { text: "new", from: "" })
+    update(mut s, .CycleMode(true))
+    assert s.mode is .Clipboard && s.clipboard[s.results[s.sel].source].text.ends_with("two")
+}
