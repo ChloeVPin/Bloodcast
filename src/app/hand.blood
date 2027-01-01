@@ -72,7 +72,7 @@ fn is_held_choice(s: State, e: ui.engine.HostEvent) -> bool {
 }
 
 /// The arrows move the cursor to where they point. Blood takes them for back and forth, which is the other way round in Hebrew
-/// and Arabic. Pressed again they go on through words of the other direction, where they would turn round at each end.
+/// and Arabic. Pressed again they go on through words of the other direction, where they would turn round at each end, and the other one leads back.
 fn Hand.as_it_points(mut h: Hand, s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
     let (left, right) = (ui.engine.HOST_KEY_LEFT, ui.engine.HOST_KEY_RIGHT)
     let last = h.arrow
@@ -86,7 +86,7 @@ fn Hand.as_it_points(mut h: Hand, s: State, w: ui.Scene<Msg>, e: ui.engine.HostE
         if is_rtl(s.query) { out.a = if e.a == left { right } else { left } }
         return out
     }
-    if last == e.a { out.a = h.arrow_as } else if is_rtl_at(s.query, at) { out.a = if e.a == left { right } else { left } }
+    if last != 0 { out.a = if last == e.a { h.arrow_as } else { left + right - h.arrow_as } } else if is_rtl_at(s.query, at) { out.a = if e.a == left { right } else { left } }
     h.arrow = e.a
     h.arrow_as = out.a
     out

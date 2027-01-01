@@ -39,6 +39,8 @@ test "the arrows move the cursor to where they point, in Hebrew and Arabic too" 
         // Held down they go on through those, and another key begins anew.
         let on = [(0u32, TO_LEFT) for _ in 0..8u64]
         assert cursor_after("של abc", on) == [7u32, 6, 5, 4, 2, 0, 0, 0]
+        // One too many is taken back by the other arrow, and so are all.
+        assert cursor_after("של abc", [(0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_LEFT), (0u32, TO_RIGHT), (0u32, TO_RIGHT), (0u32, TO_LEFT)]) == [7u32, 6, 5, 4, 5, 6, 5]
         let back = [(0u32, TO_RIGHT) for _ in 0..6u64]
         assert cursor_after("abc של", back) == [6u32, 4, 3, 2, 1, 0]
         // With Cmd it goes to the end on a Mac alone.
