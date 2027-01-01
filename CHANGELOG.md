@@ -14,6 +14,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 - **Nothing overlooked.** Files in Documents or Pictures that you keep on another disk are found, and so are apps wherever they are
 - **Copied whole.** A copy or a move to another disk is there whole or not at all, also on macOS 15 and when the disk is full. A second copy of a file gets the next number, and a link never takes the place of the file it leads to
 - A path copied from a terminal opens its file, and `today` finds screenshots in your language
+- **Names that hide what they are.** A downloaded program can't pass for a PDF any more by turning the letters of its name round
 
 ### Your language
 

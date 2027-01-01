@@ -16,6 +16,9 @@ priv fn turns_letters(c: u32) -> bool { (c >= 0x202Au32 && c <= 0x202Eu32) || (c
 
 /// `text` with its letters in their own order: with a hidden sign in it `invoice…fdp.command` reads as a PDF.
 priv fn unturned(text: str) -> str {
+    let plain = true
+    for i in 0..text.len() { if text.byte(i) == 226u8 { plain = false } }
+    if plain { return text.clone() }
     let out = ""
     for c in text.chars() { if !turns_letters(c) { std.text.push_char(mut out, c) } }
     out
