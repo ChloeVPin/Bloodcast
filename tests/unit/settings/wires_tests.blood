@@ -1,0 +1,94 @@
+/// The words that go from the settings window of each system to Blood: one that is sent and that nobody takes is a button that does nothing.
+namespace bloodcast
+
+/// The texts in the first argument of the call that begins at `from`, just behind its `(`.
+priv fn first_texts(code: str, from: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    let depth: i64 = 0
+    let at = from
+    while at < code.len() {
+        let c = code.byte(at)
+        if c == 34u8 {
+            let end = at + 1u64
+            while end < code.len() && code.byte(end) != 34u8 { end += 1u64 }
+            out.push(code[at + 1u64..end].clone())
+            at = end
+        } else if c == 40u8 || c == 91u8 { depth += 1 } else if c == 41u8 || c == 93u8 {
+            depth -= 1
+            if depth < 0 { return out }
+        } else if depth == 0 && (c == 44u8 || c == 59u8) { return out }
+        at += 1u64
+    }
+    out
+}
+
+/// What the native code of a system tells by itself. The keys of the controls come from `form`, see settings_tests.blood.
+priv fn told_words(folder: str) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    for f in std.sys.Fs.list(folder) ?? [] {
+        if !(f.name.ends_with(".m") || f.name.ends_with(".inc") || f.name.ends_with(".c")) { continue }
+        let code = std.sys.Fs.read_text("$folder/${f.name}") ?? ""
+        let parts = code.split(" tell(")
+        for i in 1u64..parts.len() {
+            for text in first_texts(parts[i], 0u64) {
+                let word = text.split(":")[0].clone()
+                if word.len() > 0u64 && !word.contains("%") && !out.contains(word) { out.push(word) }
+            }
+        }
+    }
+    out
+}
+
+priv fn asked_window() -> State {
+    let s = State { home: "/Users/me", os: .Mac, now: 1000 }
+    s.pane.open = true
+    s.clipboard = [Clip { text: "", image: Picture { id: 7u64 }, from: "Mail", at: 1, pin: 1u64 }, Clip { text: "b", at: 1 }]
+    s.habits = [Habit { key: "app:/A.app", heat: 1.0, at: 1 }]
+    s.prefs.web = "kagi"
+    s.pane.importing.last = "made"
+    rebuild(mut s)
+    s
+}
+
+test "every word that the windows of both systems tell is taken" {
+    provide { std.sys.SystemFs } {
+        let window = std.sys.Fs.read_text("src/settings/settings_window.blood") ?? ""
+        for folder in [("native/mac", 20u64), ("native/linux", 7u64)] {
+            let words = told_words(folder.0)
+            assert words.len() >= folder.1
+            let lost = ""
+            for word in words {
+                if window.contains("parts[0] == \"$word\"") && (word == "look" || word == "no_chooser") { continue }
+                let s = asked_window()
+                if word == "cancel" { s.pane.sure = .Some(.ClearHistory) } else if " stop lost chord clear_keys to_alias ".contains(" $word ") { s.pane.recording = true }
+                s.dirty = false
+                hear_pane(mut s, if word == "page" || word == "record" { "$word:1" } else { word }, if word == "chord" { "1 107" } else { "1" })
+                if !s.dirty || (word == "cancel" && s.pane.sure is .Some(_)) { lost.push("$word ") }
+            }
+            assert lost == ""
+        }
+    }
+}
+
+test "each question of the window has its two buttons, and each of them answers it" {
+    for what in [Danger.DropPins, .DropImages, .DropSkipped, .ClearHistory, .ResetRanking, .ResetSettings, .UndoImport] {
+        let (key, page) = match what {
+            .DropSkipped => ("skipped", Page.Clipboard)
+            .DropPins | .DropImages | .ClearHistory => (what.key(), Page.Clipboard)
+            .ResetRanking | .UndoImport => (what.key(), Page.Search)
+            .ResetSettings => (what.key(), Page.About)
+        }
+        for sure in [false, true] {
+            let s = asked_window()
+            s.pane.page = page
+            let (copies, was) = (s.clipboard.len(), settings_lines(s.prefs))
+            hear_pane(mut s, key, if key == "skipped" { "Mail" } else { "0" })
+            assert s.pane.sure == .Some(what) && s.clipboard.len() == copies && settings_lines(s.prefs) == was
+            let shown = form(s)
+            assert shown.contains("C\tpush\t$KEEP_IT\t") && shown.contains("C\tpush\t${what.key()}\t")
+            hear_pane(mut s, if sure { what.key() } else { KEEP_IT }, "")
+            let done = s.clipboard.len() != copies || settings_lines(s.prefs) != was || s.habits.len() == 0u64 || s.pane.importing.want_undo
+            assert s.pane.sure is .None && done == sure
+        }
+    }
+}
