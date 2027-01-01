@@ -21,6 +21,8 @@ pub struct Saving {
     at: i64 = 0
     /// When timers and habits that could not be written are tried again, or 0.
     again: i64 = 0
+    /// When settings and shortcuts that could not be written are tried again, or 0.
+    retry: i64 = 0
 }
 
 priv const MOST_STEPS: u64 = 50
@@ -193,12 +195,15 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
     if !ok { save_problem(mut s, no_settings) }
     if !s.sandbox { for e in s.binding_edits { s.saving.keys.push(e.clone()) } }
     s.binding_edits.clear()
-    if s.saving.keys.len() == 0u64 { return }
-    let no_bindings = "Could not write bindings.tsv. Check that file in ${own_folder(s)}"
-    if save_bindings(s.saving.keys) {
-        s.saving.keys.clear()
-        if s.notice == no_bindings { s.notice = "" }
-    } else { save_problem(mut s, no_bindings) }
+    if s.saving.keys.len() > 0u64 {
+        let no_bindings = "Could not write bindings.tsv. Check that file in ${own_folder(s)}"
+        if save_bindings(s.saving.keys) {
+            s.saving.keys.clear()
+            if s.notice == no_bindings { s.notice = "" }
+        } else { save_problem(mut s, no_bindings) }
+    }
+    let failed = s.saving.left.len() > 0u64 || s.saving.keys.len() > 0u64
+    s.saving.retry = if failed && !s.saving.later { std.sys.Clock.wall().ns / 1000000000 + SAVE_AGAIN_S } else { 0 }
 }
 
 /// Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and

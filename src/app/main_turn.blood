@@ -163,7 +163,8 @@ priv fn turn_shortcuts(mut s: State, mut p: PaletteWindow, mut t: Turns) needs {
 
 // Write what changed.
 priv fn turn_save(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
-    if s.changed.len() > 0u64 || s.binding_edits.len() > 0u64 || s.saving.later {
+    let retry = (s.saving.left.len() > 0u64 || s.saving.keys.len() > 0u64) && wall_seconds() >= s.saving.retry
+    if s.changed.len() > 0u64 || s.binding_edits.len() > 0u64 || s.saving.later || retry {
         save_changes(mut s)
         if s.want_tongue { change_tongue(mut s, mut p.sh, t.forced) }
         sync_menus(s)

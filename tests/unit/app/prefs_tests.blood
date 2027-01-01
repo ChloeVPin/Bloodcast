@@ -321,3 +321,29 @@ test "a settings file that can't be read, or a word it does not know, deletes no
         assert !s.prefs.doubt
     }
 }
+
+test "a failed settings save is tried again while Bloodcast stays open" {
+    provide { ui.WindowHost, Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 2 * QUIET_NS })
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8]
+        std.sys.Fs.write("${tester()}/settings.txt", junk)?
+        let s = State { headless: true }
+        s.changed = [("clipboard", "off")]
+        save_changes(mut s)
+        assert s.saving.left.len() == 1u64 && !may_rest(s)
+        std.sys.Fs.remove("${tester()}/settings.txt")?
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 29 * 1000000000 })
+        let sh = ui.Window.open(100.0, 100.0, "probe", ui.tokens.Theme.Dark, ui.SurfaceMode.Headless {})
+        let w: ui.Scene<Msg> = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
+        let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: false }
+        let t = Turns { forced: "", expired_at: 0, used_at: 0, read_at: 0, finder: files_by(s.prefs) }
+        turn_save(mut s, mut p, mut t)
+        assert s.saving.left.len() == 1u64
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 2 * 1000000000 })
+        turn_save(mut s, mut p, mut t)
+        assert s.saving.left.len() == 0u64 && (std.sys.Fs.read_text("${tester()}/settings.txt") ?? "").contains("clipboard = off")
+        p.sh.close()
+    }
+}
