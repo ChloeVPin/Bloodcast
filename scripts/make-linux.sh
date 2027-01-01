@@ -70,7 +70,7 @@ License: MIT
 URL: https://github.com/ChloeVPin/Bloodcast
 # Those that it opens by itself. The others are found in it.
 Requires: $(for LIB in EGL.so.1 GLESv2.so.2 X11.so.6 Xext.so.6 fontconfig.so.1 freetype.so.6 harfbuzz.so.0 wayland-egl.so.1; do printf 'lib%s()(64bit) ' "$LIB"; done)
-Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, libcurl.so.4()(64bit), mesa-dri-drivers, tesseract, xdg-desktop-portal
+Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, libcurl.so.4()(64bit), mesa-dri-drivers, poppler-utils, tesseract, unzip, xdg-desktop-portal
 Suggests: google-noto-sans-cjk-fonts, google-noto-sans-arabic-fonts, google-noto-sans-hebrew-fonts, google-noto-sans-devanagari-fonts, google-noto-sans-thai-fonts, libthai, wordnet
 # It is built already, and as small as it gets.
 %global debug_package %{nil}
@@ -115,7 +115,7 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/ChloeVPin/Bloodcast
 Depends: libc6 (>= 2.34), libdbus-1-3, libegl1, libfontconfig1, libfreetype6, libgles2, libharfbuzz0b, libwayland-client0 (>= 1.20), libwayland-cursor0, libwayland-egl1, libx11-6, libxcb1, libxext6, libxkbcommon0
-Recommends: fonts-noto-color-emoji, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, libgstreamer-plugins-base1.0-0, librsvg2-2, tesseract-ocr, xdg-desktop-portal
+Recommends: fonts-noto-color-emoji, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, libgstreamer-plugins-base1.0-0, librsvg2-2, poppler-utils, tesseract-ocr, unzip, xdg-desktop-portal
 Suggests: fonts-noto-cjk, fonts-noto-core, libthai0, wordnet
 Description: $SUMMARY
  Open apps, find files and screenshots, paste what you copied, move windows,
