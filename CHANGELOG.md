@@ -19,7 +19,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents
 - **And in Italian, Portuguese and Dutch.** `sveglia alle sette e mezza`, `10 reais em dólares` and `hoe laat is het`. Japanese knows the Mac and the day
-- **Romanian understands far more**, also while Bloodcast is in English: `opreste wifi`, `20% din 350`, `alarma 7:30 in fiecare zi`
+- **Romanian understands far more.** Also while Bloodcast is in English: `opreste wifi`, `20% din 350`, `alarma 7:30 in fiecare zi`
 - **Names as macOS has them.** Pages of System Settings and folders go by the names of your Mac, and Japanese ones are found in Latin letters, such as `tokei`
 - In Hebrew and Arabic the arrow keys move the cursor to where they point, and keys with Control leave Japanese, Chinese and Korean alone while you compose
 - Sums work with the digits of Japanese, Arabic, Persian and Indian keyboards, and texts are corrected in 50 languages
@@ -56,7 +56,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 - Links and web content without plain text, pictures up to 64 MB and thousands of files at once are kept, and a photo from your iPhone stands upright
 - Whatever would delete pinned copies asks first
 
-### Snippets, notes, scripts and links
+### Snippets and notes
 
 - Notes and snippets may be in folders and end in `.markdown`, and snippets are found by any word in them. A new one never writes over another
 - Notes show more kinds of lists, and ticking one box after the other ticks the right ones
