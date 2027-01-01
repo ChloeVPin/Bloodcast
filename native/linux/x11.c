@@ -1,44 +1,24 @@
 // Windows, keys and the pointer on X11. GNOME's Wayland gives an app no say in where its window goes, so there the
 // palette comes through Xwayland and this file too.
-#include "window.h"
 #include "desktop.h"
 #include "hotkeys.h"
 #include "icons.h"
-#include <dlfcn.h>
+#include "x11.h"
 #include <math.h>
-#include <poll.h>
-#include <pthread.h>
+#include <unistd.h>
 #include <xcb/randr.h>
 #include <xcb/xcb_icccm.h>
-#include <unistd.h>
 #include <xcb/xfixes.h>
 #include <xcb/xinput.h>
-#include <xcb/xkb.h>
-#include <xkbcommon/xkbcommon-x11.h>
-
-typedef struct {
-    xcb_window_t id;
-    xcb_colormap_t colors;
-    uint32_t depth;
-    bool mapped, rounded;
-    float shrink; // see `bloodcast_x_shrink`
-    bool shifts; // we move it, and hear of each step later
-    unsigned insist; // the timer that takes the keyboard when the window manager does not give it
-    int asked; // how often it has asked GNOME for it since it was shown
-    float from_x, from_y; // where it was when the pointer took it along
-    unsigned landed; // the timer that looks where it really is after that
-} XWindow;
 
 static xcb_connection_t *x;
 static xcb_screen_t *screen;
 static xcb_window_t helper;
 static xcb_window_t under; // see `watch_clicks`
 static bool dismissed;
-static Keyboard keyboard;
-static uint8_t fixes_event, randr_event, xkb_event, input_opcode;
+static uint8_t fixes_event, input_opcode;
 static uint16_t master_pointer; // the one that pressed last
 static double pressed_x, pressed_y; // where on the screen
-static int32_t keyboard_id;
 static uint32_t held; // the key that is down, to tell a repeat from a press
 static bool (*listeners[8])(xcb_generic_event_t *);
 static int listener_count;
@@ -47,7 +27,6 @@ static int listener_count;
 
 xcb_window_t bloodcast_x_root(void) { return screen ? screen->root : 0; }
 xcb_window_t bloodcast_x_helper(void) { return helper; }
-Keyboard *bloodcast_x_keyboard(void) { return &keyboard; }
 
 xcb_atom_t bloodcast_x_atom(const char *name) {
     static struct { char *name; xcb_atom_t atom; } known[96];
@@ -84,7 +63,7 @@ void *bloodcast_x_property(xcb_window_t window, xcb_atom_t property, xcb_atom_t 
     return t.data;
 }
 
-static uint32_t number_property(xcb_window_t window, const char *name, xcb_atom_t type) {
+uint32_t bloodcast_x_number(xcb_window_t window, const char *name, xcb_atom_t type) {
     size_t len;
     uint32_t *got = bloodcast_x_property(window, bloodcast_x_atom(name), type, &len);
     uint32_t v = got && len >= 4 ? got[0] : 0;
@@ -101,7 +80,7 @@ bool bloodcast_x_supports(const char *name) {
     return found;
 }
 
-static bool managed(void) { return number_property(screen->root, "_NET_SUPPORTING_WM_CHECK", XCB_ATOM_WINDOW) != 0; }
+static bool managed(void) { return bloodcast_x_number(screen->root, "_NET_SUPPORTING_WM_CHECK", XCB_ATOM_WINDOW) != 0; }
 
 // Whether windows can be see-through: somebody owns the selection that says so.
 static bool composited(void) {
@@ -174,153 +153,6 @@ void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *)) {
     listeners[listener_count++] = heard;
 }
 
-// --- The keyboard
-
-// GNOME, KDE and all that uses Qt come with this half of xkbcommon, and other desktops may not have it.
-static struct {
-    typeof(&xkb_x11_get_core_keyboard_device_id) keyboard;
-    typeof(&xkb_x11_keymap_new_from_device) map;
-    typeof(&xkb_x11_state_new_from_device) state;
-} asks;
-
-// Without it: the keymap that the server's settings name, and which part of that is in use.
-static struct xkb_state *named_keymap(struct xkb_keymap **map) {
-    size_t len = 0, n = 0;
-    char *all = bloodcast_x_property(screen->root, bloodcast_x_atom("_XKB_RULES_NAMES"), XCB_ATOM_STRING, &len);
-    const char *names[5] = {}; // rules, model, layouts, variants, options
-    for (const char *at = all; at && at < all + len && n < 5; at += strlen(at) + 1) names[n++] = at;
-    *map = xkb_keymap_new_from_names(keyboard.context, &(struct xkb_rule_names){ names[0], names[1], names[2], names[3], names[4] }, XKB_KEYMAP_COMPILE_NO_FLAGS);
-    free(all);
-    struct xkb_state *state = *map ? xkb_state_new(*map) : NULL;
-    xcb_xkb_get_state_reply_t *now = xcb_xkb_get_state_reply(x, xcb_xkb_get_state(x, (xcb_xkb_device_spec_t)keyboard_id), NULL);
-    if (state && now) xkb_state_update_mask(state, now->baseMods, now->latchedMods, now->lockedMods, (xkb_layout_index_t)now->baseGroup, (xkb_layout_index_t)now->latchedGroup, now->lockedGroup);
-    free(now);
-    return state;
-}
-
-static void read_keymap(void) {
-    if (!keyboard.context) keyboard.context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    struct xkb_keymap *map = asks.state ? asks.map(keyboard.context, x, keyboard_id, XKB_KEYMAP_COMPILE_NO_FLAGS) : NULL;
-    struct xkb_state *state = map ? asks.state(map, x, keyboard_id) : asks.state ? NULL : named_keymap(&map);
-    if (state) bloodcast_keyboard_set(&keyboard, map, state);
-    else xkb_keymap_unref(map);
-}
-
-// Programs that type for the user, such as xdotool and what puts in emoji with it, have a letter that is on no key on a
-// spare one for a moment. Once a frame is drawn that is over, so a connection of its own looks at once.
-typedef struct { xcb_timestamp_t at; xcb_keycode_t key; xcb_keysym_t plain, shifted; } Lent;
-static Lent lent[64];
-static uint32_t lent_count;
-static pthread_mutex_t lent_lock = PTHREAD_MUTEX_INITIALIZER;
-
-static void *watch_spare_keys(void *unused) {
-    xcb_connection_t *c = xcb_connect(NULL, NULL);
-    const xcb_query_extension_reply_t *there = xcb_connection_has_error(c) ? NULL : xcb_get_extension_data(c, &xcb_xkb_id);
-    if (there && there->present) {
-        free(xcb_xkb_use_extension_reply(c, xcb_xkb_use_extension(c, 1, 0), NULL));
-        xcb_xkb_select_events_details_t none = {};
-        xcb_xkb_select_events_aux(c, XCB_XKB_ID_USE_CORE_KBD, XCB_XKB_EVENT_TYPE_MAP_NOTIFY, 0, 0, XCB_XKB_MAP_PART_KEY_SYMS, XCB_XKB_MAP_PART_KEY_SYMS, &none);
-        xcb_flush(c);
-        for (xcb_generic_event_t *ev; (ev = xcb_wait_for_event(c)); free(ev)) {
-            xcb_xkb_map_notify_event_t *m = (void *)ev;
-            if ((ev->response_type & 0x7F) != there->first_event || ev->pad0 != XCB_XKB_MAP_NOTIFY || !(m->changed & XCB_XKB_MAP_PART_KEY_SYMS) || m->nKeySyms != 1) continue;
-            xcb_get_keyboard_mapping_reply_t *map = xcb_get_keyboard_mapping_reply(c, xcb_get_keyboard_mapping(c, m->firstKeySym, 1), NULL);
-            if (!map) continue;
-            const xcb_keysym_t *syms = xcb_get_keyboard_mapping_keysyms(map);
-            Lent now = { m->time, m->firstKeySym, map->keysyms_per_keycode > 0 ? syms[0] : 0, map->keysyms_per_keycode > 1 ? syms[1] : 0 };
-            pthread_mutex_lock(&lent_lock);
-            lent[lent_count++ % 64] = now;
-            pthread_mutex_unlock(&lent_lock);
-            free(map);
-        }
-    }
-    xcb_disconnect(c);
-    return unused;
-}
-
-static void look_at_spare_keys(void) {
-    static bool looks;
-    if (looks || !xkb_event) return;
-    looks = true;
-    pthread_t thread;
-    pthread_attr_t little;
-    pthread_attr_init(&little);
-    pthread_attr_setstacksize(&little, 65536);
-    if (!pthread_create(&thread, &little, watch_spare_keys, NULL)) pthread_detach(thread);
-    pthread_attr_destroy(&little);
-}
-
-// What was on the key when it was pressed, if it was put there just before, or 0.
-static xcb_keysym_t lent_to(const xcb_key_press_event_t *k) {
-    xcb_keysym_t is = 0;
-    pthread_mutex_lock(&lent_lock);
-    for (uint32_t back = 1; back <= 64 && back <= lent_count; back++) {
-        const Lent *l = &lent[(lent_count - back) % 64];
-        int32_t since = (int32_t)(k->time - l->at);
-        // In the same moment it was the letter that came first.
-        if (l->key != k->detail || since < 0 || (!since && !l->plain)) continue;
-        if (since < 1000) is = k->state & XCB_MOD_MASK_SHIFT && l->shifted ? l->shifted : l->plain;
-        break;
-    }
-    pthread_mutex_unlock(&lent_lock);
-    return is;
-}
-
-static void open_keyboard(void) {
-    const xcb_query_extension_reply_t *there = xcb_get_extension_data(x, &xcb_xkb_id);
-    xcb_xkb_use_extension_reply_t *use = there && there->present ? xcb_xkb_use_extension_reply(x, xcb_xkb_use_extension(x, 1, 0), NULL) : NULL;
-    bool may = use && use->supported;
-    free(use);
-    if (!may) return;
-    xkb_event = there->first_event;
-    void *lib = dlopen("libxkbcommon-x11.so.0", RTLD_NOW | RTLD_LOCAL);
-    if (lib) {
-        asks.keyboard = (typeof(asks.keyboard))dlsym(lib, "xkb_x11_get_core_keyboard_device_id");
-        asks.map = (typeof(asks.map))dlsym(lib, "xkb_x11_keymap_new_from_device");
-        if (asks.keyboard && asks.map) asks.state = (typeof(asks.state))dlsym(lib, "xkb_x11_state_new_from_device");
-    }
-    keyboard_id = asks.state ? asks.keyboard(x) : XCB_XKB_ID_USE_CORE_KBD;
-    uint16_t events = XCB_XKB_EVENT_TYPE_NEW_KEYBOARD_NOTIFY | XCB_XKB_EVENT_TYPE_MAP_NOTIFY | XCB_XKB_EVENT_TYPE_STATE_NOTIFY;
-    uint16_t parts = XCB_XKB_MAP_PART_KEY_TYPES | XCB_XKB_MAP_PART_KEY_SYMS | XCB_XKB_MAP_PART_MODIFIER_MAP | XCB_XKB_MAP_PART_EXPLICIT_COMPONENTS
-        | XCB_XKB_MAP_PART_KEY_ACTIONS | XCB_XKB_MAP_PART_VIRTUAL_MODS | XCB_XKB_MAP_PART_VIRTUAL_MOD_MAP;
-    uint16_t states = XCB_XKB_STATE_PART_MODIFIER_BASE | XCB_XKB_STATE_PART_MODIFIER_LATCH | XCB_XKB_STATE_PART_MODIFIER_LOCK
-        | XCB_XKB_STATE_PART_GROUP_BASE | XCB_XKB_STATE_PART_GROUP_LATCH | XCB_XKB_STATE_PART_GROUP_LOCK;
-    xcb_xkb_select_events_details_t details = {
-        .affectNewKeyboard = XCB_XKB_NKN_DETAIL_KEYCODES, .newKeyboardDetails = XCB_XKB_NKN_DETAIL_KEYCODES, .affectState = states, .stateDetails = states,
-    };
-    xcb_xkb_select_events_aux(x, (xcb_xkb_device_spec_t)keyboard_id, events, 0, 0, parts, parts, &details);
-    // A key that is held says so by presses alone.
-    uint32_t flag = XCB_XKB_PER_CLIENT_FLAG_DETECTABLE_AUTO_REPEAT;
-    xcb_xkb_per_client_flags_unchecked(x, (xcb_xkb_device_spec_t)keyboard_id, flag, flag, 0, 0, 0);
-    read_keymap();
-}
-
-static bool keys_are_old; // what we know of them
-static unsigned keys_timer;
-
-static void renew_keys(void) {
-    if (keys_are_old) read_keymap();
-    keys_are_old = false;
-}
-
-static void keys_moved(void *unused) {
-    (void)unused;
-    keys_timer = 0;
-    renew_keys();
-    bloodcast_x_keys_moved();
-}
-
-static void keyboard_event(xcb_generic_event_t *ev) {
-    xcb_xkb_state_notify_event_t *s = (void *)ev;
-    if (ev->pad0 == XCB_XKB_STATE_NOTIFY) {
-        if (keyboard.state) xkb_state_update_mask(keyboard.state, s->baseMods, s->latchedMods, s->lockedMods, (xkb_layout_index_t)s->baseGroup, (xkb_layout_index_t)s->latchedGroup, s->lockedGroup);
-    } else if (ev->pad0 == XCB_XKB_NEW_KEYBOARD_NOTIFY || ev->pad0 == XCB_XKB_MAP_NOTIFY) {
-        // Many of these come at once, and reading them all takes a while.
-        keys_are_old = true;
-        if (!keys_timer) keys_timer = bloodcast_after(100, keys_moved, NULL);
-    }
-}
-
 // --- The pointer. XInput tells how far a touchpad scrolled; the old way only knows whole notches.
 
 typedef struct { uint16_t device, axis; bool across; double step, last; bool known; } Wheel;
@@ -373,7 +205,7 @@ static void button(Window *w, bool down, uint32_t which, double px, double py) {
         bloodcast_cancel(own->landed);
         own->landed = bloodcast_after(200, landed, w);
     }
-    uint32_t mods = bloodcast_keyboard_mods(&keyboard);
+    uint32_t mods = bloodcast_keyboard_mods(bloodcast_x_keyboard());
     float px_pt = inside(w, px), py_pt = inside(w, py);
     if (which >= 1 && which <= 3) bloodcast_push_point(w, down ? EV_DOWN : EV_UP, mods | (which == 3 ? BUTTON_RIGHT : which == 2 ? BUTTON_MIDDLE : 0), px_pt, py_pt);
     else if (which >= 4 && which <= 7 && down) {
@@ -444,7 +276,7 @@ static void pointer_event(xcb_generic_event_t *ev) {
         return;
     }
     if (carried(w, b->root_x / 65536.0, b->root_y / 65536.0)) return;
-    uint32_t mods = bloodcast_keyboard_mods(&keyboard);
+    uint32_t mods = bloodcast_keyboard_mods(bloodcast_x_keyboard());
     bloodcast_push_point(w, EV_MOVE, mods, inside(w, px), inside(w, py));
     bloodcast_over(w, true, inside(w, px), inside(w, py));
     const uint32_t *mask = xcb_input_button_press_valuator_mask(b);
@@ -467,133 +299,6 @@ static void pointer_event(xcb_generic_event_t *ev) {
         }
     }
     if (dx != 0 || dy != 0) bloodcast_push_wheel(w, mods | (whole ? 0 : WHEEL_PRECISE), dx, dy);
-}
-
-// --- Displays
-
-typedef struct { int32_t x, y, w, h; } Box;
-
-// What a see-through window is made of, or 0.
-static xcb_visualid_t see_through(void) {
-    for (xcb_depth_iterator_t d = xcb_screen_allowed_depths_iterator(screen); d.rem; xcb_depth_next(&d)) {
-        for (xcb_visualtype_iterator_t v = xcb_depth_visuals_iterator(d.data); d.data->depth == 32 && v.rem; xcb_visualtype_next(&v)) if (v.data->_class == XCB_VISUAL_CLASS_TRUE_COLOR && v.data->red_mask == 0xFF0000) return v.data->visual_id;
-    }
-    return 0;
-}
-
-// GNOME tells X11 where the pointer is only while that is over one of X11's own windows. But it puts a window that asks
-// for no place on the display with the pointer. So we show it one that nobody sees, on a line of its own.
-static void ask_gnome(int32_t *px, int32_t *py) {
-    static uint64_t asked_at;
-    static int32_t at_x, at_y;
-    static bool told;
-    uint64_t start = bloodcast_now_ns();
-    // The palette asks more than once while it opens.
-    if (!asked_at || start - asked_at > 300000000u) {
-        xcb_visualid_t clear = see_through();
-        xcb_connection_t *line = clear ? xcb_connect(NULL, NULL) : NULL;
-        if (!line || xcb_connection_has_error(line)) {
-            if (line) xcb_disconnect(line);
-            return;
-        }
-        uint32_t probe = xcb_generate_id(line), colors = xcb_generate_id(line), type = bloodcast_x_atom("_NET_WM_WINDOW_TYPE_SPLASH"), never = 0;
-        xcb_create_colormap(line, XCB_COLORMAP_ALLOC_NONE, colors, screen->root, clear);
-        xcb_create_window(line, 32, probe, screen->root, 0, 0, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, clear,
-            XCB_CW_BACK_PIXEL | XCB_CW_BORDER_PIXEL | XCB_CW_EVENT_MASK | XCB_CW_COLORMAP, (uint32_t[]){ 0, 0, XCB_EVENT_MASK_STRUCTURE_NOTIFY, colors });
-        xcb_change_property(line, XCB_PROP_MODE_REPLACE, probe, bloodcast_x_atom("_NET_WM_WINDOW_TYPE"), XCB_ATOM_ATOM, 32, 1, &type);
-        // It never wants the keyboard.
-        xcb_change_property(line, XCB_PROP_MODE_REPLACE, probe, bloodcast_x_atom("_NET_WM_USER_TIME"), XCB_ATOM_CARDINAL, 32, 1, &never);
-        xcb_change_property(line, XCB_PROP_MODE_REPLACE, probe, XCB_ATOM_WM_HINTS, XCB_ATOM_WM_HINTS, 32, 9, (uint32_t[9]){ 1, 0, 1 });
-        xcb_map_window(line, probe);
-        xcb_flush(line);
-        bool mapped = false;
-        told = false;
-        // A busy GNOME takes most of a second. Without its answer the search opens on the display where it was last.
-        for (uint64_t now = start; !told && now - start < 1000000000u && !xcb_connection_has_error(line); now = bloodcast_now_ns()) {
-            xcb_generic_event_t *ev = xcb_poll_for_event(line);
-            if (!ev) {
-                poll(&(struct pollfd){ .fd = xcb_get_file_descriptor(line), .events = POLLIN }, 1, 20);
-                continue;
-            }
-            uint8_t is = ev->response_type & 0x7F;
-            mapped |= is == XCB_MAP_NOTIFY;
-            // Where it was before it is shown says nothing.
-            if (is == XCB_CONFIGURE_NOTIFY && mapped) {
-                at_x = ((xcb_configure_notify_event_t *)ev)->x;
-                at_y = ((xcb_configure_notify_event_t *)ev)->y;
-                told = true;
-            }
-            free(ev);
-        }
-        xcb_disconnect(line);
-        asked_at = bloodcast_now_ns();
-    }
-    if (told) *px = at_x, *py = at_y;
-}
-
-// The display that `w` is on. With none, or `at_pointer`, it is the one with the pointer.
-static bool monitor_box(Window *w, bool at_pointer, Box *out, bool *primary) {
-    int32_t px = 0, py = 0;
-    xcb_randr_get_monitors_reply_t *all = randr_event ? xcb_randr_get_monitors_reply(x, xcb_randr_get_monitors(x, screen->root, 1), NULL) : NULL;
-    if (at_pointer || !((XWindow *)w->own)->mapped) {
-        xcb_query_pointer_reply_t *p = xcb_query_pointer_reply(x, xcb_query_pointer(x, screen->root), NULL);
-        if (p) px = p->root_x, py = p->root_y;
-        free(p);
-        if (bloodcast_wl() && all && all->nMonitors > 1) ask_gnome(&px, &py);
-    } else {
-        px = (int32_t)((w->x + w->w_pt / 2) * w->scale);
-        py = (int32_t)((w->y + w->h_pt / 2) * w->scale);
-    }
-    *out = (Box){ 0, 0, screen->width_in_pixels, screen->height_in_pixels };
-    *primary = true;
-    bool found = false;
-    if (all) for (xcb_randr_monitor_info_iterator_t m = xcb_randr_get_monitors_monitors_iterator(all); m.rem; xcb_randr_monitor_info_next(&m)) {
-        Box b = { m.data->x, m.data->y, m.data->width, m.data->height };
-        bool holds = px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.h;
-        if (!holds && (found || !m.data->primary)) continue;
-        *out = b;
-        *primary = m.data->primary;
-        found = holds;
-        if (holds) break;
-    }
-    free(all);
-    return true;
-}
-
-// Draws it smaller for a display that it is too large for. Some window managers push a window aside until all of its
-// shadow is on the display too.
-static void make_room(Window *w, Box display, Box on) {
-    float scale = bloodcast_x_scale_at(display.x, display.y), by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, true);
-    if (by < 1 && bloodcast_x_supports("_GTK_FRAME_EXTENTS")) by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, false);
-    ((XWindow *)w->own)->shrink = by;
-    bloodcast_window_sized(w, w->w_pt, w->h_pt, scale * by);
-}
-
-float bloodcast_x_shrink(const Window *w) { return ((XWindow *)w->own)->shrink; }
-
-static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
-    Box all, room;
-    bool primary;
-    monitor_box(w, at_pointer, &all, &primary);
-    room = all;
-    size_t len;
-    uint32_t desk = number_property(screen->root, "_NET_CURRENT_DESKTOP", XCB_ATOM_CARDINAL);
-    uint32_t *work = bloodcast_x_property(screen->root, bloodcast_x_atom("_NET_WORKAREA"), XCB_ATOM_CARDINAL, &len);
-    if (work && desk < len / 16u && len >= (desk + 1) * 16u) {
-        int32_t *a = (int32_t *)work + desk * 4, right = a[0] + a[2], bottom = a[1] + a[3];
-        Box r = { a[0] > all.x ? a[0] : all.x, a[1] > all.y ? a[1] : all.y, 0, 0 };
-        r.w = (right < all.x + all.w ? right : all.x + all.w) - r.x;
-        r.h = (bottom < all.y + all.h ? bottom : all.y + all.h) - r.y;
-        if (r.w > all.w / 2 && r.h > all.h / 2) room = r;
-    }
-    free(work);
-    if (!((XWindow *)w->own)->mapped) make_room(w, all, room);
-    float s = w->scale;
-    *out = (DisplayMetrics){
-        .frame = { all.x / s, all.y / s, all.w / s, all.h / s }, .visible = { room.x / s, room.y / s, room.w / s, room.h / s },
-        .scale = s, .flags = primary ? DISPLAY_IS_PRIMARY : 0,
-    };
-    return true;
 }
 
 // --- Windows
@@ -681,14 +386,14 @@ static uint32_t depth_of(xcb_visualid_t visual) {
 }
 
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth) {
-    Box all;
+    XBox all;
     bool primary;
-    monitor_box(NULL, true, &all, &primary);
+    bloodcast_x_display_of(NULL, true, &all, &primary);
     *scale = bloodcast_x_scale_at(all.x, all.y);
     *on = (xcb_rectangle_t){ (int16_t)all.x, (int16_t)all.y, (uint16_t)all.w, (uint16_t)all.h };
     *visual = screen->root_visual;
     *depth = screen->root_depth;
-    xcb_visualid_t clear = composited() ? see_through() : 0;
+    xcb_visualid_t clear = composited() ? bloodcast_x_see_through() : 0;
     if (!clear) return false;
     *visual = clear;
     *depth = 32;
@@ -881,10 +586,10 @@ static void insist(void *window) {
 }
 
 static void center(Window *w) {
-    Box on;
+    XBox on;
     bool primary;
-    if (!monitor_box(w, true, &on, &primary)) return;
-    make_room(w, on, on);
+    if (!bloodcast_x_display_of(w, true, &on, &primary)) return;
+    bloodcast_x_make_room(w, on, on);
     w->x = floorf((on.x + (on.w - w->w_pt * w->scale) / 2) / w->scale);
     w->y = floorf((on.y + (on.h - w->h_pt * w->scale) / 2) / w->scale);
     w->placed = true;
@@ -900,7 +605,7 @@ static void x_point(Window *w, bool text) {
 static void x_show(Window *w) {
     XWindow *own = w->own;
     dismissed = false;
-    look_at_spare_keys();
+    bloodcast_x_watch_lent();
     xcb_timestamp_t now = bloodcast_x_time();
     set_numbers(own->id, "_NET_WM_USER_TIME", XCB_ATOM_CARDINAL, &now, 1);
     if (!own->mapped) {
@@ -1016,7 +721,7 @@ static void x_shift(Window *w, float to_x, float to_y) {
 
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point, .fold = x_fold, .shift = x_shift,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = bloodcast_x_tell_display, .drag = x_drag, .carry = x_carry, .point = x_point, .fold = x_fold, .shift = x_shift,
 };
 
 // --- Events
@@ -1026,20 +731,20 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
     switch (ev->response_type & 0x7F) {
         case XCB_KEY_PRESS: {
             xcb_key_press_event_t *k = (void *)ev;
-            xcb_keysym_t sym = lent_to(k);
+            xcb_keysym_t sym = bloodcast_x_lent(k);
             if (sym) {
                 Press p = bloodcast_press_for(k->detail, sym, k->state & 0xFF);
-                bloodcast_press(w, &keyboard, &p);
+                bloodcast_press(w, bloodcast_x_keyboard(), &p);
             } else {
-                renew_keys();
-                bloodcast_key_down(w, &keyboard, k->detail, held == k->detail);
+                bloodcast_x_renew_keys();
+                bloodcast_key_down(w, bloodcast_x_keyboard(), k->detail, held == k->detail);
             }
             held = k->detail;
             break;
         }
         case XCB_KEY_RELEASE:
             if (held == ((xcb_key_release_event_t *)ev)->detail) held = 0;
-            bloodcast_key_up(w, &keyboard, ((xcb_key_release_event_t *)ev)->detail);
+            bloodcast_key_up(w, bloodcast_x_keyboard(), ((xcb_key_release_event_t *)ev)->detail);
             break;
         case XCB_FOCUS_IN: case XCB_FOCUS_OUT: {
             xcb_focus_in_event_t *f = (void *)ev;
@@ -1059,7 +764,7 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         case XCB_MOTION_NOTIFY: {
             xcb_motion_notify_event_t *m = (void *)ev;
             if (carried(w, m->root_x, m->root_y)) break;
-            bloodcast_push_point(w, EV_MOVE, bloodcast_keyboard_mods(&keyboard), inside(w, m->event_x), inside(w, m->event_y));
+            bloodcast_push_point(w, EV_MOVE, bloodcast_keyboard_mods(bloodcast_x_keyboard()), inside(w, m->event_x), inside(w, m->event_y));
             bloodcast_over(w, true, inside(w, m->event_x), inside(w, m->event_y));
             break;
         }
@@ -1107,12 +812,12 @@ static xcb_window_t about(const xcb_generic_event_t *ev) {
 void bloodcast_x_rescale(void) {
     for (Window **w = bloodcast_windows(); *w; w++) {
         if ((*w)->with != &bloodcast_x11) continue;
-        Box on = {};
-        bool primary, there = ((XWindow *)(*w)->own)->mapped && monitor_box(*w, false, &on, &primary);
+        XBox on = {};
+        bool primary, there = ((XWindow *)(*w)->own)->mapped && bloodcast_x_display_of(*w, false, &on, &primary);
         // One that is not shown gets that of its display when it is.
         float was = (*w)->scale, scale = (there ? bloodcast_x_scale_at(on.x, on.y) : bloodcast_x_scale()) * bloodcast_x_shrink(*w);
         if (scale == was) continue;
-        if (there) make_room(*w, on, on);
+        if (there) bloodcast_x_make_room(*w, on, on);
         else bloodcast_window_sized(*w, (*w)->w_pt, (*w)->h_pt, scale);
         // Its corner stays where it is.
         (*w)->x *= was / (*w)->scale, (*w)->y *= was / (*w)->scale;
@@ -1123,7 +828,7 @@ void bloodcast_x_rescale(void) {
 void bloodcast_x_event(xcb_generic_event_t *ev) {
     uint8_t type = ev->response_type & 0x7F;
     if (type == 0) return; // An error. Windows of others come and go while we look at them.
-    if (xkb_event && type == xkb_event) return keyboard_event(ev);
+    if (bloodcast_x_keyboard_event(ev)) return;
     if (type == XCB_BUTTON_PRESS && under && ((xcb_button_press_event_t *)ev)->event == under) return clicked_somewhere();
     if (type == XCB_GE_GENERIC && input_opcode && ((xcb_ge_generic_event_t *)ev)->extension == input_opcode) return pointer_event(ev);
     if (type == XCB_PROPERTY_NOTIFY && ((xcb_property_notify_event_t *)ev)->window == screen->root && ((xcb_property_notify_event_t *)ev)->atom == XCB_ATOM_RESOURCE_MANAGER) {
@@ -1185,13 +890,8 @@ xcb_connection_t *bloodcast_x(void) {
         fixes_event = there->first_event;
         free(xcb_xfixes_query_version_reply(x, xcb_xfixes_query_version(x, 5, 0), NULL));
     }
-    there = xcb_get_extension_data(x, &xcb_randr_id);
-    if (there && there->present) {
-        xcb_randr_query_version_reply_t *got = xcb_randr_query_version_reply(x, xcb_randr_query_version(x, 1, 5), NULL);
-        if (got && (got->major_version > 1 || got->minor_version >= 5)) randr_event = there->first_event;
-        free(got);
-    }
-    open_keyboard();
+    bloodcast_x_open_displays(x, screen);
+    bloodcast_x_open_keyboard(x, screen);
     open_pointer();
     bloodcast_watch(xcb_get_file_descriptor(x), x_ready, NULL);
     bloodcast_each_turn(process);

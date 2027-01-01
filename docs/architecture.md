@@ -211,6 +211,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
 | `native/linux/text.c`, `native/linux/text_order.c` | Fonts, and the letters drawn with them; what kind of letter each one is, and the order of a line with words that run from right to left |
+| `native/linux/x11.c` and its `_keyboard`, `_displays` | Our windows and the pointer on X11; the keyboard there; which display a window is on. `x11.h` says what they share |
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin`, `_wlr` | The same on X11, on Sway, i3 and Hyprland, on KDE, and on labwc, Wayfire and the like |
 | `native/mac/files_mac.m`, `native/mac/file_kinds.inc` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look; what kind of file something is |
 | `native/mac/own_list.inc` | The names of all files without Spotlight: listed side by side, kept in a file, and only folders that changed are read again |
