@@ -1,0 +1,95 @@
+/// Everyday orders in Italian, Portuguese, Dutch and Japanese.
+namespace bloodcast
+
+priv fn local_speech_wrong(code: str, pairs: Vec<(str, str)>) -> str {
+    let app = State { tongue: Tongue { code: code.clone() } }
+    learn_speeches(mut app)
+    let speech = speech_of(code, speech_text(code))
+    let wrong = ""
+    for (typed, want) in pairs {
+        for q in [typed.clone(), plain(typed)] {
+            let got = asked_in_speech(speech, q) ?? "none"
+            if got != want || as_asked(app, q) != want { wrong.push("$q: $got, not $want\n") }
+        }
+    }
+    wrong
+}
+
+test "orders in Italian" {
+    assert local_speech_wrong("it", [
+        ("svuota il cestino", "empty trash"),
+        ("svuota cestino", "empty trash"),
+        ("blocca lo schermo", "lock screen"),
+        ("modalita scura", "dark mode"),
+        ("attiva la modalita scura", "turn on dark mode"),
+        ("disattiva la modalita scura", "turn off dark mode"),
+        ("alza il volume", "volume up"),
+        ("abbassa il volume", "volume down"),
+        ("muto", "mute"),
+        ("riavvia il mac", "restart"),
+        ("spegni il mac", "shut down"),
+        ("sospendi", "sleep"),
+        ("cronologia appunti", "clipboard history"),
+        ("impostazioni", "settings"),
+    ]) == ""
+}
+
+test "orders in Portuguese" {
+    assert local_speech_wrong("pt", [
+        ("esvaziar a lixeira", "empty trash"),
+        ("esvaziar o lixo", "empty trash"),
+        ("bloquear a tela", "lock screen"),
+        ("bloquear o ecra", "lock screen"),
+        ("modo escuro", "dark mode"),
+        ("ativar modo escuro", "turn on dark mode"),
+        ("desligar modo escuro", "turn off dark mode"),
+        ("aumentar o volume", "volume up"),
+        ("diminuir volume", "volume down"),
+        ("silenciar", "mute"),
+        ("reiniciar o mac", "restart"),
+        ("desligar o mac", "shut down"),
+        ("suspender", "sleep"),
+        ("area de transferencia", "clipboard history"),
+    ]) == ""
+}
+
+test "orders in Dutch" {
+    assert local_speech_wrong("nl", [
+        ("prullenbak leegmaken", "empty trash"),
+        ("leeg prullenbak", "empty trash"),
+        ("scherm vergrendelen", "lock screen"),
+        ("donkere modus", "dark mode"),
+        ("zet donkere modus aan", "turn on dark mode"),
+        ("zet donkere modus uit", "turn off dark mode"),
+        ("volume omhoog", "volume up"),
+        ("volume omlaag", "volume down"),
+        ("dempen", "mute"),
+        ("herstart de mac", "restart"),
+        ("zet de mac uit", "shut down"),
+        ("slaapstand", "sleep"),
+        ("klembordgeschiedenis", "clipboard history"),
+    ]) == ""
+}
+
+test "orders in Japanese" {
+    assert local_speech_wrong("ja", [
+        ("ゴミ箱を空にする", "empty trash"),
+        ("画面をロック", "lock screen"),
+        ("ダークモード", "dark mode"),
+        ("音量を上げる", "volume up"),
+        ("音量を下げる", "volume down"),
+        ("ミュート", "mute"),
+        ("再起動", "restart"),
+        ("シャットダウン", "shut down"),
+        ("スリープ", "sleep"),
+        ("クリップボード履歴", "clipboard history"),
+    ]) == ""
+}
+
+test "English words that are also Italian, Portuguese, Dutch or Japanese stay English" {
+    for code in ["it", "pt", "nl", "ja"] {
+        let app = State { tongue: Tongue { code: code.clone() } }
+        learn_speeches(mut app)
+        for q in ["open mail", "mail", "notes", "files"] { assert as_asked(app, q) == q }
+    }
+}

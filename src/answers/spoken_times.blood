@@ -6,8 +6,10 @@ priv fn counted_words(code: str) -> str {
     let (ones, tens) = match code {
         "de" => ("null eins,ein,eine,einen,einem,einer zwei,zwo drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn", "zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig")
         "fr" => ("zéro un,une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf", "vingt trente quarante cinquante soixante soixante quatre-vingt quatre-vingt")
+        "it" | "pt" | "nl" | "ja" => ("", "")
         _ => ("cero uno,un,una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve", "veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa")
     }
+    if ones.len() == 0u64 { return "" }
     let small = ones.split(" ")
     let out = ""
     for i in 0..20u64 { out.push("$i = ${small[i].replace(",", ", ")}\n") }

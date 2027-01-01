@@ -1,4 +1,4 @@
-/// Questions typed in German, French and Spanish: Wecker um halb acht, 100 euros en dollars, cuántos días faltan para Navidad.
+/// Questions typed in German, French, Spanish, Italian, Portuguese, Dutch and Japanese: Wecker um halb acht, 100 euros en dollars, svuota il cestino, onryou wo ageru.
 /// Each becomes the English one that Bloodcast answers, and only when all of it is understood. What a language says is one text,
 /// such as `GERMAN`: the names of its days, units and places, and sentences with `{gaps}` behind the English ones they stand for.
 namespace bloodcast
@@ -397,7 +397,7 @@ priv fn is_english(typed: str, m: Moment) -> bool {
 }
 
 /// The languages other than English and Chinese that questions can be asked in.
-priv const SPEECHES: str = "ro|de|fr|es"
+priv const SPEECHES: str = "ro|de|fr|es|it|pt|nl|ja"
 
 priv fn bare_code(code: str) -> str { code.replace("_", "-").replace(".", "-").split("-")[0u64].clone() }
 
@@ -416,6 +416,10 @@ priv fn speech_text(code: str) -> str {
         "de" => GERMAN
         "fr" => FRENCH
         "es" => SPANISH
+        "it" => ITALIAN
+        "pt" => PORTUGUESE
+        "nl" => DUTCH
+        "ja" => JAPANESE
         _ => ""
     }
 }
