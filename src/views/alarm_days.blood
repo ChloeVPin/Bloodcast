@@ -1,89 +1,183 @@
 /// Days beside `alarm` in the languages that have the same word for it: alarm maandag 8:00, alarm varje dag 7:30.
 namespace bloodcast
 
-/// Without their marks. Those of other languages are in `Speech`, which has to be one of the user's.
-priv const ALARM_DAYS: [(str, str); 10] = [
-    ("monday", "maandag|montag|mandag|poniedzialek|poniedzialku|pondeli|pondelok|ponedjeljak|ponedeljek|pazartesi|senin|isnin")
-    ("tuesday", "dinsdag|dienstag|tirsdag|tisdag|wtorek|wtorku|utery|utorok|utorak|torek|sali|selasa")
-    ("wednesday", "woensdag|mittwoch|onsdag|sroda|srode|srody|streda|stredu|srijeda|srijedu|sreda|sredo|carsamba|rabu")
-    ("thursday", "donderdag|donnerstag|torsdag|czwartek|czwartku|ctvrtek|stvrtok|cetvrtak|cetrtek|persembe|kamis|khamis")
-    ("friday", "vrijdag|freitag|fredag|piatek|piatku|patek|piatok|petak|petek|cuma|jumat|jumaat")
-    ("saturday", "zaterdag|samstag|sonnabend|lordag|sobota|sobote|soboty|sobotu|subota|subotu|soboto|cumartesi|sabtu")
-    ("sunday", "zondag|sonntag|sondag|niedziela|niedziele|niedzieli|nedele|nedeli|nedela|nedelu|nedjelja|nedjelju|nedelja|nedeljo|pazar|minggu|ahad")
-    ("tomorrow", "morgen|imorgon|imorgen|jutro|zitra|zajtra|sutra|jutri|yarin|besok|esok")
-    ("day after tomorrow", "overmorgen|ubermorgen|pojutrze|pozitri|pozajtra|prekosutra|lusa")
-    ("weekdays", "werkdagen|doordeweeks|werktags|wochentags|vardagar|hverdager|hverdage")
-]
-/// Names as well, when nobody typed their marks. Then they are a day only beside what is about a time.
-priv const DAYS_OR_NAMES: str = "sali|patek|ahad"
-priv const ALARM_EACH: str = "elke|iedere|jeden|jede|jedes|hver|varje|kazdy|kazda|kazde|kazdego|kazdou|kazdu|svaki|svake|svaku|svakog|vsak|vsako|setiap"
-/// The same with these only, for they mean something else as well.
-priv const ALARM_EACH_PAIRS: str = "her gun|her sabah|her pazartesi|her sali|her carsamba|her persembe|her cuma|her cumartesi|her pazar|alle tage|alle dage|alle dager|alle dagen|alla dagar"
+/// Without their marks, as `Speech` lists them. `each` comes before a day, and with `another` it is a different day, or not each of them.
+priv const MORE_DAYS: str = """
+monday = mandag, poniedzialek, poniedzialku, pondeli, pondelok, ponedjeljak, ponedeljek, pazartesi, senin, isnin
+tuesday = tirsdag, tisdag, wtorek, wtorku, utery, utorok, utorak, torek, sali, selasa
+wednesday = onsdag, sroda, srode, srody, streda, stredu, srijeda, srijedu, sreda, sredo, carsamba, rabu
+thursday = torsdag, czwartek, czwartku, ctvrtek, stvrtok, cetvrtak, cetrtek, persembe, kamis, khamis
+friday = fredag, piatek, piatku, patek, piatok, petak, petek, cuma, jumat, jumaat
+saturday = lordag, sobota, sobote, soboty, sobotu, subota, subotu, soboto, cumartesi, sabtu
+sunday = sondag, niedziela, niedziele, niedzieli, nedele, nedeli, nedela, nedelu, nedjelja, nedjelju, nedelja, nedeljo, pazar, minggu, ahad
+mondays = poniedzialki
+tuesdays = wtorki
+thursdays = czwartki
+fridays = piatki
+yesterday = yesterday
+tomorrow = imorgon, imorgen, jutro, zitra, zajtra, sutra, jutri, yarin, besok, esok
+day after tomorrow = overmorgon, pojutrze, pozitri, pozajtra, prekosutra, lusa
+weekdays = vardagar, hverdager, hverdage, dni robocze, vsedni dny, hafta ici
+weekends = helgen, helger, vikendu, weekendy, weekenden, w weekend, hafta sonu
+every day = varje dag, hver dag, alla dagar, alle dage, alle dager, dagligen, daglig, kazdego dnia, kazdy dzien, codziennie, kazdy den, denne, svaki dan, vsak dan, dnevno, her gun, setiap hari
+every morning = varje morgon, hver morgen, kazdego ranka, kazde rano, svako jutro, vsako jutro, her sabah, setiap pagi
+each = hver, varje, kazdy, kazda, kazde, kazdego, kazdou, kazdu, svaki, svake, svaku, svakog, svako, vsak, vsako, setiap
+another = nasta, naeste, neste, przyszly, przyszla, przyszlym, pristi, buduci, sljedeci, sljedeceg, sledeci, naslednji, haftaya, gelecek, onumuzdeki, depan, week, weken, woche, wochen, vecka, veckor, uke, uker, uge, uger, tydzien, tygodnie, tyden, tydny, tyzden, tjedan, tjedna, nedelju dana, teden, hafta, behalve, uitgezonderd, ausser, utom, undtagen, unntatt, oprocz, krome, okrem, osim, razen, haric, disinda, kecuali, niet, nicht, inte, ikke, nie, eerste, erste, ersten, forste, forsta, pierwszy, pierwsza, prvni, prvy, prvi, ilk, pertama, laatste, sista, siste, sidste, ostatni, ostatnia, posledni, terakhir, andere, zweite, zweiten, annan, annen, anden, varannan, varannen, druga, drugi, druhy, druhou
+"""
+/// What is said of working days in English, and days by their letters. These are days wherever they stand.
+priv const SHORT_DAYS: str = """
+weekdays = every business day, every working day, business days, working days, work days, m-f, pon-pt, po-pa, pon-pet, man-fre
+monday wednesday friday = m/w/f, m-w-f, mwf
+tuesday thursday = tu/th, t/th, tth
+"""
+/// `except` in the languages whose days are in `Speech`.
+priv const EXCEPT: str = "sauf|excepto|exceto|tranne|eccetto|salvo"
+/// Before a day in English.
+priv const WHICH_DAY: str = "alternate|biweekly|fortnightly|first|second|third|last"
 /// What makes more than a name of Elke.
-priv const AFTER_ELKE: str = "week|weken|weekend|maand|jaar|uur|avond|middag|nacht|werkdag|eerste|tweede|derde|vierde|laatste|andere|paar"
-priv const ALARM_DAILY: str = "dagelijks|taglich|dagligen|daglig|codziennie|denne|dnevno"
-priv const A_MORNING: str = "morgen|morgon|ochtend|rano|jutro|sabah|pagi"
+priv const AFTER_ELKE: str = "weken|weekend|maand|jaar|uur|middag|nacht|werkdag|eerste|tweede|derde|vierde|laatste|andere|paar"
+/// Behind a day these say nothing new.
+priv const A_MORNING: str = "morgen|morgon|ochtend|rano|jutro|sabah|pagi|fruh|tidlig|tidligt|gunu"
 /// Between two days.
 priv const DAY_TO_DAY: str = "tot|bis|til|till|do|az|ile|sampai"
 priv const DAY_AND_DAY: str = "en|und|och|og|a|i|ve|dan"
 /// Before the first of two days.
 priv const DAY_FROM: str = "van|von|od|fran|fra|dari"
-priv const A_DAY: str = "dag|dagen|dagar|dage|dager|tag|tage|dzien|dnia|den|dan|gun|hari"
-priv const ALARM_ON: str = "op|am|pa|w|we|v|ve|u|hari|i"
+priv const A_DAY: str = "dag|dagen|tag|tage|dzien|dnia|den|dan|gun|hari|days"
+priv const ALARM_ON: str = "op|am|pa|w|we|v|ve|u|hari|i|o"
 priv const ALARM_AT: str = "om|um|kl|kl.|o|ob|pukul|jam|saat|u"
-/// With one of these it is another day, or not each of them: next week, except, the first, every other.
-priv const ANOTHER_DAY: str = "volgende|nachste|nachsten|nachster|nasta|naeste|neste|przyszly|przyszla|przyszlym|pristi|buduci|sljedeci|sljedeceg|sledeci|naslednji|haftaya|gelecek|onumuzdeki|depan|week|weken|woche|wochen|vecka|veckor|uke|uker|uge|uger|tydzien|tygodnie|tyden|tydny|tyzden|tjedan|tjedna|nedelju dana|teden|hafta|behalve|uitgezonderd|ausser|utom|undtagen|unntatt|oprocz|krome|okrem|osim|razen|haric|disinda|kecuali|niet|nicht|inte|ikke|nie|eerste|erste|ersten|forste|forsta|pierwszy|pierwsza|prvni|prvy|prvi|ilk|pertama|laatste|letzte|letzten|sista|siste|sidste|ostatni|ostatnia|posledni|terakhir|andere|zweite|zweiten|annan|annen|anden|varannan|varannen|druga|drugi|druhy|druhou"
 /// Of the months behind a number: 8 maart.
 priv const MONTH_STEMS: str = "janu|jan|ocak|stycz|sijec|febr|feb|subat|lutego|unor|velja|maart|mrt|marz|mars|marts|marca|mart|brez|ozuj|apr|nisan|kwiet|dubna|travn|mei|mai|maj|mayis|kvet|svib|juni|juli|jun|jul|czerw|lipca|lipn|cerv|hazir|temmuz|aug|agust|sierp|srpn|koloz|sept|sep|eylul|wrzes|zari|rujn|okto|okt|ekim|pazdz|rijn|listop|nov|kasim|stude|dece|dec|deze|dez|des|aralik|grud|prosin"
 
-/// Monday for maandag, and mondays for måndagar.
-priv fn alarm_day(word: str) -> str {
-    for (english, all) in ALARM_DAYS { if among(word, all) { return english.clone() } }
-    for end in ["s", "en", "ar", "er", "e"] {
-        let bare = without_end(word, end)
-        if bare != word && (bare.ends_with("dag") || bare.ends_with("tag")) { return if alarm_day(bare).len() > 0u64 { "${alarm_day(bare)}s" } else { "" } }
+/// The days of the languages that are in `Speech`, a line for each as there.
+priv struct SpokenDays {
+    /// Of those that say alarm too.
+    read: str = ""
+    /// Every week: montags.
+    weekly: str = ""
+    /// Of the others, which are not read beside it.
+    others: str = ""
+}
+
+/// The lines of `text` behind `from`, up to `to`. Words with marks stand there without them as well.
+priv fn speech_lines(text: str, from: str, to: str) -> str {
+    let at = (text.find(from) ?? return "") + from.len()
+    "${text[at..text.find_from(to, at) ?? text.len()]}\n"
+}
+
+priv fn spoken_days() -> SpokenDays {
+    let out = SpokenDays { read: "$SHORT_DAYS\n$MORE_DAYS\n" }
+    for code in ["de", "nl", "fr", "es", "it", "pt"] {
+        let text = speech_text(code)
+        let at = text.find("[days]\n") ?? continue
+        let all = text[at..text.find_from("\n[halves]", at) ?? text.len()].clone()
+        let each = "each = ${speech_lines(text, "\neach = ", "\n")}"
+        let (days, weekly) = (speech_lines(all, "[weekdays]\n", "\n["), speech_lines(all, "[each_week]\n", "\n["))
+        if among(code, "de|nl") {
+            out.read.push("$each$days${speech_lines(all, "[days]\n", "\n[")}${speech_lines(all, "[again]\n", "\n[")}another = ${speech_lines(text, "\nnext = ", "\n")}another = ${speech_lines(text, "\nlast = ", "\n")}")
+            out.weekly.push(weekly)
+        } else { out.others.push("$each$days$weekly") }
+    }
+    out
+}
+
+/// What stands before the line in `lines` that has `said` in it.
+priv fn day_in(lines: str, said: str) -> str {
+    if said.len() == 0u64 { return "" }
+    let from: u64 = 0
+    while from < lines.len() {
+        let at = lines.find_from(said, from) ?? break
+        let end = at + said.len()
+        from = end
+        if at < 2u64 || lines.byte(at - 1u64) != 32u8 || (lines.byte(at - 2u64) != 44u8 && lines.byte(at - 2u64) != 61u8) || (lines.byte(end) != 44u8 && lines.byte(end) != 10u8) { continue }
+        let start = at
+        while start > 0u64 && lines.byte(start - 1u64) != 10u8 { start -= 1 }
+        return lines[start..lines.find_from(" = ", start) ?? start].clone()
     }
     ""
 }
 
-/// Whether `word` is about a time: a clock, a day, or what stands before one.
-priv fn about_time(word: str) -> bool { word.len() == 0u64 || is_digit(word.byte(0u64)) || alarm_day(word).len() > 0u64 || among(word, "alarm|timer|her|$ALARM_EACH|$ALARM_ON|$ALARM_AT|$DAY_TO_DAY|$DAY_AND_DAY|$DAY_FROM|$A_MORNING") }
+/// The English of `run`, `?` where it is a day that is not read beside alarm, or `""`.
+priv fn SpokenDays.means(d: SpokenDays, run: str) -> str {
+    // Daily is read as English, and todo is a list.
+    if run.len() < 2u64 || among(run, "daily|weekly|every day|every week|weekdays|weekends|todo") { return "" }
+    let day = day_in(d.read, run)
+    if day.len() > 0u64 { return day }
+    let often = day_in(d.weekly, run)
+    if often.len() > 0u64 { return "${often}s" }
+    // Måndagar
+    for end in ["s", "en", "ar", "er", "e"] {
+        let one = without_end(run, end)
+        if one != run && one.ends_with("dag") { if day_in(MORE_DAYS, one).len() > 0u64 { return "${day_in(MORE_DAYS, one)}s" } }
+    }
+    if among(run, EXCEPT) || english_of(RO_WEEKDAYS, run) is .Some(_) || day_in(d.others, run).len() > 0u64 { "?" } else { "" }
+}
 
-/// The words of an alarm in small letters without marks, and the English of each that is a day.
+/// The words of an alarm, those of one day together.
 struct DayWords {
+    said: Vec<str> = []
+    /// In small letters without marks.
     bare: Vec<str> = []
-    days: Vec<str> = []
+    /// The English of each that is about a day, `each`, `another`, or `?` where it is not read.
+    means: Vec<str> = []
 }
 
 priv fn DayWords.word(w: DayWords, at: u64) -> str { if at < w.bare.len() { w.bare[at].clone() } else { "" } }
-priv fn DayWords.is_day(w: DayWords, at: u64) -> bool { at < w.days.len() && w.days[at].len() > 0u64 }
-/// Whether `each` is at `at`, with a day or a morning behind it.
-priv fn DayWords.each(w: DayWords, at: u64) -> bool { among("${w.word(at)} ${w.word(at + 1u64)}", ALARM_EACH_PAIRS) || (among(w.word(at), ALARM_EACH) && (w.is_day(at + 1u64) || among(w.word(at + 1u64), "$A_DAY|$A_MORNING"))) }
+priv fn DayWords.is_day(w: DayWords, at: u64) -> bool { at < w.means.len() && w.means[at].len() > 0u64 && !among(w.means[at], "each|another|?") }
+/// Whether `each` is at `at`, with a day behind it: elke maandag, setiap hari senin.
+priv fn DayWords.each(w: DayWords, at: u64) -> bool { w.is_day(at + 1u64) && (w.word(at) == "her" || among(w.means[at], "each|every day|every week")) }
+
+/// Whether what is at `at` is about a time: a clock, a day, or what stands before one.
+priv fn DayWords.about_time(w: DayWords, at: u64) -> bool {
+    let word = w.word(at)
+    word.len() > 0u64 && (is_digit(word.byte(0u64)) || w.means[at].len() > 0u64 || among(word, "alarm|timer|her|$ALARM_ON|$ALARM_AT|$DAY_TO_DAY|$DAY_AND_DAY|$DAY_FROM|$A_MORNING"))
+}
 
 priv fn day_words(words: Vec<str>) -> DayWords {
-    let out = DayWords { bare: [lower_word(plain(w)).replace(",", "") for w in words] }
-    for i in 0..words.len() {
-        let day = alarm_day(out.bare[i])
-        let (before, next) = (if i > 0u64 { out.word(i - 1u64) } else { "" }, out.word(i + 1u64))
-        let named = among(lower_word(words[i]), DAYS_OR_NAMES) && !about_time(before) && !(next.len() > 0u64 && about_time(next))
-        // In Turkish it is yours as well.
-        if named || (out.bare[i] == "senin" && !about_time(next) && next != "depan") { day = "" }
-        out.days.push(day)
+    let known = spoken_days()
+    let bare: Vec<str> = [lower_word(plain(w)).replace(",", "") for w in words]
+    let w = DayWords {}
+    let i: u64 = 0
+    while i < words.len() {
+        let n = std.num.min<u64>(3u64, words.len() - i)
+        let means = ""
+        loop {
+            let run = joined_words(bare, i, i + n)
+            means = known.means(run)
+            if n == 1u64 || means.len() > 0u64 { break }
+            n -= 1
+        }
+        w.said.push(joined_words(words, i, i + n))
+        w.bare.push(joined_words(bare, i, i + n))
+        w.means.push(means)
+        i += n
     }
-    out
+    // One day alone is a name: call Domingo, feed Patek. In Turkish senin is yours as well.
+    let about: Vec<bool> = [w.about_time(i) for i in 0..w.bare.len()]
+    for i in 0..w.bare.len() {
+        let one = w.means[i] == "?" || (w.means[i] != "every day" && (w.means[i].ends_with("day") || w.means[i].ends_with("tomorrow")))
+        let before = i > 0u64 && about[i - 1u64]
+        let last = i + 1u64 == about.len()
+        if one && (last || !about[i + 1u64]) && (!before || (w.bare[i] == "senin" && !last)) && day_in(SHORT_DAYS, w.bare[i]).len() == 0u64 { w.means[i] = "" }
+    }
+    w
 }
 
 /// Whether more is said about the days than is understood. No alarm is better than one on a wrong day.
 priv fn DayWords.says_more(w: DayWords) -> bool {
     let daily = false
-    for i in 0..w.bare.len() { if w.is_day(i) || w.each(i) || among(w.word(i), ALARM_DAILY) { daily = true } }
+    for i in 0..w.bare.len() { if w.is_day(i) { daily = true } }
     for i in 0..w.bare.len() {
-        let (word, next) = (w.word(i), w.word(i + 1u64))
-        if among(word, ALARM_EACH) && !w.each(i) && (word != "elke" || (next.len() > 0u64 && is_digit(next.byte(0u64))) || among(next, AFTER_ELKE)) { return true }
+        let (word, next, means) = (w.word(i), w.word(i + 1u64), w.means[i].clone())
+        if means == "?" || means.contains("yesterday") || means.starts_with("next ") || means.starts_with("last ") { return true }
+        if means == "each" && !w.each(i) && (!among(word, "elke|elk") || (next.len() > 0u64 && is_digit(next.byte(0u64))) || among(next, AFTER_ELKE)) { return true }
         // Every week or every Sunday
         if word == "setiap" && next == "minggu" { return true }
-        if daily && (among(word, ANOTHER_DAY) || (all_digits(word) && MONTH_STEMS.split("|").any(|m| next.starts_with(m)))) { return true }
-        if w.is_day(i + 1u64) && ((among(word, DAY_TO_DAY) && !(i > 0u64 && w.is_day(i - 1u64))) || (among(word, DAY_FROM) && !among(w.word(i + 2u64), DAY_TO_DAY)) || among(word, "vanaf|ab|co") || (word == "de" && i > 0u64 && w.word(i - 1u64) == "om")) { return true }
+        if means == "another" && (daily || among(next, A_DAY)) { return true }
+        if among(word, WHICH_DAY) && !(i > 0u64 && among(w.word(i - 1u64), "every|each")) && (w.is_day(i + 1u64) || one_day(next) > 0i64 || next == "days") { return true }
+        if daily && all_digits(word) && MONTH_STEMS.split("|").any(|m| next.starts_with(m)) { return true }
+        if w.is_day(i + 1u64) && ((among(word, DAY_TO_DAY) && !(i > 0u64 && w.is_day(i - 1u64))) || (among(word, DAY_FROM) && !next.contains(" ") && !among(w.word(i + 2u64), DAY_TO_DAY)) || among(word, "vanaf|ab|co")) { return true }
+        if word == "de" && i > 0u64 && w.word(i - 1u64) == "om" && (w.is_day(i + 1u64) || among(next, "dag|week|maand")) { return true }
     }
     false
 }
@@ -91,18 +185,18 @@ priv fn DayWords.says_more(w: DayWords) -> bool {
 /// `words` with such days in English, when they ask for an alarm, or none when more is said than is understood.
 priv fn with_english_days(words: Vec<str>) -> Vec<str> {
     if !words.any(|w| among(w, "alarm")) && !(words.any(|w| among(w, "timer")) && words.any(|w| has_clock(w))) { return words.clone() }
+    if !words.any(|w| !among(w, "alarm|at") && !is_digit(w.byte(0u64))) { return words.clone() }
     let w = day_words(words)
     if w.says_more() { return [] }
     let out: Vec<str> = []
-    for i in 0..words.len() {
+    for i in 0..w.bare.len() {
         let (word, next) = (w.word(i), w.word(i + 1u64))
         let to_day = w.is_day(i + 1u64)
-        let after_each = i > 0u64 && w.each(i - 1u64)
         let after_day = i > 0u64 && w.is_day(i - 1u64)
-        if after_each && among(word, A_DAY) { if !to_day { out.push("day") } } else if after_each && among(word, A_MORNING) { out.push("morning") } else if after_day && among(word, "$A_MORNING|fruh|tidlig|tidligt|gunu") && !to_day { continue } else if w.is_day(i) { for part in w.days[i].split(" ") { out.push(part.clone()) } } else if among(word, ALARM_DAILY) {
-            out.push("every")
-            out.push("day")
-        } else if w.each(i) { out.push("every") } else if after_day && to_day && among(word, DAY_TO_DAY) { out.push("to") } else if after_day && to_day && among(word, DAY_AND_DAY) { out.push("and") } else if among(word, ALARM_AT) && next.len() > 0u64 && is_digit(next.byte(0u64)) { out.push("at") } else if !(among(word, "$ALARM_ON|$DAY_FROM") && to_day) { out.push(words[i].clone()) }
+        if after_day && among(word, A_MORNING) && !to_day { continue }
+        if among(word, "$ALARM_ON|$DAY_FROM") && (to_day || w.each(i + 1u64)) && !(after_day && among(word, DAY_AND_DAY)) { continue }
+        let to = if w.each(i) { "every" } else if w.is_day(i) { w.means[i].clone() } else if after_day && to_day && among(word, DAY_TO_DAY) { "to" } else if after_day && to_day && among(word, DAY_AND_DAY) { "and" } else if among(word, ALARM_AT) && next.len() > 0u64 && is_digit(next.byte(0u64)) { "at" } else { w.said[i].clone() }
+        for part in to.split(" ") { out.push(part.clone()) }
     }
     out
 }

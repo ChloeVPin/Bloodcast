@@ -5,6 +5,7 @@ namespace bloodcast
 priv const EVERY_DAY: i64 = 127
 priv const WORKDAYS: i64 = 31
 priv const WEEKEND: i64 = 96
+priv const DAILY: str = "daily|everyday|nightly"
 priv const SPANS: str = "second|seconds|minute|minutes|min|mins|hour|hours|day|days|weekday|weekdays|workday|workdays|weekend|weekends|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|week|weeks|month|months|quarter|quarters|year|years"
 
 /// What a query says about coming again.
@@ -130,7 +131,7 @@ priv fn days_alone(words: Vec<str>, i: u64, before: str) -> DaysSaid {
     let next = bare_word(words, i + 1u64)
     if among(w, "weekdays|workdays|weekends") || days_bit(w) > 0 { return days_said(words, i) }
     if among(before, OWN_THING) { return DaysSaid {} }
-    if among(w, "daily|everyday") { return DaysSaid { bits: EVERY_DAY, took: 1 } }
+    if among(w, DAILY) { return DaysSaid { bits: EVERY_DAY, took: 1 } }
     if among(w, "all") && among(next, "days|week") { return DaysSaid { bits: EVERY_DAY, took: 2 } }
     if among(w, "weekend|weekday|workday") && among(next, ALARM_WORDS) { return DaysSaid { bits: if among(w, "weekend") { WEEKEND } else { WORKDAYS }, took: 1 } }
     if among(w, "weekly") {
@@ -168,7 +169,7 @@ priv fn said_again(asked: Vec<str>) -> Again {
             let from = one_day(w)
             if from > 0i64 && from & (from - 1i64) == 0i64 { bits = day_range(from, alone.bits & ~from) }
         }
-        if bits > 0 && !among(w, "daily|everyday") { a.sure = true } else if bits == 0 && among(w, "every|each") {
+        if bits > 0 && !among(w, DAILY) { a.sure = true } else if bits == 0 && among(w, "every|each") {
             took = 2
             if among(next, "single") && i + 2u64 < n {
                 took = 3

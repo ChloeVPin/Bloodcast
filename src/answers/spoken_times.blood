@@ -381,7 +381,7 @@ pub fn Spoken.day(mut q: Spoken, s: Speech) -> Option<str> {
 }
 
 /// Read the days on which something comes again: jeden Montag und Mittwoch, montags, en semaine, de lunes a viernes.
-priv fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
+pub fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
     if q.named(s, "again") is .Some(to) { return .Some(to) }
     let start = q.at
     let each = q.takes(s, "each")
@@ -400,7 +400,16 @@ priv fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
             q.at = end
             break
         }
-        sure = sure || often is .Some(_)
+        if often is .Some(_) {
+            // Le lundi 4 janvier is one day.
+            let behind = q.at
+            if q.date(s) is .Some(_) {
+                q.at = start
+                return .None
+            }
+            q.at = behind
+            sure = true
+        }
         days.push(day.clone())
         if days.len() == 1u64 && q.takes(s, "until") { if q.named(s, "weekdays") is .Some(to) { return .Some("every $day to $to") } }
         let after = q.at

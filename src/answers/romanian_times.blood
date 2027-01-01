@@ -149,8 +149,8 @@ pub fn Romanian.clock(mut r: Romanian, bare: bool) -> Option<str> {
 /// Read the days on which something comes again: în fiecare luni și joi, lunea, de luni până vineri, luni-vineri.
 pub fn Romanian.repeat(mut r: Romanian) -> Option<str> {
     if r.takes("zilnic|zilnica|in fiecare zi|fiecare zi") { return .Some("every day") }
-    if r.takes("in zilele lucratoare|in timpul saptamanii|in cursul saptamanii|in zilele de lucru") { return .Some("weekdays") }
-    if r.takes("in fiecare weekend|fiecare weekend|in weekend|in weekenduri|in weekend-uri|la sfarsit de saptamana|la sfarsitul saptamanii") { return .Some("weekends") }
+    if r.takes("in zilele lucratoare|in timpul saptamanii|in cursul saptamanii|in zilele de lucru|l-v|lu-vi") { return .Some("weekdays") }
+    if r.takes("weekend|in fiecare weekend|fiecare weekend|in weekend|in weekenduri|in weekend-uri|la sfarsit de saptamana|la sfarsitul saptamanii") { return .Some("weekends") }
     if r.takes("in fiecare dimineata") { return .Some("every morning") }
     if r.takes("in fiecare seara") { return .Some("every evening") }
     let start = r.at
@@ -270,6 +270,13 @@ pub fn Romanian.time_and_name(mut r: Romanian, bare: bool) -> Option<(str, str)>
                 let whole = SaidTime { day: t.day.clone(), half: t.half.clone(), again: t.again.clone() }
                 r.at = i
                 if r.fill(mut whole) && r.done() { return .Some((whole.english(), joined_words(r.own, name, i))) }
+            }
+        }
+        if t.clock.len() > 0u64 && t.day.len() + t.again.len() == 0u64 {
+            for i in name + 1u64..n {
+                let whole = SaidTime { clock: t.clock.clone(), half: t.half.clone() }
+                r.at = i
+                if r.fill(mut whole) && r.done() && whole.day.len() + whole.again.len() > 0u64 { return .Some((whole.english(), joined_words(r.own, name, i))) }
             }
         }
         r.at = name

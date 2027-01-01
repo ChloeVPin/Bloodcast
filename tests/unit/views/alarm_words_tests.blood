@@ -91,3 +91,19 @@ test "a word that is a day elsewhere stays in a name" {
     assert wrong_rings([("alarm 17:00 call Elke", "17:00 call Elke"), ("alarm 17:00 Elke anrufen", "17:00 Elke anrufen"), ("alarm 7:30 check her tag", "07:30 +1 check her tag"), ("alarm 7:30 clean her den", "07:30 +1 clean her den"), ("alarm 9:00 call Sali", "09:00 +1 call Sali"), ("alarm 9:00 feed Patek", "09:00 +1 feed Patek"), ("alarm 8:00 senin doğum günün", "08:00 +1 senin doğum günün"), ("timer 5 min morgen", "5 minutes morgen"), ("timer 10 min Elke", "10 minutes Elke")
         ("alarm salı 9:00", "09:00 +6"), ("alarm sali 9:00", "09:00 +6"), ("alarm 9:00 pátek", "09:00 +2"), ("alarm senin jam 7:00", "07:00 +5"), ("alarm her pazar 9:00", "09:00 *64"), ("alarm pazar günü 9:00", "09:00 +4"), ("alarm morgen früh 7:00", "07:00 +1"), ("alarm von Montag bis Freitag 9:00", "09:00 *31"), ("alarm od poniedziałku do piątku 9:00", "09:00 *31"), ("alarm setiap hari senin 7:00", "07:00 *1"), ("alarm alla dagar 7:30", "07:30 *127"), ("alarm 7:30 her salı", "07:30 *2"), ("alarm 7:30 her sali", "07:30 *2"), ("alarm overmorgen 8:00", "08:00 +2"), ("alarm übermorgen 8:00", "08:00 +2")]) == ""
 }
+
+test "an alarm whose days were not read is none, and does not take them for its name" {
+    for q in ["alarm yesterday 8:00", "alarm 7:30 for 5 days", "alarm first monday 8:00", "alarm biweekly monday 8:00", "alarm co drugi dzień 7:30", "alarm varannan dag 7:30", "alarm lundi 8:00", "alarm toda segunda 8:00"] { assert "$q ${rings(q)}" == "$q none" }
+    assert wrong_rings([("alarm m-f 7:30", "07:30 *31"), ("alarm 7:30 m-f gym", "07:30 *31 gym"), ("alarm m/w/f 7:30", "07:30 *21"), ("alarm tu/th 7:30", "07:30 *10"), ("alarm every business day 7:30", "07:30 *31"), ("alarm nightly 22:00", "22:00 *127"), ("alarm w każdy poniedziałek 8:00", "08:00 *1"), ("alarm w dni robocze 7:30", "07:30 *31"), ("alarm od poniedziałku do piątku 7:30", "07:30 *31"), ("alarm mån-fre 7:30", "07:30 *31"), ("alarm hafta içi 7:30", "07:30 *31"), ("alarm i övermorgon 8:00", "08:00 +2"), ("alarm pojutrze 8:00", "08:00 +2")
+        ("alarm 7:30 t-shirt", "07:30 +1 t-shirt"), ("alarm 7:30 day care", "07:30 +1 day care"), ("alarm 7:30 co working", "07:30 +1 co working"), ("alarm 7:30 say no", "07:30 +1 say no"), ("alarm 7:30 first date", "07:30 +1 first date"), ("remind me at 17:00 about lundi", "17:00 lundi")]) == ""
+}
+
+test "a day of a language that nobody here speaks is a name, unless it stands beside a clock or another day" {
+    for name in ["call Domingo", "alternate route", "second call", "call Marti", "todo list", "meet Cada", "call Montag", "walk with Tous", "last call", "call Sam"] { assert "$name ${rings("alarm 7:30 $name")}" == "$name 07:30 +1 $name" }
+    for q in ["alarm domingo 8:00", "alarm 7:30 yoga chaque lundi", "alarm cada dos días 7:30", "alarm 7:30 alternate days", "alarm biweekly friday 7:30", "alarm marti 8:00", "alarm sauf dimanche 7:30", "alarm om de dag 7:30", "alarm 7:30 yoga om de week", "pe alarm ,", ", alarm , ,"] { assert "$q ${rings(q)}" == "$q none" }
+    for (code, q, want) in [("es", "alarm 7:30 call Domingo", "none"), ("de", "alarm 7:30 call Montag", "07:30 +5 call"), ("ro", "alarm 7:30 call Marti", "none")] {
+        let app = State { tongue: Tongue { also: [code.clone()] } }
+        learn_speeches(mut app)
+        assert "$code ${rings(as_asked(app, q))}" == "$code $want"
+    }
+}

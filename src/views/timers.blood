@@ -232,6 +232,13 @@ priv fn pomodoro(words: Vec<str>, from: u64) -> Vec<Timer> {
 /// The alarms that `query` asks for: `alarm 7am`, `remind me to call on friday at 5pm`, `5pm reminder`. There are two when
 /// it can be in the morning and in the evening. A reminder does with a day alone.
 pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
+    let got = alarms_in(query, m)
+    // For 5 days
+    if find_ci("remind", query, 0u64) is .None { got.retain(|t| !lone_span_of_days(t.name)) }
+    got
+}
+
+priv fn alarms_in(query: str, m: Moment) -> Vec<Timer> {
     let none: Vec<Timer> = []
     if query.len() > MAX_ASKED { return none }
     let words = asked_words(query)
@@ -335,6 +342,7 @@ priv const REMINDED: Vec<i64> = [10, 30, 60]
 
 /// `remind me to call Ada`, as long as no time is said.
 priv fn open_reminder(query: str) -> Vec<Timer> {
+    if find_ci("remind", query, 0u64) is .None { return [] }
     let words = asked_words(query)
     let n = words.len()
     if n < 2u64 || query.len() > MAX_ASKED || !among(words[0], "remind") || !among(words[1], "me") { return [] }

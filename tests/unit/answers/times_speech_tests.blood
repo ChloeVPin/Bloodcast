@@ -317,3 +317,28 @@ test "a reminder for a day of the month" {
     assert timed_wrong("pt", [("me lembre dia 1 de pagar", "remind me on the 1st about pagar")]) == ""
     assert timed_wrong("nl", [("herinner me de 1e aan de huur", "remind me on the 1st about huur")]) == ""
 }
+
+/// The alarm that each line asks for in the language `code`, where the day can stand behind a name.
+priv fn alarms_wrong(code: str, pairs: Vec<(str, str)>) -> str {
+    let app = State { tongue: Tongue { code: code.clone() } }
+    learn_speeches(mut app)
+    let wrong = ""
+    for (typed, want) in pairs {
+        for q in [typed.clone(), plain(typed)] {
+            let asked = as_asked(app, q)
+            let got = if (asked_again(asked, in_bucharest()) ?? asked_alarms(asked, in_bucharest())).len() == 0u64 { "none" } else { plain(asked) }
+            if got != plain(want) { wrong.push("$q: $got, not $want\n") }
+        }
+    }
+    wrong
+}
+
+test "an alarm rings on the days that are said, also behind its name" {
+    assert alarms_wrong("de", [("wecker 7:30 yoga montags", "alarm at 7:30 every monday for yoga"), ("wecker an wochentagen um 7:30", "alarm at 7:30 weekdays"), ("wecker immer montags 8:00", "alarm at 8:00 every monday"), ("wecker 7:30 kaffee", "alarm at 7:30 for kaffee"), ("wecker 7:30 nicht vergessen", "alarm at 7:30 for nicht vergessen"), ("wecker 7:30 außer sonntag", "none"), ("wecker alle zwei wochen montag 8:00", "none"), ("wecker mo mi fr 7:30", "none")]) == ""
+    assert alarms_wrong("fr", [("réveil 7h30 yoga le lundi", "alarm at 7:30 every monday for yoga"), ("réveil le lundi à 8h00", "alarm at 8:00 every monday"), ("réveil lundi à 8h00", "alarm monday at 8:00"), ("réveil le lundi 4 janvier à 8h00", "alarm january 4 at 8:00"), ("réveil quotidien à 7h30", "alarm at 7:30 every day"), ("réveil les jours ouvrables à 7h30", "alarm at 7:30 weekdays"), ("réveil à 7H30", "alarm at 7:30"), ("réveil 7h30 sauf dimanche", "none"), ("réveil tous les deux jours à 7h30", "none"), ("réveil un jour sur deux à 7h30", "none")]) == ""
+    assert alarms_wrong("es", [("alarma 7:30 yoga los lunes", "alarm at 7:30 every monday for yoga"), ("alarma 7:30 yoga el lunes", "alarm at 7:30 monday for yoga"), ("alarma diaria a las 7:30", "alarm at 7:30 every day"), ("alarma los días hábiles a las 7:30", "alarm at 7:30 weekdays"), ("alarma cada dos días a las 7:30", "none"), ("alarma 7:30 excepto domingos", "none"), ("alarma un día sí y otro no a las 7:30", "none"), ("alarma días alternos a las 7:30", "none")]) == ""
+    assert alarms_wrong("it", [("sveglia il lunedì alle 8:00", "alarm at 8:00 every monday"), ("sveglia di domenica alle 9:00", "alarm at 9:00 every sunday"), ("sveglia tutti i sabati alle 9:00", "alarm at 9:00 every saturday"), ("sveglia il lunedì 4 gennaio alle 8:00", "alarm january 4 at 8:00"), ("sveglia nel weekend alle 9:00", "alarm at 9:00 weekends"), ("sveglia giornaliera alle 7:30", "alarm at 7:30 every day"), ("sveglia 7:30 tranne domenica", "none"), ("sveglia 7:30 un giorno sì e uno no", "none")]) == ""
+    assert alarms_wrong("pt", [("alarme toda segunda às 8:00", "alarm at 8:00 every monday"), ("alarme todo sábado às 8:00", "alarm at 8:00 every saturday"), ("alarme toda terça e quinta às 7:00", "alarm at 7:00 every tuesday and thursday"), ("alarme diário às 7:30", "alarm at 7:30 every day"), ("alarme nos dias de semana às 7:30", "alarm at 7:30 weekdays"), ("alarme aos fins de semana às 9:00", "alarm at 9:00 weekends"), ("alarme todo mês às 8:00", "none"), ("alarme dia sim dia não às 7:30", "none")]) == ""
+    assert alarms_wrong("nl", [("wekker 7:30 yoga elke maandag", "alarm at 7:30 every monday for yoga"), ("wekker elke werkdag om 7:30", "alarm at 7:30 weekdays"), ("wekker maandag t/m vrijdag 7:30", "alarm at 7:30 every monday to friday"), ("wekker 's ochtends om 7", "alarm at 7am"), ("wekker 7:30 behalve zondag", "none")]) == ""
+    assert alarms_wrong("ro", [("alarma 7:30 yoga luni", "alarm monday at 7:30 for yoga"), ("alarma 7:30 yoga in fiecare luni", "alarm at 7:30 every monday for yoga"), ("alarma weekend la 9:00", "alarm at 9:00 weekends"), ("alarma 7:30 in afara de duminica", "none"), ("alarmă din două în două zile la 7:30", "none")]) == ""
+}

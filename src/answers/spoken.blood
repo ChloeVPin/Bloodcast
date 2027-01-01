@@ -156,6 +156,8 @@ priv fn ends_in_day(said: str) -> bool {
 /// `typed` apart at spaces, hyphens and apostrophes, and between a number and what follows it: 10-Minuten-Timer, d'eau, 7h30, 6u30, 5€.
 pub fn spoken_of(typed: str, code: str) -> Spoken {
     let said = typed.replace("’", "'").replace("¿", "").replace("¡", "").trim()
+    // 's ochtends
+    if code == "nl" { said = " $said".replace(" 's ", " s ").trim() }
     while said.ends_with("?") || (said.ends_with(".") && !ends_in_day(said)) || said.ends_with("!") { said = said[0u64..said.len() - 1u64].trim() }
     let q = Spoken { words: [], own: [], between: [] }
     let chars: Vec<u32> = []
@@ -171,7 +173,7 @@ pub fn spoken_of(typed: str, code: str) -> Spoken {
         let c = chars[i]
         let kind = letter_of(c)
         let hyphen = c == 45u32 && last != .Other && i + 1u64 < chars.len() && letter_of(chars[i + 1u64]) == .Letter
-        let apart = quoted || (last == .Digit && (kind == .Letter || kind == .Sign) && !word.starts_with("#")) || (last == .Sign && kind == .Digit) || (kind == .Digit && (word == "h" || (word == "u" && q.words.len() > 0u64)) && gap.len() == 0u64)
+        let apart = quoted || (last == .Digit && (kind == .Letter || kind == .Sign) && !word.starts_with("#")) || (last == .Sign && kind == .Digit) || (kind == .Digit && (eq_ci(word, "h") || (word == "u" && q.words.len() > 0u64)) && gap.len() == 0u64)
         if (c == 32u32 || hyphen || apart) && word.len() > 0u64 {
             q.push(word, gap, code)
             word = ""
@@ -281,6 +283,8 @@ priv fn Spoken.reads(mut q: Spoken, s: Speech, kind: str) -> Option<Option<str>>
         "coming" => q.clock(s, true)
         "when" => q.when(s, false)
         "alarmed" => q.when(s, true)
+        "later" => q.when(s, false).filter(|t| !t.contains("at ") && (!t.starts_with("in ") || t == "in 2 days"))
+        "again" => q.repeat(s)
         "nth" => q.nth(s)
         "year" => q.year(s)
         _ => return .None
@@ -465,6 +469,46 @@ priv fn leftovers(typed: str, to: str) -> u64 {
     n
 }
 
+/// What asks for an alarm that there is none of, so that no other rings in its place.
+priv const NO_ALARM: str = "alarm every other week"
+priv const EVERY_OTHER: str = "sur deux|uno no|otro no|dias alternos|doua zile"
+/// By themselves they are days: wecker mo mi fr 7:30.
+priv fn day_letters(code: str) -> str {
+    match code {
+        "de" => "mo|di|mi|do|fr|sa|so"
+        "fr" => "lun|mar|mer|jeu|ven|sam|dim"
+        "es" => "lun|mar|mie|jue|vie|sab|dom"
+        "it" => "lun|mar|mer|gio|ven|sab|dom"
+        "pt" => "seg|ter|qua|qui|sex|sab|dom"
+        "nl" => "ma|di|wo|do|vr|za|zo"
+        _ => ""
+    }
+}
+
+priv fn Speech.each_words(s: Speech) -> Vec<str> { if s.code == "ro" { ["fiecare"] } else { s.role("each") } }
+
+priv fn Speech.is_weekday(s: Speech, word: str) -> bool { english_of(if s.code == "ro" { RO_WEEKDAYS.clone() } else { "${s.list("weekdays")}|${s.list("each_week")}" }, word) is .Some(_) }
+
+/// Whether the name in `asked`, which is English already, says more in `s` about when to ring: sauf dimanche, cada dos días, 9 uhr.
+priv fn Speech.says_when(s: Speech, asked: str) -> bool {
+    let reminds = asked.starts_with("remind me about ")
+    if !reminds && !asked.starts_with("alarm ") { return false }
+    let name = bare_words(asked[if reminds { 16u64 } else { (asked.find(" for ") ?? return false) + 5u64 }..], s.code).trim()
+    // A reminder may well be about a Monday.
+    if reminds { return s.each_words().any(|e| name.starts_with("$e ")) }
+    let words = name.split(" ")
+    for i in 1..words.len() { if all_digits(words[i - 1u64]) && s.role("oclock").contains(words[i]) { return true } }
+    s.each_words().any(|e| " $name ".contains(" $e ")) || words.any(|w| s.is_weekday(w) || among(w, "$EXCEPT|ausser|behalve|afara|alle|monatlich|stundlich|lunar")) || words.all(|w| among(w, day_letters(s.code))) || EVERY_OTHER.split("|").any(|e| name.contains(e))
+}
+
+/// Whether `typed` asks for an alarm with a day or a time in `s` that was not read: alarme dia sim dia não às 7:30, alarm 7:30 call Domingo.
+priv fn Speech.leaves_when(s: Speech, typed: str) -> bool {
+    let words = bare_words(typed, s.code).trim().split(" ")
+    if words[0] != "alarm" && !s.role("alarm").contains(words[0]) { return false }
+    for i in 1..words.len() { if s.each_words().contains(words[i]) || (is_digit(words[i].byte(0u64)) && s.role("at").contains(words[i - 1u64])) || (!among(s.code, "de|nl") && s.is_weekday(words[i])) { return true } }
+    false
+}
+
 /// `typed` for all that answers questions: the English of one in another language, or itself.
 pub fn as_asked(s: State, typed: str) -> str {
     let m = moment_of(s)
@@ -484,6 +528,7 @@ pub fn as_asked(s: State, typed: str) -> str {
         for way in ways {
             let got = if speech.code == "ro" { asked_in_romanian(way, "ro") } else { asked_in_speech(speech, way) }
             if got is .Some(to) {
+                if speech.says_when(to) { return NO_ALARM.clone() }
                 let left = leftovers(typed, to)
                 if left == 0u64 { return to }
                 if left < least {
@@ -493,7 +538,7 @@ pub fn as_asked(s: State, typed: str) -> str {
             }
         }
     }
-    best
+    if best == typed && s.tongue.speeches.any(|l| l.leaves_when(typed)) { NO_ALARM.clone() } else { best }
 }
 
 /// The name of an app, a page or an action that begins in one of the languages with what is typed so far: hart, descar, rechn.
