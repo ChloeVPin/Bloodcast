@@ -404,11 +404,11 @@ fn poll_switches(mut s: State) needs { Native } {
 /// Things move, unless the user asked macOS for less motion.
 fn motion_pref() -> ui.MotionPref needs { Native } { if Native.less_motion() == 1u64 { .Instant } else { .Full } }
 
-/// What `fill` wrote, as text.
+/// What `fill` wrote, as text. One name or title that is not written as UTF-8 does not cost the others.
 priv fn text_from(cap: u64, fill: |mut [u8]| -> u64) -> str {
     let bytes = Vec.filled<u8>(cap, 0u8)
     let n = fill(mut bytes)
-    std.text.from_utf8_slice(bytes.view_of()[0u64..n]) ?? ""
+    std.text.from_utf8_lossy(bytes.view_of()[0u64..n])
 }
 
 /// Where each of `paths` leads in truth, in their order: `""` for one that leads to nothing. Nobody waits for a disk that does not

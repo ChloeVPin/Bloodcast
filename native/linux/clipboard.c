@@ -607,9 +607,7 @@ static uint8_t *text_there(size_t most, size_t *len) {
     *len = 0;
     for (int i = 0; i < TEXTS && !text; i++) if (ours ? i == 0 : any_of(all, n, text_kinds[i])) text = read_kind(text_kinds[i], most, len, NULL);
     free_kinds(all, n);
-    // Some count the zero at the end.
-    while (text && *len && !text[*len - 1]) --*len;
-    return text;
+    return (uint8_t *)bloodcast_as_utf8((char *)text, len);
 }
 
 // Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its byte count, 0
@@ -679,8 +677,9 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
         if (!from || from == bloodcast_x_helper()) return 0;
         for (int i = 0; i < 2 && !text && !too_much; i++) text = x_read(XCB_ATOM_PRIMARY, i ? XCB_ATOM_STRING : bloodcast_x_atom("UTF8_STRING"), cap, &len, &too_much);
     }
-    while (len && !text[len - 1]) len--;
-    if (text) memcpy(out, text, len);
+    text = (uint8_t *)bloodcast_as_utf8((char *)text, &len);
+    too_much |= len > cap;
+    if (text && !too_much) memcpy(out, text, len);
     free(text);
     return too_much ? -2 : (int64_t)len;
 }

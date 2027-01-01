@@ -149,7 +149,8 @@ static char *x_class(xcb_window_t window) {
 
 static char *x_title(xcb_window_t window) {
     char *title = bloodcast_x_property(window, bloodcast_x_atom("_NET_WM_NAME"), bloodcast_x_atom("UTF8_STRING"), NULL);
-    return title ? title : bloodcast_x_property(window, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, NULL);
+    size_t len;
+    return title ? title : bloodcast_as_utf8(bloodcast_x_property(window, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, &len), &len);
 }
 
 static uint32_t x_number(xcb_window_t window, const char *name, xcb_atom_t type) {

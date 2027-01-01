@@ -26,8 +26,10 @@ static bool has_atom(xcb_window_t w, const char *list, const char *atom) {
 }
 
 static void text_prop(xcb_window_t w, char *out, size_t cap, const char *first, const char *second) {
-    char *t = bloodcast_x_property(w, ATOM(first), XCB_GET_PROPERTY_TYPE_ANY, NULL);
-    if (!t) t = bloodcast_x_property(w, ATOM(second), XCB_GET_PROPERTY_TYPE_ANY, NULL);
+    size_t len;
+    char *t = bloodcast_x_property(w, ATOM(first), XCB_GET_PROPERTY_TYPE_ANY, &len);
+    if (!t) t = bloodcast_x_property(w, ATOM(second), XCB_GET_PROPERTY_TYPE_ANY, &len);
+    t = bloodcast_as_utf8(t, &len);
     snprintf(out, cap, "%s", t ? t : "");
     free(t);
 }

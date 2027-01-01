@@ -40,3 +40,12 @@ test "what VoiceOver is told waits for the picture and is not lost" {
     sh.a11y_dirty = true
     assert hold_told(mut sh) && !sh.a11y_dirty
 }
+
+test "one name that is not UTF-8 does not cost the others" {
+    let told = text_from(64u64) { mut out =>
+        let lines = [65u8, 10u8, 0xC3u8, 10u8, 66u8]
+        for i in 0u64..lines.len() { out[i] = lines[i] }
+        lines.len()
+    }
+    assert told.lines().len() == 3u64 && told.starts_with("A\n") && told.ends_with("\nB")
+}

@@ -1,5 +1,6 @@
 // Text, files and the loop that everything on Linux waits in.
 #include "host.h"
+#include "../charset.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -19,6 +20,20 @@ char *bloodcast_text_of(const uint8_t *bytes, size_t len) {
     if (len) memcpy(text, bytes, len);
     text[len] = 0;
     return text;
+}
+
+char *bloodcast_as_utf8(char *text, size_t *len) {
+    // Some count the zero at the end.
+    while (text && *len && !text[*len - 1]) --*len;
+    if (!text || is_utf8((uint8_t *)text, *len)) return text;
+    Text t = {};
+    for (size_t i = 0; i < *len; i++) {
+        uint8_t c = (uint8_t)text[i];
+        bloodcast_add_bytes(&t, c < 0x80 ? &c : (uint8_t[]){ 0xC0 | c >> 6, 0x80 | (c & 63) }, c < 0x80 ? 1 : 2);
+    }
+    free(text);
+    *len = t.len;
+    return t.data;
 }
 
 uint64_t bloodcast_put_text(const char *text, uint8_t *out, size_t cap) {

@@ -20,6 +20,8 @@ struct wl_interface;
 
 // Bytes from Blood as a string to free, and a string as bytes for Blood: the byte count, or 0 when it does not fit.
 char *bloodcast_text_of(const uint8_t *bytes, size_t len);
+// `text`, which it takes over, as UTF-8. What is no UTF-8 is Latin-1, as old X11 programs write it.
+char *bloodcast_as_utf8(char *text, size_t *len);
 uint64_t bloodcast_put_text(const char *text, uint8_t *out, size_t cap);
 void bloodcast_tell(const uint8_t *text, size_t len);
 // Shows it ourselves for `ms`, where the desktop has no notifications (say.c). And whether this process was started to.
