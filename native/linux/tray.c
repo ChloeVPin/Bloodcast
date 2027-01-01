@@ -133,7 +133,13 @@ static void add_chord(It *to, const Row *r) {
         static const char *arrows[] = { "Up", "Down", "Left", "Right" };
         snprintf(key, sizeof key, "%s", arrows[r->key - 0xF700]);
     }
-    else if (r->key >= 0xF704) snprintf(key, sizeof key, "F%u", r->key - 0xF703);
+    else if (r->key >= 0xF704 && r->key <= 0xF726) snprintf(key, sizeof key, "F%u", r->key - 0xF703);
+    else if (r->key == 0xF727) snprintf(key, sizeof key, "Insert");
+    else if (r->key == 0xF728) snprintf(key, sizeof key, "Delete");
+    else if (r->key == 0xF729) snprintf(key, sizeof key, "Home");
+    else if (r->key == 0xF72B) snprintf(key, sizeof key, "End");
+    else if (r->key == 0xF72C) snprintf(key, sizeof key, "Prior");
+    else if (r->key == 0xF72D) snprintf(key, sizeof key, "Next");
     It v, chords, one;
     dbus_message_iter_open_container(to, DBUS_TYPE_VARIANT, "aas", &v);
     dbus_message_iter_open_container(&v, DBUS_TYPE_ARRAY, "as", &chords);
