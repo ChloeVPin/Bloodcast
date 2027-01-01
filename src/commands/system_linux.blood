@@ -68,9 +68,9 @@ priv fn leave_ways(d: Desk, verb: str) -> Vec<(str, str)> {
 /// What there is of an action that has two sides, if the tool for it is there.
 priv fn offer_switch(mut out: Vec<SystemEntry>, d: Desk, entry: SystemEntry, tool: str, asks: str, does: str) { if d.tools.contains(tool) { out.push(two_sided(entry, asks, does, "on off")) } }
 
-priv const IS_DARK_GNOME: str = "case $$(gsettings get org.gnome.desktop.interface color-scheme) in *dark*) s=off;; *) s=on;; esac"
-/// Ubuntu's own look has a name for each.
-priv const DARK_GNOME: str = "g='org.gnome.desktop.interface'; t=$$(gsettings get $$g gtk-theme | tr -d \"'\"); t=$${t%-dark}; if [ $$s = on ]; then s=prefer-dark; t=$$t-dark; else s=default; fi; case $$t in Yaru*) gsettings set $$g gtk-theme \"$$t\";; esac; gsettings set $$g color-scheme $$s"
+priv const IS_DARK_GNOME: str = "g='org.gnome.desktop.interface'; case $$(gsettings get $$g color-scheme 2>/dev/null || gsettings get $$g gtk-theme) in *dark*) s=off;; *) s=on;; esac"
+/// Ubuntu's own look has a name for each, and so have all others before GNOME 42, which has no `color-scheme`.
+priv const DARK_GNOME: str = "g='org.gnome.desktop.interface'; t=$$(gsettings get $$g gtk-theme | tr -d \"'\"); t=$${t%-dark}; if [ $$s = on ]; then s=prefer-dark; t=$$t-dark; else s=default; fi; case $$t in Yaru*) gsettings set $$g gtk-theme \"$$t\";; esac; gsettings set $$g color-scheme $$s 2>/dev/null || gsettings set $$g gtk-theme \"$$t\""
 priv const IS_DARK_KDE: str = "case $$(plasma-apply-colorscheme --list-schemes | grep '(') in *[Dd]ark*) s=off;; *) s=on;; esac"
 priv const DARK_KDE: str = "if [ $$s = on ]; then plasma-apply-colorscheme BreezeDark; else plasma-apply-colorscheme BreezeLight; fi"
 priv const IS_WIFI: str = "if [ \"$$(LC_ALL=C nmcli radio wifi)\" = enabled ]; then s=off; else s=on; fi"

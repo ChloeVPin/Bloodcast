@@ -60,6 +60,24 @@ test "a desktop is asked in its own words" {
     assert command_of(sway, "Restart") == "systemctl reboot"
 }
 
+test "GNOME before 42 has dark mode in the name of its theme" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
+        let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
+        let dir = tmp.path().clone()
+        let all = linux_system(Desk { names: "gnome", wayland: true, tools: ["gsettings"] })
+        let .Some(at) = all.find_index(|e| e.name == "Toggle Dark Mode") else { assert false }
+        let does = "PATH=.:$$PATH; ${all[at].command}"
+        // Each key is a file. Without `color-scheme` it is GNOME 40.
+        let made = ran(dir, "printf '%s' '[ -e $$3 ] || { echo No such key >&2; exit 1; }; if [ $$1 = get ]; then cat $$3; else echo $$4 > $$3; fi' > gsettings; chmod +x gsettings; echo \"'Adwaita'\" > gtk-theme")
+        let old = "${ran(dir, does)}, ${ran(dir, "cat gtk-theme")}, ${ran(dir, does)}, ${ran(dir, "cat gtk-theme; ls")}"
+        let new = "${ran(dir, "echo default > color-scheme")}, ${ran(dir, does)}, ${ran(dir, "cat color-scheme gtk-theme")}"
+        tmp.close_quiet()
+        assert made == "code(0)"
+        assert is_as_told(old, "code(0), code(0) Adwaita-dark, code(0), code(0) Adwaita\ngsettings\ngtk-theme")
+        assert is_as_told(new, "code(0), code(0), code(0) prefer-dark\nAdwaita")
+    }
+}
+
 test "what can't work is left out" {
     let bare = linux_system(Desk { names: "sway", wayland: true, tools: ["loginctl"] })
     for gone in ["Toggle Wi-Fi", "Toggle Bluetooth", "Sleep Displays", "Toggle Dark Mode", "Eject All Disks", "Open Trash", "Empty Trash"] { assert command_of(bare, gone) == "" }

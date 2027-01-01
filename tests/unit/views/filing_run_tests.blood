@@ -2,7 +2,7 @@
 namespace bloodcast
 
 /// Runs `script` as Bloodcast does, in the folder `dir`, and returns how it ended.
-priv fn ran(dir: str, script: str) -> str needs { std.sys.Process } {
+fn ran(dir: str, script: str) -> str needs { std.sys.Process } {
     let c = if this_os() is .Mac { std.sys.command("/bin/zsh") } else { std.sys.command("/bin/sh") }
     std.sys.arg(mut c, if this_os() is .Mac { "-fc" } else { "-c" })
     std.sys.arg(mut c, script)
@@ -23,7 +23,7 @@ priv fn filed_for_real(first: str, deal: Deal, from: str, to: str, then: str) ->
 }
 
 /// Whether `got` is `want`. Tells it when not: other versions of macOS do some of this their own way.
-priv fn is_as_told(got: str, want: str) -> bool needs { std.sys.Stdio } {
+fn is_as_told(got: str, want: str) -> bool needs { std.sys.Stdio } {
     if got != want { std.sys.Stdio.eprintln("got:  ${got.replace("\n", " / ")}\nwant: ${want.replace("\n", " / ")}") }
     got == want
 }
