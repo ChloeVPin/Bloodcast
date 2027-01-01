@@ -165,3 +165,22 @@ welke dag is het op 1 januari 2027 = what day is january 1 2027
     let m = Moment { now: 1798642000, offset: 3600, style: .Some(DateStyle { month_first: false, twelve: false }) }
     for (q, want) in [("24.12.", "Friday, 24 December 2027"), ("3.5.", "Monday, 3 May 2027"), ("3.5", "none"), ("192.168.1.", "none")] { assert "$q: ${(aside(q, m) ?? Answer { text: "none" }).text}" == "$q: $want" }
 }
+
+test "a height such as 1m80, and the power of an engine" {
+    for (q, want) in [("1m80 in feet", "5.90551 ft"), ("1m65 in feet and inches", "5 ft 5 in"), ("5m30 in s", "330 seconds"), ("1m30 in minutes", "1.5 minutes")] { assert "$q: ${(answer(q, Moment {}) ?? Answer { text: "none" }).text}" == "$q: $want" }
+    assert misread("fr", """
+150 chevaux en kw = 150 PS in kw
+""") == ""
+    assert misread("es", """
+150 cv en kw = 150 PS in kw
+""") == ""
+    assert misread("it", """
+150 cv in kw = 150 PS in kw
+""") == ""
+    assert misread("pt", """
+150 cv em kw = 150 PS in kw
+""") == ""
+    assert misread("nl", """
+150 pk in kw = 150 PS in kw
+""") == ""
+}

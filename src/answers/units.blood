@@ -389,6 +389,9 @@ priv fn asked_in(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
     let clock = if among(amount[hours.len()..].trim(), "h|hour|hours|hrs") { "$hours:00" } else { amount.clone() }
     if clock.split(":").len() == 3u64 { for to in named(all, unit) { if all[to].family == "time" { return converted(all, clocked(clock, 0.0)?, to) } } }
     if range_ends(amount) is .Some(ends) { return range_told(all, ends, unit) }
+    // 1m80 in feet
+    let parts = amount.replace(" ", "").split("m")
+    let tall = if parts.len() == 2u64 && parts[0].len() == 1u64 && parts[1].len() == 2u64 && all_digits("${parts[0]}${parts[1]}") { "${parts[0]}.${parts[1]} m" } else { "" }
     // 180 cm in feet and inches
     let gap = find_ci(" and ", unit, 0u64) ?? find_ci(" & ", unit, 0u64) ?? 0u64
     if gap > 0u64 {
@@ -396,7 +399,9 @@ priv fn asked_in(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
         for to in named(all, unit[0u64..gap].trim()) {
             let below = follower(all[to].names[0])
             if below.len() == 0u64 || !named(all, small).any(|i| all[i].names[0] == below) { continue }
-            let .Some(a) = pair(all, amount, all[to].names[0]) else { continue }
+            let got = pair(all, amount, all[to].names[0])
+            if got is .None { got = pair(all, tall, all[to].names[0]) }
+            let .Some(a) = got else { continue }
             return .Some(if a.note.len() == 0u64 { a } else { Answer { text: a.note.clone(), note: a.text.clone() } })
         }
         return .None
@@ -404,6 +409,7 @@ priv fn asked_in(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
     // A 10k is a run.
     let far = amount.len() - 1u64
     if amount.len() > 1u64 && eq_ci(amount[amount.floor_char_boundary(far)..], "k") && is_amount(amount[0u64..far]) { return pair([u.clone() for u in all if u.family == "length"], "${amount[0u64..far]} km", unit) }
+    if tall.len() > 0u64 { return pair(all, tall, unit) }
     scaled_to(amount, unit)
 }
 
