@@ -143,6 +143,8 @@ pub struct Pane {
     pub sure: Option<Danger> = Option.None
     /// The app that `sure` asks about when it is `DropSkipped`.
     pub sure_app: str = ""
+    /// Counted each time a note is set, so that the same one is read aloud again.
+    pub note_turn: u64 = 0
     /// What can be taken back, and what was, see changes.blood. They outlast the window.
     pub done: Vec<PastChange> = []
     pub undone: Vec<PastChange> = []
@@ -250,8 +252,11 @@ const EDIT_BUTTON: str = "edit_commands"
 pub fn pane_note(mut s: State, text: str, bad: bool) {
     s.pane.note = text.clone()
     s.pane.note_bad = bad
+    if text.len() > 0u64 { s.pane.note_turn += 1u64 }
 }
 
+/// Whether asking for opening at login (or not) did not stick.
+pub fn login_refused(on: bool, got: u64) -> bool { if on { got == 0u64 } else { got == 1u64 || got == 2u64 } }
 
 /// Drop the bindings that were emptied, and have those in use lead the table.
 pub fn settle_bindings(mut s: State) {
@@ -790,7 +795,7 @@ pub fn form(s: State) -> str {
     let about = s.pane.page is .About && !typed
     let table = s.pane.page is .Shortcuts && !typed
     let recording = if s.pane.recording { "1${s.pane.record_for}" } else { "" }
-    put(mut out, ["W", page_place(s), s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(pane_has_way(s.pane)), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
+    put(mut out, ["W", page_place(s), s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(pane_has_way(s.pane)), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}", "${s.pane.note_turn}"])
     for i in 0..PAGE_COUNT {
         // General, Appearance and About stand apart from what Bloodcast can do.
         if page_at(i) is .Clipboard { put(mut out, ["T", s.tongue.say("Features")]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
