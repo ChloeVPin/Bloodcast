@@ -102,11 +102,10 @@ static void put_glyph(Picture *p, const Shaped *g, float *pen, int32_t base) {
     }
 }
 
-// How much of a pixel is inside of the pill that lies `in` pixels within the picture.
-static float inside(const Picture *p, int32_t x, int32_t y, float in) {
-    float r = (float)p->h / 2 - in, cx = (float)x + 0.5f, cy = (float)y + 0.5f - (float)p->h / 2, middle = (float)p->h / 2;
-    float dx = cx < middle ? middle - cx : cx > (float)p->w - middle ? cx - ((float)p->w - middle) : 0;
-    float cover = r - sqrtf(dx * dx + cy * cy) + 0.5f;
+// How much of a pixel is inside of the picture with corners as `round`, `in` pixels within its edge.
+static float inside(const Picture *p, int32_t x, int32_t y, float round, float in) {
+    float cx = (float)x + 0.5f, cy = (float)y + 0.5f, dx = fmaxf(fmaxf(round - cx, cx - ((float)p->w - round)), 0), dy = fmaxf(fmaxf(round - cy, cy - ((float)p->h - round)), 0);
+    float cover = round - in - sqrtf(dx * dx + dy * dy) + 0.5f;
     return cover < 0 ? 0 : cover > 1 ? 1 : cover;
 }
 
@@ -124,8 +123,8 @@ static float width_of(const char *text, size_t len, uint32_t size, float scale) 
     return len && bloodcast_text_shape(FACE, size, scale, (const uint8_t *)text, (uint32_t)len, &count, &width) ? width : 0;
 }
 
-// Parts `text` into lines that have room at this size, whole words each. Returns how many there are, or 0 when a word is too long.
-static int rows_at(const char *text, uint32_t size, float scale, Row rows[MOST_LINES]) {
+// Parts `text` into lines no wider than `most` at this size, whole words each. Returns how many there are, or 0 when a word is too long.
+static int rows_at(const char *text, uint32_t size, float scale, float most, Row rows[MOST_LINES]) {
     int n = 0;
     for (const char *at = text; *at;) {
         size_t line = strcspn(at, "\n"), whole = 0;
@@ -134,7 +133,7 @@ static int rows_at(const char *text, uint32_t size, float scale, Row rows[MOST_L
             size_t next = to + strspn(at + to, " ");
             next += strcspn(at + next, " \n");
             float w = width_of(at, next, size, scale);
-            if (w > LARGE_ACROSS * scale) break;
+            if (w > most * scale) break;
             whole = to = next, width = w;
         }
         if (n == MOST_LINES) {
@@ -150,6 +149,22 @@ static int rows_at(const char *text, uint32_t size, float scale, Row rows[MOST_L
     return n;
 }
 
+// Puts the lines below each other, each in the middle, from `top` on.
+static void put_rows(Picture *p, const Row *rows, int n, uint32_t size, float scale, float top, const FontMetrics *m) {
+    for (int i = 0; i < n; i++) {
+        uint32_t count = 0;
+        float width = 0;
+        const Shaped *made = rows[i].len ? bloodcast_text_shape(FACE, size, scale, (const uint8_t *)rows[i].text, rows[i].len, &count, &width) : NULL;
+        Shaped *all = made && count ? malloc(count * sizeof *all) : NULL;
+        if (!all) continue;
+        memcpy(all, made, count * sizeof *all);
+        float pen = roundf(((float)p->w - rows[i].width) / 2);
+        int32_t base = (int32_t)lroundf(top + (float)i * m->line + (m->line - m->ascent - m->descent) / 2 + m->ascent);
+        for (uint32_t k = 0; k < count; k++) put_glyph(p, &all[k], &pen, base);
+        free(all);
+    }
+}
+
 static Picture draw_large(const char *text, float scale) {
     static const uint32_t sizes[] = { 280, 220, 170, 130, 100, 76, 58, 44, 32, 24 };
     Row rows[MOST_LINES];
@@ -159,7 +174,7 @@ static Picture draw_large(const char *text, float scale) {
     for (size_t i = 0; i < sizeof sizes / sizeof *sizes && !n; i++) {
         size = sizes[i] * 16;
         if (!bloodcast_text_font(FACE, size, scale, &m)) return (Picture){};
-        n = rows_at(text, size, scale, rows);
+        n = rows_at(text, size, scale, LARGE_ACROSS, rows);
         if ((float)n * m.line > LARGE_DOWN * scale) n = 0;
     }
     if (!n) return (Picture){};
@@ -169,22 +184,11 @@ static Picture draw_large(const char *text, float scale) {
     p.argb = calloc((size_t)p.w * (size_t)p.h, 4);
     if (!p.argb) return p;
     for (int32_t y = 0; y < p.h; y++) for (int32_t x = 0; x < p.w; x++) {
-        float cx = (float)x + 0.5f, cy = (float)y + 0.5f, dx = fmaxf(fmaxf(round - cx, cx - ((float)p.w - round)), 0), dy = fmaxf(fmaxf(round - cy, cy - ((float)p.h - round)), 0);
-        float cover = fminf(fmaxf(round - sqrtf(dx * dx + dy * dy) + 0.5f, 0), 1);
+        float cover = inside(&p, x, y, round, 0);
         uint32_t grey = (uint32_t)lroundf(cover * 16);
         p.argb[y * p.w + x] = (uint32_t)lroundf(cover * 235) << 24 | grey << 16 | grey << 8 | grey;
     }
-    for (int i = 0; i < n; i++) {
-        uint32_t count = 0;
-        const Shaped *made = rows[i].len ? bloodcast_text_shape(FACE, size, scale, (const uint8_t *)rows[i].text, rows[i].len, &count, &width) : NULL;
-        Shaped *all = made && count ? malloc(count * sizeof *all) : NULL;
-        if (!all) continue;
-        memcpy(all, made, count * sizeof *all);
-        float pen = roundf(((float)p.w - rows[i].width) / 2);
-        int32_t base = (int32_t)lroundf(0.6f * in + (float)i * m.line + (m.line - m.ascent - m.descent) / 2 + m.ascent);
-        for (uint32_t k = 0; k < count; k++) put_glyph(&p, &all[k], &pen, base);
-        free(all);
-    }
+    put_rows(&p, rows, n, size, scale, 0.6f * in, &m);
     return p;
 }
 
@@ -201,21 +205,29 @@ static Picture draw(const char *text, float scale) {
     if (made && count) all = malloc(count * sizeof *all);
     if (!all) return (Picture){};
     memcpy(all, made, count * sizeof *all);
+    Row rows[MOST_LINES];
+    int n = width > room ? rows_at(text, SIZE_16, scale, WIDEST, rows) : 0;
+    bool parted = n > 1 && n <= 3;
+    if (parted) {
+        width = 0;
+        for (int i = 0; i < n; i++) width = fmaxf(width, rows[i].width);
+    }
     bool cut = width > room && bloodcast_text_ellipsis(FACE, SIZE_16, scale, &dots);
     while (cut && count && width + dots.adv > room) width -= all[--count].adv;
     if (cut) width += dots.adv;
-    Picture p = { (int32_t)ceilf(width + 2 * ACROSS * scale), (int32_t)ceilf(m.line + 2 * DOWN * scale), NULL };
+    Picture p = { (int32_t)ceilf(width + 2 * ACROSS * scale), (int32_t)ceilf((float)(parted ? n : 1) * m.line + 2 * DOWN * scale), NULL };
     p.argb = calloc((size_t)p.w * (size_t)p.h, 4);
     if (!p.argb) return free(all), p;
-    float edge = scale < 1.5f ? 1 : roundf(scale);
+    float edge = scale < 1.5f ? 1 : roundf(scale), round = ceilf(m.line + 2 * DOWN * scale) / 2;
     for (int32_t y = 0; y < p.h; y++) for (int32_t x = 0; x < p.w; x++) {
-        float whole = inside(&p, x, y, 0), core = inside(&p, x, y, edge);
+        float whole = inside(&p, x, y, round, 0), core = inside(&p, x, y, round, edge);
         uint32_t a = (uint32_t)lroundf(whole * 240), grey = (uint32_t)lroundf(whole * 26 + (whole - core) * 34);
         p.argb[y * p.w + x] = a << 24 | grey << 16 | grey << 8 | grey;
     }
     float pen = roundf(ACROSS * scale);
     int32_t base = (int32_t)lroundf(DOWN * scale + (m.line - m.ascent - m.descent) / 2 + m.ascent);
-    for (uint32_t i = 0; i < count; i++) put_glyph(&p, &all[i], &pen, base);
+    if (parted) put_rows(&p, rows, n, SIZE_16, scale, DOWN * scale, &m);
+    else for (uint32_t i = 0; i < count; i++) put_glyph(&p, &all[i], &pen, base);
     if (cut) put_glyph(&p, &dots, &pen, base);
     free(all);
     return p;
