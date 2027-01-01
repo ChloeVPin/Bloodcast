@@ -20,6 +20,7 @@
 - Apps, actions and settings are found by many more everyday names, also in German, French and Spanish: `sticky notes`, `turn off screen`, `connect headphones`, `videoanruf`
 - `how much space is left`, `is it charging` and `what version of macos do i have` are answered, and `battery` and `storage` show how much is left before the page of the settings
 - `what day is christmas` tells the next one
+- Your own apps, files, snippets and notes with the word in their name come before an app that only goes by it, such as Google Tasks before Reminders for `tasks`
 - `mute` mutes, `alarm` sets one, and `email`, `todo` and `tasks` find Mail and Reminders
 - Keep Awake comes before Keep Awake for 1 Hour, and `disable sleep` means it without an end
 - Running Processes speaks your language to the last word
