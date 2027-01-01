@@ -235,6 +235,12 @@ priv fn said_time(t: Tongue, text: str) -> Option<str> {
     .Some("${t.said[day]} $clock")
 }
 
+/// `8.4 GB`, which many write with a comma.
+priv fn said_size(t: Tongue, text: str, deep: u64) -> Option<str> {
+    let (count, unit) = word_and_text(text)
+    if is_count(count) && among(unit, "KB|MB|GB|TB") { t.find(text, deep + 1u64) } else { .None }
+}
+
 /// Whether `g` is the text for the hours before noon or after it.
 priv fn of_clock(g: Gapped, half: str) -> bool { g.starts.len() == 0u64 && g.gaps.len() == 1u64 && g.gaps[0].2 == half }
 
@@ -348,7 +354,7 @@ priv fn find_from(text: str, what: str, from: u64) -> Option<u64> {
 priv fn hold(t: Tongue, gap: Gap, text: str, letters: u64, deep: u64) -> Option<str> {
     match gap {
         // Notes beside each other are looked up one by one.
-        .Theirs => if text.contains("  ·  ") { .None } else { .Some(said_time(t, text) ?? text.clone()) }
+        .Theirs => if text.contains("  ·  ") { .None } else { .Some(said_time(t, text) ?? said_size(t, text, deep) ?? text.clone()) }
         .Number => if is_count(text) { .Some(text.clone()) } else { .None }
         .Month => if line_of(t.whole, "of $text") is .Some(i) { .Some(t.said[i].clone()) } else if line_of(t.whole, "on $text") is .Some(i) { .Some(t.said[i].clone()) } else if line_of(t.whole, text) is .Some(i) { .Some(t.said[i].clone()) } else { .None }
         .Ours => {
