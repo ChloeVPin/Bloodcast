@@ -417,6 +417,19 @@ static void draft_trouble(void) {
     [NSFileManager.defaultManager removeItemAtPath:file error:nil];
 }
 
+// A link that leads nowhere now, for example to a disk that is not there, is no missing file: a new one would take its place.
+static void lost_link(void) {
+    NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-link-%d.tsv", getpid()]];
+    NSFileManager *files = NSFileManager.defaultManager;
+    [files createSymbolicLinkAtPath:file withDestinationPath:@"/nowhere/at/all.tsv" error:nil];
+    show(NO, @"en");
+    g_editor = [BloodcastEditor new];
+    [g_editor open:(NSButton *)g_settings.controls[@"switch:login"] ?: (NSButton *)g_settings.controls[@"choose:language"] path:file title:@"File" help:@""];
+    check(!g_editor.text.editable, @"a link that leads nowhere is not edited as an empty file");
+    [g_editor end];
+    unlink(file.fileSystemRepresentation);
+}
+
 // What is wrong in the file is told and its line marked in any language, whatever colon that has.
 static void wrong_line(void) {
     NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-wrong-%d.tsv", getpid()]], *name = file.lastPathComponent;
@@ -826,6 +839,7 @@ int main(int argc, char **argv) {
         made_anew();
         turned();
         draft_trouble();
+        lost_link();
         wrong_line();
         editor_wide();
     lists_the_way();

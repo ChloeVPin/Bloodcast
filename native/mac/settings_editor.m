@@ -15,6 +15,8 @@ BloodcastEditor *g_editor;
 @implementation BloodcastEditor
 
 - (NSString *)real { return self.path.stringByResolvingSymlinksInPath; }
+// Whether something has this name, also a link that leads nowhere, for example to a disk that is not there now.
+- (BOOL)taken { return [NSFileManager.defaultManager attributesOfItemAtPath:self.path error:nil] != nil; }
 - (NSString *)draft { return [self.path.stringByDeletingLastPathComponent stringByAppendingPathComponent:[NSString stringWithFormat:@".%@.draft", self.path.lastPathComponent]]; }
 
 // Writes next to the file and then puts it in place, so that it is never half there. A link stays one, and who may read
@@ -170,7 +172,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     NSFileManager *files = NSFileManager.defaultManager;
     self.base = [NSData dataWithContentsOfFile:self.real options:0 error:&why];
     NSString *words = self.base ? [self words:self.base] : @"";
-    self.locked = !words || (!self.base && [files fileExistsAtPath:self.real]);
+    self.locked = !words || (!self.base && self.taken);
     self.text.editable = !self.locked;
     [self fill:words ?: @""];
     self.dirty = NO;
@@ -274,7 +276,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 // Whether the file is still as it was when it was read.
 - (BOOL)same {
     NSData *now = [NSData dataWithContentsOfFile:self.real];
-    if (!now && !self.base) return ![NSFileManager.defaultManager fileExistsAtPath:self.real];
+    if (!now && !self.base) return !self.taken;
     return now && self.base && [now isEqualToData:self.base];
 }
 - (void)write:(id)sender { (void)sender; if (self.dirty && self.asks == AskNothing) [self write_over:NO]; }
