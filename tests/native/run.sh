@@ -56,6 +56,7 @@ python3 scripts/texts.py permissions "$tmp/said"
 find "$tmp/said" -name InfoPlist.strings -exec plutil -lint -s {} +
 mac="-fobjc-arc -framework AppKit"
 build layouts $mac -framework Carbon tests/native/layouts.m
+build date_words -fobjc-arc -framework Foundation tests/native/date_words.m
 build menu_bar $mac -framework CoreText tests/native/menu_bar.m native/mac/type.m
 build settings $mac -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m
 build films $mac -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m
@@ -131,7 +132,7 @@ for one in altered files converse wallpaper windows front selected clipboard eve
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
-for one in layouts liquid glass drag sharp guides icons kept swing optics digest sealed allow_place; do run $one "$tmp/$one"; done
+for one in layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
 run look look
