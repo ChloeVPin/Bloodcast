@@ -111,6 +111,18 @@ test "projects are read from the files of the editors that are there" {
     }
 }
 
+test "what an editor keeps without a folder takes no place among its projects" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        for i in 0..200 {
+            let store = "/home/me/.config/Cursor/User/workspaceStorage/$i"
+            std.sys.Fs.make_dir_all(store)?
+            std.sys.write_text("$store/workspace.json", if i == 7 { "{\"folder\": \"file:///home/me/app\"}" } else { "{}" })?
+            std.sys.write_text("$store/state.vscdb", "")?
+        }
+        assert read_projects(.Linux, "/home/me", [app_named("Cursor")]).len() == 1u64
+    }
+}
+
 test "what was deleted is left out, and all stay while a disk does not answer" {
     let p = Project { name: "a", place: "~/a", path: "/home/me/a", editor: "VS Code", app: "/a", at: 10 }
     let all: Vec<Project> = [p.clone(), Project { name: "far", host: "shop", ..p.clone() }, Project { name: "b", ..p.clone() }, Project { name: "c", ..p.clone() }]

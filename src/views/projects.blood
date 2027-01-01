@@ -3,8 +3,7 @@
 /// JetBrains, as is Android Studio, a list.
 namespace bloodcast
 
-/// Those of one editor that are looked at, the newest first, and those of all of them that are shown.
-priv const MOST_KEPT: u64 = 4000
+/// The newest ones of one editor, and those of all of them that are shown.
 priv const MOST_READ: u64 = 150
 priv const MOST_PROJECTS: u64 = 200
 priv const MOST_LIST: u64 = 4194304
@@ -194,7 +193,6 @@ pub fn small_file(path: str, most: u64) -> str needs { std.sys.Fs } {
 /// What one editor kept in `store`. `parts` is its line in the list above.
 priv fn read_code(mut out: Vec<Project>, store: str, home: str, parts: Vec<str>, app: str) needs { std.sys.Fs } {
     let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(store) ?? []
-    if entries.len() > MOST_KEPT { entries.truncate(MOST_KEPT) }
     let kept: Vec<(i64, str)> = []
     for e in entries {
         // It is written to whenever the project is open.
@@ -202,9 +200,11 @@ priv fn read_code(mut out: Vec<Project>, store: str, home: str, parts: Vec<str>,
         kept.push((stat.modified.ns / 1000000000, e.name.clone()))
     }
     kept.sort_by { a, b => b.0.cmp(a.0) }
-    kept.truncate(MOST_READ)
+    let found: u64 = 0
     for k in kept {
+        if found == MOST_READ { break }
         let .Some(p) = project_at(workspace_uri(small_file("$store/${k.1}/workspace.json", 65536u64)), home, parts[2]) else { continue }
+        found += 1u64
         out.push(Project { at: k.0, editor: parts[3].clone(), app: app.clone(), ..p })
     }
 }
