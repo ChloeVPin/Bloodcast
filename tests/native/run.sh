@@ -90,6 +90,9 @@ build texts $mac -framework QuickLookThumbnailing -framework QuickLookUI -framew
 build wallpaper $mac -framework ImageIO tests/native/wallpaper.m native/mac/wallpaper.m
 build allow_place -Wall -Wextra -Werror tests/native/allow_place.c
 build allow $mac -framework QuartzCore -framework CoreText tests/native/allow.m native/mac/allow.m native/mac/allow_scene.m native/mac/type.m
+build app $hangs -framework Carbon -framework Metal -framework QuartzCore -framework ServiceManagement -framework UniformTypeIdentifiers tests/native/app.m native/mac/type.m
+build parts $mac -framework QuartzCore -framework CoreServices -framework IOKit -framework SystemConfiguration tests/native/parts.m native/mac/places.m native/mac/meaning.m native/mac/machine.m native/mac/switches.m native/mac/held.m native/mac/photograph.m
+build opening $mac -framework Metal -framework QuartzCore -framework CoreText tests/native/opening.m native/mac/type.m
 build converse -Wall -Wextra -Werror tests/native/converse.c
 build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
@@ -129,11 +132,11 @@ mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
 mkdir "$tmp/texts-home"
 run texts env CFFIXED_USER_HOME="$tmp/texts-home" "$tmp/texts" texts
-for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system allow; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system allow app parts; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
-for one in layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place; do run $one "$tmp/$one"; done
+for one in layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place opening; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
 run look look
