@@ -101,6 +101,7 @@ test "the best place in a name counts, not the first one" {
 test "marks that nobody sees do not matter" {
     assert score("whatsapp", "\u{200E}WhatsApp") == 1000 && score("\u{2764}", "\u{2764}\u{FE0F}") == 1000
     assert score("what's new", "What’s New") == 1000 && score("a b", "A\u{A0}B") == 1000
+    assert score("wi-fi", "Wi\u{2011}Fi") == 1000 && score("wi\u{2011}fi", "Wi-Fi") == 1000 && plain("Wi\u{2011}Fi") == "Wi-Fi"
     // The sign that stretches an Arabic word.
     assert plain("\u{643}\u{640}\u{62A}\u{627}\u{628}") == "\u{643}\u{62A}\u{627}\u{628}"
 }

@@ -118,6 +118,10 @@ pub fn plain(text: str) -> str {
             std.text.push_scalar(mut out, 39u32)
             continue
         }
+        if c == 0x2010u32 || c == 0x2011u32 {
+            std.text.push_scalar(mut out, 45u32)
+            continue
+        }
         let one = if c >= 0xC0u32 && c < 0x180u32 { BASE_LETTERS.byte((c - 0xC0u32).to_u64()) } else if c >= 0x1CDu32 && c <= 0x233u32 { LATER_LETTERS.byte((c - 0x1CDu32).to_u64()) } else if c >= 0x1E00u32 && c <= 0x1EF9u32 { MORE_LETTERS.byte((c - 0x1E00u32).to_u64()) } else { 46u8 }
         if one != 46u8 {
             std.text.push_scalar(mut out, one.to_u32())
