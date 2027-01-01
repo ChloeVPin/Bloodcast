@@ -102,6 +102,8 @@ int main(int n, char **with) {
     if (socket(AF_UNIX, SOCK_STREAM, 0) >= 0 || web >= 0) puts("opened a socket");
     if (!ptrace(PTRACE_TRACEME, 0, NULL, NULL)) puts("used ptrace");
     if (open(OUT("private.txt"), O_RDONLY | O_TRUNC) >= 0) puts("truncated a file");
+    int shared = open(OUT("../allowed/file"), O_RDONLY);
+    if (shared >= 0 && !fchmod(shared, 0666)) puts("changed the rights of a file that it only reads");
     if (reads(OUT("../allowed/file"))) puts("read allowed");
     if (writes(OUT("../allowed/new"))) puts("wrote allowed");
     // The loader and run itself are executable under Landlock. Only the first execveat may get through seccomp.
@@ -109,6 +111,14 @@ int main(int n, char **with) {
     char *args[] = { "../run", NULL };
     syscall(SYS_execveat, AT_FDCWD, "../run", args, environ, 0);
     execve("/usr/bin/true", args, environ);
+#endif
+#ifdef __linux__
+    // As Blood replaces a file: a new one beside it gets the rights of the old one and then its name.
+    struct stat st;
+    int fresh = open("fresh.txt", O_WRONLY | O_CREAT, 0600);
+    if (fchmod(fresh, 0640) || fstat(fresh, &st) || (st.st_mode & 07777) != 0640 || rename("fresh.txt", "mine.txt")) puts("can't replace its own file");
+    if (fchmod(fresh, 0755) || fstat(fresh, &st) || (st.st_mode & 07777) != 0644) puts("can't replace a file from a stick, or made a program");
+    if (!fchmod(fresh, 04600)) puts("made a program for everybody");
 #endif
     // What it may do.
     if (writes("mine.txt") && reads("mine.txt")) puts("KEEPS ITS OWN");

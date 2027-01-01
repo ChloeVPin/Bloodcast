@@ -40,6 +40,12 @@ static void start(uint64_t talk, const char *grant, const char *expected, int co
     bloodcast_run_drop(run);
 }
 
+static int open_files(void) {
+    int n = 0;
+    for (int fd = 0; fd < 256; fd++) n += fcntl(fd, F_GETFD) >= 0;
+    return n;
+}
+
 // Deny the probe in this test process so even a current kernel must take the refusal path.
 static void without_landlock(void) {
     struct sock_filter code[] = {
@@ -70,6 +76,10 @@ int main(void) {
         start(0, "r/../allowed/../own/secrets", FINE, 0);
         start(0, "r/alias", FINE, 0);
         assert(pread(fd, (char[4]){}, 4, 0) == 4);
+        int before = open_files();
+        for (int i = 0; i < 5; i++) start(0, NULL, FINE, 0);
+        bloodcast_pump(100);
+        assert(open_files() <= before);
         puts("PASS Linux extension lock, folder grants and secrets");
 
         uint64_t talk = bloodcast_talk_open();

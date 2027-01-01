@@ -148,7 +148,7 @@ static int rules_for(int folder, int kept, int program, char **more) {
 static int filter(void) {
     static struct sock_filter code[] = {
         LOAD(arch), IS(MACHINE, 1, 0), RETURN(SECCOMP_RET_KILL_PROCESS),
-        LOAD(nr), IS(SYS_execveat, 0, 1), RETURN(SECCOMP_RET_USER_NOTIF),
+        LOAD(nr), IS(SYS_execveat, 0, 1), RETURN(SECCOMP_RET_USER_NOTIF), IS(SYS_fchmod, 0, 1), RETURN(SECCOMP_RET_USER_NOTIF),
         // Older Landlock does not cover truncate. Do not let a read-only open truncate a file.
         IS(SYS_openat, 0, 6), LOAD(args[2]),
         BPF_STMT(BPF_ALU | BPF_AND | BPF_K, O_TRUNC | O_ACCMODE),
@@ -177,19 +177,51 @@ static int filter(void) {
     return (int)syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_NEW_LISTENER, &program);
 }
 
+// A file that is written anew gets the rights of the one before it. The number is looked up over there, and only one that is open for
+// writing counts: Landlock let it be opened, and a file that may only be read keeps its rights. None becomes a program: a note that came from
+// a stick is often called one, and is none afterwards.
+static bool sets_rights(int listener, const struct seccomp_notif *ask) {
+    mode_t mode = (mode_t)ask->data.args[1];
+    if (mode & ~0777u) return false;
+    char path[64];
+    snprintf(path, sizeof path, "/proc/%u/fdinfo/%u", ask->pid, (unsigned)ask->data.args[0]);
+    char *info = bloodcast_read_file(path, NULL), *flags = info ? strstr(info, "flags:") : NULL;
+    bool writes = flags && (strtoul(flags + 6, NULL, 8) & O_ACCMODE) != O_RDONLY;
+    free(info);
+    if (!writes) return false;
+    snprintf(path, sizeof path, "/proc/%u/fd/%u", ask->pid, (unsigned)ask->data.args[0]);
+    int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    struct stat st;
+    // While it still waits for us, the process is the one that asked.
+    bool ok = fd >= 0 && !fstat(fd, &st) && S_ISREG(st.st_mode) && !ioctl(listener, SECCOMP_IOCTL_NOTIF_ID_VALID, &ask->id) && ((st.st_mode & 07777) == mode || !fchmod(fd, mode & 0666));
+    if (fd >= 0) close(fd);
+    return ok;
+}
+
+typedef struct { int fd; bool started; } Listener;
+
 // The initial execveat is still in trusted single-threaded code, with a pinned program and an empty path.
-// Let just that call through. Closing the listener makes all further execveat calls fail, even for the loader itself.
-static void first_exec(void *data) {
-    int fd = (int)(intptr_t)data;
-    struct pollfd ready = { .fd = fd, .events = POLLIN };
+// Let just that call through. All further ones fail, even for the loader itself.
+static void asked(void *data) {
+    Listener *l = data;
+    struct pollfd ready = { .fd = l->fd, .events = POLLIN };
     struct seccomp_notif ask = {};
-    if (poll(&ready, 1, 0) == 1 && (ready.revents & POLLIN) && !ioctl(fd, SECCOMP_IOCTL_NOTIF_RECV, &ask) &&
-        ask.data.nr == SYS_execveat && ask.data.arch == MACHINE) {
-        struct seccomp_notif_resp yes = { .id = ask.id, .flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE };
-        ioctl(fd, SECCOMP_IOCTL_NOTIF_SEND, &yes);
+    if (poll(&ready, 1, 0) < 1) return;
+    if (ready.revents & POLLIN) {
+        if (ioctl(l->fd, SECCOMP_IOCTL_NOTIF_RECV, &ask)) return;
+        struct seccomp_notif_resp answer = { .id = ask.id, .error = -EPERM };
+        bool known = ask.data.arch == MACHINE;
+        if (known && ask.data.nr == SYS_execveat && !l->started) {
+            l->started = true;
+            answer.error = 0, answer.flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
+        } else if (known && ask.data.nr == SYS_fchmod && l->started && sets_rights(l->fd, &ask)) answer.error = 0;
+        ioctl(l->fd, SECCOMP_IOCTL_NOTIF_SEND, &answer);
+        return;
     }
-    bloodcast_unwatch(fd);
-    close(fd);
+    // Nobody is left who could ask.
+    bloodcast_unwatch(l->fd);
+    close(l->fd);
+    free(l);
 }
 
 typedef union { struct cmsghdr header; char room[CMSG_SPACE(sizeof(int))]; } Control;
@@ -208,7 +240,10 @@ static void listen_once(void *data) {
     if (n != 1 || !c || c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_RIGHTS || c->cmsg_len != CMSG_LEN(sizeof(int))) return;
     int fd;
     memcpy(&fd, CMSG_DATA(c), sizeof fd);
-    bloodcast_watch(fd, first_exec, (void *)(intptr_t)fd);
+    Listener *l = calloc(1, sizeof *l);
+    if (!l) abort();
+    l->fd = fd;
+    bloodcast_watch(fd, asked, l);
 }
 
 static bool hand_over(int socket, int fd) {
