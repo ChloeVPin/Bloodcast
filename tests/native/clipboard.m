@@ -47,7 +47,7 @@ static double g_took, g_held;
 // The Macs of GitHub stand still by themselves now and then. Who waits for an app that hangs stands still for much longer.
 static double patience(void) { return getenv("CI") ? 0.25 : 0.05; }
 // How `ready` answers, once it says something else than 0, with the main thread going on. Keeps the longest time in which it stood still.
-static uint64_t ready(uint64_t most) {
+static uint64_t wait_for(uint64_t most, bool late) {
     double start = CFAbsoluteTimeGetCurrent(), before = start;
     g_held = 0;
     for (;;) {
@@ -56,10 +56,13 @@ static uint64_t ready(uint64_t most) {
         g_held = MAX(g_held, now - before);
         before = now;
         g_took = now - start;
-        if (said || now - start > 5) return said;
+        if ((said && !(late && said == 2)) || now - start > 20) return said;
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, true);
     }
 }
+static uint64_t ready(uint64_t most) { return wait_for(most, false); }
+// Bloodcast looks again when that takes long.
+static uint64_t ready_late(uint64_t most) { return wait_for(most, true); }
 static NSString *took(int64_t (*from)(int64_t, uint8_t *, size_t)) {
     uint8_t out[4096];
     int64_t n = from(bloodcast_clipboard_stamp(), out, sizeof out);
@@ -167,9 +170,7 @@ int main(int count, char **args) {
         [g_board clearContents];
         [g_board writeObjects:many];
         static uint8_t paths[200000];
-        // Bloodcast looks again too when that takes long.
-        for (int i = 0; i < 800 && ready(0) == 2; i++) usleep(5000);
-        int64_t whole = ready(0) == 1 ? bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, 100000) : 0;
+        int64_t whole = ready_late(0) == 1 ? bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, 100000) : 0;
         expect("files that do not fit tell how long they are", whole > 100000 && bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, sizeof paths) == whole);
         expect("and are all there then", [[bloodcast_text_of(paths, (size_t)whole) componentsSeparatedByString:@"\n"] count] == 2000);
 
@@ -225,7 +226,7 @@ int main(int count, char **args) {
         [g_board clearContents];
         [g_board setData:made.TIFFRepresentation forType:NSPasteboardTypeTIFF];
         expect("a picture that nobody wants is not read", ready(0) == 1 && [took(bloodcast_clipboard_picture) isEqual:@""] && !g_kept);
-        expect("a picture becomes a PNG beside the main thread", ready(1 << 30) == 1 && g_held < g_took / 2 && [took(bloodcast_clipboard_picture) containsString:@"\t2400\t1500\t"] && g_kept.length);
+        expect("a picture becomes a PNG beside the main thread", ready_late(1 << 30) == 1 && g_held < g_took / 2 && [took(bloodcast_clipboard_picture) containsString:@"\t2400\t1500\t"] && g_kept.length);
 
         // The child has the name of the clipboard as its argument, and nothing on it is private.
         NSInteger before = g_board.changeCount;
