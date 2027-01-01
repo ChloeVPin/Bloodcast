@@ -54,7 +54,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 ### Clipboard and pasting
 
 - **Passwords stay out.** Copies from Passwords and Keychain Access are left out in every language of macOS, also when you leave the app right after copying
-- **Long texts are used whole.** `count words`, `uppercase` and saving as a note take up to 20,000 letters, line breaks included, and you are told when it was more
+- **Long texts are used whole.** `count words`, `uppercase` and saving as a note take many pages, line breaks included, and you are told when it was too much
 - Pasting reaches the app you came from, also with a message of macOS in the way and with every keyboard layout. When it can't, Bloodcast says which keys do
 - Links and web content without plain text, pictures up to 64 MB and thousands of files at once are kept, and a photo from your iPhone stands upright
 - Whatever would delete pinned copies asks first
