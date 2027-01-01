@@ -377,6 +377,8 @@ static BloodcastGuide *g_guide;
     const double dt = _last ? l.timestamp - _last : 1.0 / 60;
     _last = l.timestamp;
     const CGWindowID theirs = _seen.window;
+    // It waits for their window, and only leaves when it is meant to.
+    if (!theirs && !_leaves) return [self rest];
     if (theirs) {
         const void *one = (const void *)(uintptr_t)theirs;
         CFArrayRef ask = CFArrayCreate(NULL, &one, 1, NULL);
@@ -390,7 +392,7 @@ static BloodcastGuide *g_guide;
     }
     AllowBox to = allow_at(_seen.box, _seen.over, [self room]);
     to.x += _pulled.x, to.y += _pulled.y;
-    const double out = _leaves || !theirs ? 0 : 1;
+    const double out = _leaves ? 0 : 1;
     const bool held = NSEvent.pressedMouseButtons & 1, comes = !_panel.visible;
     allow_spring(&_out, out, 240, 26, dt);
     // It swims after their window, but never far behind.

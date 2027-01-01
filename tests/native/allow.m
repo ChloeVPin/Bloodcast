@@ -115,14 +115,20 @@ int main(void) {
 
         @autoreleasepool { bloodcast_allow(1); }
         expect("the page of the permission opens", [g_opened.lastObject hasSuffix:@"Privacy_Accessibility"]);
-        expect("without System Settings nothing shows", !within(0.4, ^bool { return g_shown; }));
+        click(10, 10);
+        expect("without System Settings nothing shows, and a click changes nothing", !within(0.4, ^bool { return g_shown || !g_click; }));
         g_app = settings, g_windows = @[page];
         expect("the guide comes with its window", within(2, ^bool { return g_shown && says(@"Turn on Bloodcast"); }));
         expect("below it", within(2, ^bool { return fabs(NSMidX(g_bubble.frame) - 670) < 1 && fabs(NSMaxY(g_bubble.frame) - 338) < 1; }));
         g_windows = @[password, page];
         expect("the password has a step of its own", within(1, ^bool { return says(@"Confirm that it’s you"); }));
+        // Put into the Dock with the button still down, when the guide still moves with every picture.
+        g_buttons = 1;
+        click(310, 840);
         g_windows = @[];
         expect("with their window it goes", within(1, ^bool { return !g_shown; }));
+        expect("and waits for it", !within(0.3, ^bool { return !g_click; }));
+        g_buttons = 0;
         g_windows = @[page];
         expect("and comes back", within(1, ^bool { return g_shown; }));
         g_rights = 2;
