@@ -304,9 +304,10 @@ test "the file is kept while it is on, and gone once it is off" {
         settle_rates(mut later)
         assert later.rates.settled && later.rates.each.len() == SENT_N && !time_for_rates(later, MONDAY + 60)
         std.sys.write_text("$path.half", "old")?
+        std.sys.write_text("${tester()}/.rates.tsv.1234-5678.half", "old")?
         update(mut later, .Pane(.Flip(.Currency)))
         settle_rates(mut later)
-        assert later.rates.settled && !std.sys.Fs.exists(path)? && !std.sys.Fs.exists("$path.half")?
+        assert later.rates.settled && !std.sys.Fs.exists(path)? && !std.sys.Fs.exists("$path.half")? && !std.sys.Fs.exists("${tester()}/.rates.tsv.1234-5678.half")?
         // Turned off in the file while Bloodcast was not running
         assert save_rates(s.rates)
         let off = fixture()

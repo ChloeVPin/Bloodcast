@@ -427,6 +427,11 @@ fn settle_rates(mut s: State) needs { std.sys.Fs, std.sys.Env } {
             for one in [path.clone(), "$path.half"] {
                 if (std.sys.Fs.exists(one) ?? false) && (try std.sys.Fs.remove(one)) is .Err { gone = false }
             }
+            let dir = config_dir()
+            let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
+            for e in entries {
+                if e.name.starts_with(".${RATES_FILE}.") && e.name.ends_with(".half") && (try std.sys.Fs.remove("$dir/${e.name}")) is .Err { gone = false }
+            }
             s.rates.settled = gone
         }
         return
