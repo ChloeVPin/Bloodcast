@@ -12,6 +12,7 @@
 #include <stdatomic.h>
 #include <sys/file.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -287,6 +288,8 @@ static char *errand(void) {
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
+    // Started through /proc/self/exe it would be called "exe" in every list of processes.
+    prctl(PR_SET_NAME, "bloodcast");
     if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_altered() || bloodcast_tool_locked() || bloodcast_film_played() || bloodcast_said() || bloodcast_prepared()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
