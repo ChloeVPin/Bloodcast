@@ -579,3 +579,8 @@ test "what an export holds beyond that is named, and half a character is not tex
     let items = entries_of("[{\"name\":\"a\",\"text\":\"x\\ud83dy\"},{\"name\":\"b\",\"text\":\"\\ud83d\\ude00\"},{\"name\":\"c\",\"text\":\"\\ufffd\"},{\"name\":\"d\",\"text\":\"\u{FFFD}\"}]")
     assert items[0].bad.len() > 0u64 && items[1].body == "😀" && items[2].bad == "" && items[3].bad == ""
 }
+
+
+test "an import file above the limit is told as too large, with the limit" {
+    assert export_too_large() == "The file is too large. It may be up to 256 MB"
+}

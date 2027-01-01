@@ -388,6 +388,9 @@ fn plan_again(mut p: Batch, own: Own) -> bool needs { std.sys.Fs, std.sys.Env } 
     keep_choices(p.kind, mut p.rows, old, p.known)
 }
 
+/// What is said of an export file that is above the limit.
+pub fn export_too_large() -> str { "The file is too large. It may be up to ${MAX_EXPORT / 1000000u64} MB" }
+
 /// Read what the user chose and show what would happen. Nothing is written.
 pub fn open_export(mut p: Importing) -> str needs { std.sys.Fs, std.sys.Env, Native } {
     let path = p.path.clone()
@@ -399,7 +402,7 @@ pub fn open_export(mut p: Importing) -> str needs { std.sys.Fs, std.sys.Env, Nat
     let stat = try std.sys.Fs.stat(real)
     let .Ok(s) = stat else { return "The file can’t be read" }
     if !(s.kind is .File) { return "The file can’t be read" }
-    if s.len > MAX_EXPORT { return "This is not a snippet or quicklink export" }
+    if s.len > MAX_EXPORT { return export_too_large() }
     let read = if ends_with_ci(path, BACKUP_ENDING) { read_backup(text_from(MAX_BACKUP) { mut out => Native.backup_files(real, mut out) }) } else {
         let .Some(bytes) = (try std.sys.Fs.read(real)).ok() else { return "The file can’t be read" }
         read_export(bytes, words)
