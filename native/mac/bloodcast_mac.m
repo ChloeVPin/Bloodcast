@@ -688,7 +688,13 @@ static void tell_for(const uint8_t *text, size_t len, int64_t ms, NSAccessibilit
         words.lineBreakMode = NSLineBreakByTruncatingMiddle;
         NSSize fit = words.fittingSize;
         NSRect room = bloodcast_pointed_screen().visibleFrame;
-        CGFloat w = MIN(ceil(fit.width), 480), h = ceil(fit.height);
+        CGFloat w = MIN(ceil(fit.width), 480), h = ceil(fit.height), line = h;
+        if (fit.width > w) {
+            words.lineBreakMode = NSLineBreakByWordWrapping;
+            words.maximumNumberOfLines = 3;
+            words.cell.truncatesLastVisibleLine = YES;
+            fit = [words sizeThatFits:NSMakeSize(w, CGFLOAT_MAX)], w = ceil(fit.width), h = ceil(fit.height);
+        }
         NSRect f = NSMakeRect(round(NSMidX(room) - w / 2 - 16), NSMinY(room) + 80, w + 32, h + 20);
         NSPanel *panel = [[NSPanel alloc] initWithContentRect:f styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
         panel.releasedWhenClosed = NO;
@@ -703,7 +709,7 @@ static void tell_for(const uint8_t *text, size_t len, int64_t ms, NSAccessibilit
         NSView *back = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, f.size.width, f.size.height)];
         back.wantsLayer = YES;
         back.layer.backgroundColor = [NSColor colorWithWhite:g_light ? 0.98 : 0.11 alpha:0.94].CGColor;
-        back.layer.cornerRadius = f.size.height / 2;
+        back.layer.cornerRadius = (line + 20) / 2;
         words.frame = NSMakeRect(16, 10, w, h);
         [back addSubview:words];
         panel.contentView = back;

@@ -160,6 +160,22 @@ static void check_pasting(void) {
     expect("what is told goes when the search comes", !g_tell);
 }
 
+static void check_told(void) {
+    bloodcast_tell(BYTES("sorry"));
+    NSTextField *words = g_tell.contentView.subviews.firstObject;
+    CGFloat line = words.frame.size.height;
+    const char *sentence = "Um ausgewählten Text zu lesen, braucht es dieselbe Berechtigung wie zum Einfügen";
+    bloodcast_tell(BYTES(sentence));
+    words = g_tell.contentView.subviews.firstObject;
+    NSRect all = [words.cell titleRectForBounds:words.bounds];
+    expect("a long sentence is told in full, on two lines", words.frame.size.width <= 480 && words.frame.size.height >= 2 * line - 2 && words.frame.size.height < 3 * line
+           && [words.cell cellSizeForBounds:NSMakeRect(0, 0, all.size.width, CGFLOAT_MAX)].height <= words.frame.size.height + 1);
+    bloodcast_tell(BYTES([@"" stringByPaddingToLength:2000 withString:@"word " startingAtIndex:0].UTF8String));
+    expect("and one without an end on three", g_tell.frame.size.height <= 3 * line + 21 && g_tell.frame.size.width <= 512);
+    [g_tell close];
+    g_tell = nil;
+}
+
 static NSString *around(void) {
     static uint8_t out[512];
     __block NSString *said = @"";
@@ -300,6 +316,7 @@ int main(void) {
         check_clipboard();
         expect("names that the disk takes for one have one key", [key_of("STRASSE") isEqualToString:key_of("Straße")] && [key_of("e\xCC\x81") isEqualToString:key_of("É")] && ![key_of("a") isEqualToString:key_of("ä")]);
         check_pasting();
+    check_told();
         check_apps();
         check_menus();
         check_handover();
