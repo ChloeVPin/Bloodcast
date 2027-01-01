@@ -314,6 +314,18 @@ uint64_t bloodcast_run_failure(void) {
     return first;
 }
 
+// Counts an opening as under way, and returns what ends it and notes when it went wrong.
+static void (^once_opened(uint64_t run))(NSRunningApplication *, NSError *) {
+    g_under_way++;
+    return ^(NSRunningApplication *app, NSError *error) {
+        (void)app;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            g_under_way--;
+            if (error) note_failure(run, 1);
+        });
+    };
+}
+
 // Opens a file, folder or app when `what` is an absolute path, else a link, and `as_text` in the user's
 // text editor. This goes on in the background: it returns a run number at once, or 0 when the file is
 // gone or no app takes such links.
@@ -325,19 +337,22 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) {
     if (!url) return 0;
     if (url.isFileURL ? ![NSFileManager.defaultManager fileExistsAtPath:url.path] : ![ws URLForApplicationToOpenURL:url]) return 0;
     uint64_t run = ++g_runs;
-    void (^done)(NSRunningApplication *, NSError *) = ^(NSRunningApplication *app, NSError *error) {
-        (void)app;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            g_under_way--;
-            if (error) note_failure(run, 1);
-        });
-    };
-    g_under_way++;
+    void (^done)(NSRunningApplication *, NSError *) = once_opened(run);
     NSWorkspaceOpenConfiguration *how = [NSWorkspaceOpenConfiguration configuration];
     NSURL *editor = as_text ? [ws URLForApplicationToOpenContentType:UTTypePlainText] : nil;
     if (editor) [ws openURLs:@[url] withApplicationAtURL:editor configuration:how completionHandler:done];
     else if (url.isFileURL && [url.pathExtension isEqualToString:@"app"]) [ws openApplicationAtURL:url configuration:how completionHandler:done];
     else [ws openURL:url configuration:how completionHandler:done];
+    return run;
+}
+
+// Opens the file at `path`, or a link, in the app at `app`. Returns a run number at once, or 0 when either is gone.
+uint64_t bloodcast_open_with(const uint8_t *path, size_t len, const uint8_t *app, size_t app_len) {
+    NSString *what = bloodcast_text_of(path, len);
+    NSURL *file = [what hasPrefix:@"/"] ? [NSURL fileURLWithPath:what] : [NSURL URLWithString:what], *with = [NSURL fileURLWithPath:bloodcast_text_of(app, app_len)];
+    if (!file || (file.fileURL && ![file checkResourceIsReachableAndReturnError:nil]) || ![with checkResourceIsReachableAndReturnError:nil]) return 0;
+    uint64_t run = ++g_runs;
+    [NSWorkspace.sharedWorkspace openURLs:@[file] withApplicationAtURL:with configuration:NSWorkspaceOpenConfiguration.configuration completionHandler:once_opened(run)];
     return run;
 }
 

@@ -85,6 +85,11 @@ static void opens(id self, SEL name, NSURL *url, id how, void (^done)(id, NSErro
     [g_opened addObject:url.isFileURL ? url.path : url.absoluteString];
     done(nil, g_refuses);
 }
+static void opens_with(id self, SEL name, NSArray<NSURL *> *urls, NSURL *with, id how, void (^done)(id, NSError *)) {
+    (void)self, (void)name, (void)how;
+    [g_opened addObject:[NSString stringWithFormat:@"%@ in %@", urls.firstObject.lastPathComponent, with.lastPathComponent]];
+    if (done) done(nil, g_refuses);
+}
 static void nothing(id self, SEL name) { (void)self, (void)name; }
 
 static int failed;
@@ -207,7 +212,12 @@ static void check_apps(void) {
     const uint64_t run = bloodcast_open(0, BYTES(path));
     within(2, ^bool { return (g_failure = bloodcast_run_failure()) != 0; });
     expect("what macOS could not open is told once, by its number", run && g_failure == run * 256 + 1 && !bloodcast_run_failure() && !g_under_way);
+    const uint64_t with = bloodcast_open_with(BYTES("https://example.org/a"), BYTES(path));
+    within(2, ^bool { return (g_failure = bloodcast_run_failure()) != 0; });
+    expect("so is what a chosen app did not open", with > run && g_failure == with * 256 + 1 && !bloodcast_run_failure() && !g_under_way && [g_opened.lastObject isEqualToString:@"a in Made Up.app"]);
     g_refuses = nil;
+    expect("one that is opened is no failure", bloodcast_open_with(BYTES("https://example.org/a"), BYTES(path)) > with && !within(0.1, ^bool { return bloodcast_run_failure() != 0; }));
+    expect("nor is one that is gone opened", !bloodcast_open_with(BYTES("/no/such/file"), BYTES(path)) && !bloodcast_open_with(BYTES("https://example.org/a"), BYTES("/no/such.app")));
     for (int i = 1; i <= 20; i++) note_failure((uint64_t)i, 300);
     expect("many failures keep their order", bloodcast_run_failure() == 256 + 44 && bloodcast_run_failure() == 2 * 256 + 44);
     while (bloodcast_run_failure()) {}
@@ -280,6 +290,7 @@ int main(void) {
         class_replaceMethod(workspace, @selector(runningApplications), (IMP)running, "@@:");
         class_replaceMethod(workspace, @selector(openApplicationAtURL:configuration:completionHandler:), (IMP)opens, "v@:@@@?");
         class_replaceMethod(workspace, @selector(openURL:configuration:completionHandler:), (IMP)opens, "v@:@@@?");
+        class_replaceMethod(workspace, @selector(openURLs:withApplicationAtURL:configuration:completionHandler:), (IMP)opens_with, "v@:@@@@?");
         class_replaceMethod(object_getClass(NSPasteboard.class), @selector(generalPasteboard), (IMP)board, "@@:");
         class_replaceMethod(object_getClass(NSProcessInfo.processInfo), @selector(arguments), (IMP)arguments, "@@:");
         class_replaceMethod(NSWindow.class, @selector(orderFrontRegardless), (IMP)nothing, "v@:");

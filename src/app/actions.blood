@@ -447,7 +447,11 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 if s.copied.len() == 0u64 { Native.tell(s.tongue.say("Reading the text…")) }
             }
         }
-        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(if is_gone(path) { path } else { app })),
+        .OpenWith { path, app } => {
+            let run = Native.open_with(path, app)
+            if run > 0u64 { started(mut s, run, name_of(s, path), .Opening) }
+            finish(mut s, run > 0u64, gone(if is_gone(path) { path } else { app }))
+        }
         .Trash(path) => move_to_trash(mut s, path),
         .AllowPaste => want_rights(mut s)
         .Allow(what) => if !s.sandbox { if what == ALLOW_CALENDAR { Native.events_ask() } else { Native.allow(what) } }

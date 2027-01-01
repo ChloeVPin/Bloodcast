@@ -733,15 +733,6 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
     }
 }
 
-// Opens the file at `path`, or a link, in the app at `app`. Returns 0 when either is gone.
-uint64_t bloodcast_open_with(const uint8_t *path, size_t len, const uint8_t *app, size_t app_len) {
-    NSString *what = bloodcast_text_of(path, len);
-    NSURL *file = [what hasPrefix:@"/"] ? [NSURL fileURLWithPath:what] : [NSURL URLWithString:what], *with = [NSURL fileURLWithPath:bloodcast_text_of(app, app_len)];
-    if (!file || (file.fileURL && ![file checkResourceIsReachableAndReturnError:nil]) || ![with checkResourceIsReachableAndReturnError:nil]) return 0;
-    [NSWorkspace.sharedWorkspace openURLs:@[file] withApplicationAtURL:with configuration:NSWorkspaceOpenConfiguration.configuration completionHandler:nil];
-    return 1;
-}
-
 // Moves the file at `path` to the Trash, from where it can be put back. Returns 0 when that did not work.
 uint64_t bloodcast_trash(const uint8_t *path, size_t len) {
     return [NSFileManager.defaultManager trashItemAtURL:[NSURL fileURLWithPath:bloodcast_text_of(path, len)] resultingItemURL:nil error:nil];
