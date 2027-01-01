@@ -381,7 +381,9 @@ pub fn plural_form(rule: u64, number: str) -> u64 {
             0 => 0
             2 => if number.starts_with("0") || number.starts_with("1.") { 0 } else { 1 }
             5 => 5
+            8 => 2
             11 => 2
+            12 => if number.starts_with("0") || (std.num.parse_f64(number) ?? 0.0) == 1.0 { 0 } else { 1 }
             _ => 1
         }
     }

@@ -17,15 +17,15 @@ FOLDER = os.path.join(ROOT, "languages")
 
 # Name in its own words, the language in English, and how it counts: see RULES.
 LANGUAGES = {
-    "ar": ("العربية", "Arabic", 5), "bg": ("Български", "Bulgarian", 1), "bn": ("বাংলা", "Bangla", 2), "ca": ("Català", "Catalan", 1),
+    "ar": ("العربية", "Arabic", 5), "bg": ("Български", "Bulgarian", 1), "bn": ("বাংলা", "Bangla", 12), "ca": ("Català", "Catalan", 1),
     "cs": ("Čeština", "Czech", 6), "da": ("Dansk", "Danish", 1), "de": ("Deutsch", "German", 1), "el": ("Ελληνικά", "Greek", 1),
     "es": ("Español", "Spanish", 1), "es-419": ("Español (Latinoamérica)", "Spanish (Latin America)", 1), "fi": ("Suomi", "Finnish", 1),
-    "fr": ("Français", "French", 2), "fr-CA": ("Français (Canada)", "French (Canada)", 2), "gu": ("ગુજરાતી", "Gujarati", 2), "he": ("עברית", "Hebrew", 8),
-    "hi": ("हिन्दी", "Hindi", 2), "hr": ("Hrvatski", "Croatian", 3), "hu": ("Magyar", "Hungarian", 1), "id": ("Bahasa Indonesia", "Indonesian", 0),
-    "it": ("Italiano", "Italian", 1), "ja": ("日本語", "Japanese", 0), "kk": ("Қазақ тілі", "Kazakh", 1), "kn": ("ಕನ್ನಡ", "Kannada", 2),
+    "fr": ("Français", "French", 2), "fr-CA": ("Français (Canada)", "French (Canada)", 2), "gu": ("ગુજરાતી", "Gujarati", 12), "he": ("עברית", "Hebrew", 8),
+    "hi": ("हिन्दी", "Hindi", 12), "hr": ("Hrvatski", "Croatian", 3), "hu": ("Magyar", "Hungarian", 1), "id": ("Bahasa Indonesia", "Indonesian", 0),
+    "it": ("Italiano", "Italian", 1), "ja": ("日本語", "Japanese", 0), "kk": ("Қазақ тілі", "Kazakh", 1), "kn": ("ಕನ್ನಡ", "Kannada", 12),
     "ko": ("한국어", "Korean", 0), "lt": ("Lietuvių", "Lithuanian", 10), "ml": ("മലയാളം", "Malayalam", 1), "mr": ("मराठी", "Marathi", 1),
     "ms": ("Bahasa Melayu", "Malay", 0), "nb": ("Norsk bokmål", "Norwegian Bokmål", 1), "nl": ("Nederlands", "Dutch", 1), "or": ("ଓଡ଼ିଆ", "Odia", 1),
-    "pa": ("ਪੰਜਾਬੀ", "Punjabi", 2), "pl": ("Polski", "Polish", 4), "pt-BR": ("Português (Brasil)", "Portuguese (Brazil)", 2),
+    "pa": ("ਪੰਜਾਬੀ", "Punjabi", 12), "pl": ("Polski", "Polish", 4), "pt-BR": ("Português (Brasil)", "Portuguese (Brazil)", 2),
     "pt-PT": ("Português (Portugal)", "Portuguese (Portugal)", 1), "ro": ("Română", "Romanian", 9), "ru": ("Русский", "Russian", 3),
     "sk": ("Slovenčina", "Slovak", 6), "sl": ("Slovenščina", "Slovenian", 11), "sv": ("Svenska", "Swedish", 1), "ta": ("தமிழ்", "Tamil", 1),
     "te": ("తెలుగు", "Telugu", 1), "th": ("ไทย", "Thai", 0), "tr": ("Türkçe", "Turkish", 1), "uk": ("Українська", "Ukrainian", 3),
@@ -46,7 +46,7 @@ RULES = {
     6: (3, "(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2)"), 8: (3, "(n==1 ? 0 : n==2 ? 1 : 2)"),
     9: (3, "(n==1 ? 0 : n==0 || (n%100>0 && n%100<20) ? 1 : 2)"),
     10: (3, "(n%10==1 && n%100!=11 ? 0 : n%10>=2 && (n%100<10 || n%100>=20) ? 1 : 2)"),
-    11: (4, "(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3)"),
+    11: (4, "(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3)"), 12: (2, "(n > 1)"),
 }
 
 # --- Finding the texts
