@@ -13,6 +13,77 @@ An extension is a folder with a small program that Bloodcast starts, asks one th
 
 One that only asks a site and shows what it says needs no program: a few lines in `recipe.txt` are enough. See [recipes](recipes.md).
 
+[Your first one](#your-first-one) · [A program](#a-program) · [When it does not work](#when-it-does-not-work) · [about.txt](#abouttxt) · [What it is asked](#what-it-is-asked) · [What it answers](#what-it-answers) · [Into the marketplace](#into-the-marketplace)
+
+## Your first one
+
+Make the folder `~/.bloodcast/extensions/quakes` with two files. `about.txt`:
+
+```
+name Earthquakes
+version 0.1.0
+needs internet earthquake.usgs.gov
+command quakes Earthquakes Today
+```
+
+And `recipe.txt`:
+
+```
+[quakes]
+fetch https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson
+each features
+  row {properties.place}
+  note {properties.mag|decimal:1}
+  open {properties.url}
+end
+```
+
+Press Cmd+R in the search, or Ctrl+R on Linux, and type `earthquakes`. Press it again after each change.
+
+## A program
+
+What a recipe can't do is done by a program called `run`. It has to be built, such as one in [Blood](https://github.com/anomalyco/blood) or C. A script for a shell, Python or Node does not start: the [lock](#the-lock) lets it start nothing else, and that is what would run it.
+
+In Blood, the `kit` of [Bloodcast-extensions](https://github.com/ChloeVPin/Bloodcast-extensions) reads what is asked and writes the answer. This is all of `src/main.blood` of one with `needs selection` and a `quiet` command:
+
+```
+namespace shout
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let text = kit.fact(kit.asked(), "selection")
+    let r = kit.Rows {}
+    if text.len() == 0u64 { kit.say(mut r, "Select some text first") } else { kit.paste(mut r, text.upper(), "") }
+    kit.answer(r)
+}
+```
+
+And `package.blood` beside `src`:
+
+```
+Package {
+    name: "shout"
+    entry: "shout.main"
+    caps: [.Env, .Stdio]
+    deps: [Dep { name: "kit" }]
+}
+```
+
+Put the folder into `extensions/` of a copy of that repository. `tools/build.sh shout` builds it, and names the folder in `out/` where `run` is then. Copy that beside `about.txt`.
+
+## When it does not work
+
+| What you see | Why |
+| --- | --- |
+| Its command is not found | Settings, Search says under **In your files** what is wrong with it, such as the line of `about.txt` |
+| It lacks `needs …` in `about.txt` | It asked for what it does not name. Add that line |
+| It did not start | `run` is a script, or may not be executed: `chmod +x run` |
+| Could not finish with it | It ended with another code than 0, or wanted something in a way that is not allowed, such as `http://` for a site |
+| Nothing but its name | It printed nothing. Only what goes to the standard output counts. What goes to the standard error is not kept |
+| It does not answer | It took longer than 20 seconds, or what it wanted longer than a minute |
+| A picture or a line is missing | A word with a typing mistake is passed over, and so is a picture from a site that it does not name |
+
+On a Mac, `tools/try.py --show shout shout` in the repository above prints what it answers, and `tools/market.py check shout` looks through its files.
+
 The name of the folder is its ID: `a-z`, `0-9` and `-`, at most 60. Every text below is one line. `\n` in it is a new line, `\\` a backslash. Words that Bloodcast does not know are passed over.
 
 ## about.txt
@@ -35,7 +106,7 @@ live
 
 | Word | What it says |
 | --- | --- |
-| `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
+| `icon SIGN` | The name of a [sign of Bloodcast](../extensions/kit/icons.txt), or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `apps`, `work`, `web`, `ai`, `text`, `design`, `media`, `files`, `news`, `money`, `travel`, `everyday`, `fun`, `knowledge`, `tools` or `code`. Before the first setting and command |
 | `only macos` | It is nothing without a Mac, such as one for a Mac app. On Linux the marketplace leaves it out, as it does by itself with `needs app` |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
@@ -111,7 +182,7 @@ With **Use In** the user hands one text or file from anywhere to a command. One 
 
 ## What it answers
 
-**Rows.** `row TITLE` begins one, and what follows is about it. `section NAME` stands above the rows that follow.
+**Rows.** `row TITLE` begins one, and what follows is about it. The first 1000 are shown, each with up to 12 things to do. `section NAME` stands above the rows that follow.
 
 | Word | |
 | --- | --- |
@@ -216,7 +287,7 @@ A command with `every` can run while the search is closed. The user turns that o
 
 ## The lock
 
-The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB (64 MB on Linux) or is not done in time is ended.
+The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB (64 MB on Linux) or thinks for more than 20 seconds is ended.
 
 ## Into the marketplace
 
