@@ -413,3 +413,12 @@ test "of two apps with one name only the one with another file says which it is"
     update(mut s, .SetQuery("siri"))
     assert kind_name(s.results[0]) == "App" && kind_name(s.results[1]) == "Siri AI"
 }
+
+test "mail is found however it is written" {
+    let s = State { apps: [AppEntry { name: "Mail", path: "/System/Applications/Mail.app" }] }
+    name_known(mut s.apps)
+    for typed in ["mail", "email", "e-mail", "E-Mail"] {
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.results[0].title == "Mail"
+    }
+}
