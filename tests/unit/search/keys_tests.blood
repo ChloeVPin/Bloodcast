@@ -1,0 +1,40 @@
+namespace bloodcast
+
+priv const TO_LEFT: i32 = ui.engine.HOST_KEY_LEFT
+priv const TO_RIGHT: i32 = ui.engine.HOST_KEY_RIGHT
+
+priv fn open_on(s: State) -> PaletteWindow needs { ui.WindowHost } {
+    let sh = ui.Window.open(WIN_W, WIN_H, "probe", ui.tokens.Theme.Dark, ui.SurfaceMode.Headless {})
+    PaletteWindow { sh, w: shown(s), ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: false, visible: true }
+}
+
+priv fn press_key(mut p: PaletteWindow, mut s: State, mods: u32, key: i32) needs { ui.WindowHost, Native, std.sys.Clock } {
+    let _ = p.sh.post_event(ui.engine.EV_KEY, mods, key, 0)
+    let _ = p.listen(mut s, 0u64)
+}
+
+/// Where the cursor is after `keys`, with `text` typed.
+priv fn cursor_after(text: str, keys: [(u32, i32)]) -> Vec<u32> needs { ui.WindowHost, Native, std.sys.Clock } {
+    let s = State { os: .Mac, headless: true, sandbox: true }
+    let p = open_on(s)
+    let _ = p.listen(mut s, 0u64)
+    p.w.input_with(mut s, ui.Input.Commit { text: text.clone() }, draw, on_msg)
+    let out: Vec<u32> = []
+    for k in keys {
+        press_key(mut p, mut s, k.0, k.1)
+        out.push(if p.w.eph.caret is .Some(c) { c.at } else { 999u32 })
+    }
+    p.sh.close()
+    out
+}
+
+test "the arrows move the cursor to where they point, in Hebrew and Arabic too" {
+    provide { ui.WindowHost, Native, std.sys.Clock.Test } {
+        // The last letter is on the left.
+        assert cursor_after("שלום", [(0u32, TO_LEFT), (0u32, TO_RIGHT), (0u32, TO_RIGHT), (0u32, TO_LEFT), (1u32, TO_RIGHT), (1u32, TO_LEFT)]) == [8u32, 6, 4, 6, 0, 8]
+        assert cursor_after("مرحبا", [(4u32, TO_RIGHT), (4u32, TO_LEFT)]) == [0u32, 10]
+        assert cursor_after("word", [(0u32, TO_RIGHT), (0u32, TO_LEFT), (1u32, TO_LEFT)]) == [4u32, 3, 0]
+        // Latin letters among the others go their own way.
+        assert cursor_after("של abc", [(0u32, TO_LEFT), (0u32, TO_LEFT)]) == [7u32, 6]
+    }
+}

@@ -63,9 +63,22 @@ fn is_held_choice(s: State, e: ui.engine.HostEvent) -> bool {
     if e.a == ui.engine.HOST_KEY_ESCAPE { return true }
     // In a long text these write and delete.
     if asks_long(s) && (mods & 9u32) == 0u32 { return false }
-    if e.a == ui.engine.HOST_KEY_BACKSPACE { return s.query.len() == 0u64 }
+    if e.a == ui.engine.HOST_KEY_BACKSPACE { return s.query.len() == 0u64 && !asks_long(s) }
     // Ctrl+C stops a command, as Cmd+. does, and the second time forces it.
     e.a == 13 || (mods == 8u32 && e.a == 99) || (mods == 1u32 && ((e.a >= 49 && e.a <= 57) || [44i32, 46, 102, 107, 112, 114, 117, 121].any(|k| k == e.a)))
+}
+
+/// The arrows move the cursor to where they point. Blood takes them for back and forth, which is the other way round in Hebrew
+/// and Arabic.
+fn as_it_points(s: State, w: ui.Scene<Msg>, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
+    let (left, right) = (ui.engine.HOST_KEY_LEFT, ui.engine.HOST_KEY_RIGHT)
+    if e.kind != ui.engine.EV_KEY || (e.a != left && e.a != right) || s.query.len() == 0u64 { return e }
+    // Among pictures they go through those.
+    if is_grid(s) && (e.mods & 15u32) == 0u32 { return e }
+    let at = if w.eph.caret is .Some(c) { c.at.to_u64() } else { s.query.len() }
+    let out = e
+    if if (e.mods & 1u32) != 0u32 { is_rtl(s.query) } else { is_rtl_at(s.query, at) } { out.a = if e.a == left { right } else { left } }
+    out
 }
 
 /// Whether the large picture beside the list is at a point.

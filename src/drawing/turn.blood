@@ -51,12 +51,21 @@ pub fn in_key_order(right: bool, caps: Vec<str>) -> Vec<str> {
     out
 }
 
+/// Whether the letter `c` belongs to a script that is written from right to left. Signs and spaces say nothing.
+priv fn turns(c: u32) -> Option<bool> {
+    if (c >= 0x590u32 && c <= 0x8FFu32) || (c >= 0xFB1Du32 && c <= 0xFDFFu32) || (c >= 0xFE70u32 && c <= 0xFEFEu32) { return .Some(true) }
+    if (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || (c >= 0xC0u32 && !(c >= 0x2000u32 && c <= 0x2BFFu32)) { .Some(false) } else { .None }
+}
+
 /// Whether the first letter of `text` belongs to a script that is written from right to left.
 pub fn is_rtl(text: str) -> bool {
-    for c in text.chars() {
-        if (c >= 0x590u32 && c <= 0x8FFu32) || (c >= 0xFB1Du32 && c <= 0xFDFFu32) || (c >= 0xFE70u32 && c <= 0xFEFEu32) { return true }
-        // Any other letter. Signs and spaces say nothing.
-        if (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || (c >= 0xC0u32 && !(c >= 0x2000u32 && c <= 0x2BFFu32)) { return false }
-    }
+    for c in text.chars() { if turns(c) is .Some(left) { return left } }
     false
+}
+
+/// Whether the cursor at `at` stands among letters that go from right to left.
+pub fn is_rtl_at(text: str, at: u64) -> bool {
+    let left = is_rtl(text)
+    for c in text[0u64..text.floor_char_boundary(at)].chars() { if turns(c) is .Some(t) { left = t } }
+    left
 }
