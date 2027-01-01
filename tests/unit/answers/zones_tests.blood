@@ -44,6 +44,13 @@ test "summer time starts and ends to the minute" {
     assert zone_named("Berlin") is .None && zone_named("Mars/Base") is .None && zone_named("") is .None
 }
 
+test "a zone name is found in any letters" {
+    let a = zone_named("Europe/Berlin") ?? Zone {}
+    let b = zone_named("europe/berlin") ?? Zone {}
+    let c = zone_named("EUROPE/BERLIN") ?? Zone {}
+    assert a.ahead(1806195600) == 7200 && b.ahead(1806195600) == 7200 && c.ahead(1806195600) == 7200
+}
+
 test "a zone that is not where the clock is does not count" {
     // The clock was set to another zone since the name was read.
     let m = Moment { now: 1798468920, offset: 32400, zone: "America/New_York" }

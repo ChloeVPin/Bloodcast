@@ -88,8 +88,7 @@ priv fn zone_of(line: str) -> Zone {
 pub fn zone_named(id: str) -> Option<Zone> {
     if !id.contains("/") { return .None }
     let from: u64 = 0
-    while from < ZONES.len() {
-        let at = ZONES.find_from(id, from) ?? break
+    while find_ci(id, ZONES, from) is .Some(at) {
         from = at + 1u64
         let before = if at > 0u64 { ZONES.byte(at - 1u64) } else { 0u8 }
         let after = if at + id.len() < ZONES.len() { ZONES.byte(at + id.len()) } else { 0u8 }
