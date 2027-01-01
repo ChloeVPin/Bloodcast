@@ -382,14 +382,16 @@ static void editor_wide(void) {
     [g_editor open:(NSButton *)g_settings.controls[@"choose:language"] path:file title:title help:@""];
     [g_settings.window.contentView layoutSubtreeIfNeeded];
     NSView *sheet = g_editor.sheet;
-    NSRect save = [sheet convertRect:g_editor.save.bounds fromView:g_editor.save];
+    // As they look: a button of macOS 15 has an empty edge.
+    NSRect (^seen)(NSView *) = ^(NSView *v) { return [v.superview convertRect:[v alignmentRectForFrame:v.frame] toView:sheet]; };
+    NSRect save = seen(g_editor.save);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:sheet];
     for (NSUInteger i = 0; i < all.count; i++) [all addObjectsFromArray:((NSView *)all[i]).subviews];
     BOOL fine = YES;
     for (NSView *v in all) if ([v isKindOfClass:NSTextField.class]) {
         NSTextField *t = (NSTextField *)v;
         if (![t.stringValue isEqualToString:title] && ![t.stringValue isEqualToString:name]) continue;
-        NSRect r = [t convertRect:t.bounds toView:sheet];
+        NSRect r = seen(t);
         BOOL clear = NSMaxX(r) <= NSMinX(save) - 8 && NSMinX(r) >= 0 && NSMinY(r) >= 0 && NSMaxY(r) <= sheet.bounds.size.height;
         if (!clear) printf("      %s, save at %s, sheet %s\n", NSStringFromRect(r).UTF8String, NSStringFromRect(save).UTF8String, NSStringFromRect(sheet.bounds).UTF8String);
         fine &= clear;

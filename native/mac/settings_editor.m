@@ -135,11 +135,11 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     head.translatesAutoresizingMaskIntoConstraints = NO;
     NSView *v = self.sheet;
     for (NSView *x in @[head, self.save, shut, card, self.foot, self.no, self.yes]) [v addSubview:x];
-    for (NSTextField *x in @[name, file, self.foot]) [x setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [self.foot setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     NSLayoutConstraint *room = [self.foot.trailingAnchor constraintLessThanOrEqualToAnchor:self.no.leadingAnchor constant:-10];
     [NSLayoutConstraint activateConstraints:@[
         [head.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:22], [head.centerYAnchor constraintEqualToAnchor:v.topAnchor constant:30],
-        [name.trailingAnchor constraintLessThanOrEqualToAnchor:self.save.leadingAnchor constant:-10], [file.trailingAnchor constraintLessThanOrEqualToAnchor:self.save.leadingAnchor constant:-10],
+        [head.trailingAnchor constraintLessThanOrEqualToAnchor:self.save.leadingAnchor constant:-10],
         [shut.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-16], [shut.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
         [self.save.trailingAnchor constraintEqualToAnchor:shut.leadingAnchor constant:-10], [self.save.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
         [card.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:8], [card.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-8],
