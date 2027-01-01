@@ -443,6 +443,15 @@ priv fn text_at(w: ui.Scene<Msg>, id: ui.Id) -> str {
     ""
 }
 
+test "a name that turns its letters round shows what the file is" {
+    let s = State {}
+    update(mut s, .SetQuery("invoice"))
+    answer_with(mut s, [line("/Users/you/Downloads/invoice\u{202E}fdp.command", "Today"), line("/Users/you/Downloads/invoice \u{2066}שלום\u{2069} \u{200F}2.pdf", "Today")])
+    let w = shown(s)
+    let titles = [text_at(w, list_id().index(i).child("title")) for i in 0..s.results.len()]
+    assert titles.contains("invoicefdp.command") && titles.contains("invoice שלום \u{200F}2.pdf")
+}
+
 test "a long folder leaves room for the file's name, which keeps its end" {
     let s = State {}
     update(mut s, .SetQuery("report"))

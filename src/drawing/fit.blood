@@ -11,8 +11,19 @@ fn note_style(item: ResultItem, font: ui.Font, ink: ui.Color, seen: f32) -> ui.S
     ui.Style { font, color: .Some(ink), opacity: seen, pad: ui.Insets { top: if item.kind is .Calculator | .Printed { 0.0 } else { NOTE_DROP } } }
 }
 
+/// Whether `c` turns the letters behind it round, whatever they are.
+priv fn turns_letters(c: u32) -> bool { (c >= 0x202Au32 && c <= 0x202Eu32) || (c >= 0x2066u32 && c <= 0x2069u32) }
+
+/// `text` with its letters in their own order: with a hidden sign in it `invoice…fdp.command` reads as a PDF.
+priv fn unturned(text: str) -> str {
+    let out = ""
+    for c in text.chars() { if !turns_letters(c) { std.text.push_char(mut out, c) } }
+    out
+}
+
 /// `text` cut to one line of at most `room` points, with an ellipsis when it was cut.
-fn fit(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
+fn fit(mut v: ui.View<Msg>, said: str, font: ui.Font, room: f32) -> str {
+    let text = unturned(said)
     if v.measure_text(text, font) <= room { return text.clone() }
     let lo: u64 = 0
     let hi = text.len()
@@ -29,7 +40,8 @@ fn title_room(mut v: ui.View<Msg>, beside: str, font: ui.Font, left: f32) -> f32
 }
 
 /// `text` cut before its last `keep` bytes, which stay whole.
-fn fit_around(mut v: ui.View<Msg>, text: str, keep: u64, font: ui.Font, room: f32) -> str {
+fn fit_around(mut v: ui.View<Msg>, said: str, keep: u64, font: ui.Font, room: f32) -> str {
+    let text = unturned(said)
     if v.measure_text(text, font) <= room { return text.clone() }
     let at = if text.len() > keep { text.floor_char_boundary(text.len() - keep) } else { text.len() }
     let end = text[at..].clone()
