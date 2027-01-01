@@ -538,10 +538,12 @@ static void take_apart(Words *out, const char *line, const char *what, const cha
         if (!*at) break;
         Text word = {};
         bloodcast_add(&word, "");
-        bool quoted = false, only_field = false, drop = false;
-        for (; *at && (quoted || (*at != ' ' && *at != '\t')); at++) {
-            if (*at == '"') quoted = !quoted;
-            else if (*at == '\\' && quoted && at[1]) bloodcast_add_bytes(&word, ++at, 1);
+        bool only_field = false, drop = false;
+        char quote = 0;
+        // Many lines have single quotes, and Wine escapes spaces without any, as a shell would take them.
+        for (; *at && (quote || (*at != ' ' && *at != '\t')); at++) {
+            if (quote ? *at == quote : *at == '"' || *at == '\'') quote = quote ? 0 : *at;
+            else if (*at == '\\' && quote != '\'' && at[1]) bloodcast_add_bytes(&word, ++at, 1);
             else if (*at == '%' && at[1]) {
                 char code = *++at;
                 char *value = NULL;
@@ -579,6 +581,16 @@ static void take_apart(Words *out, const char *line, const char *what, const cha
         else free(word.data);
     }
     if (what && !put) add_word(out, strdup(what));
+}
+
+char *bloodcast_program_of(const char *exec) {
+    Words words = {};
+    take_apart(&words, exec, NULL, "", "");
+    size_t i = 0;
+    while (i < words.n && (!strcmp(words.words[i], "env") || strchr(words.words[i], '='))) i++;
+    char *slash = i < words.n ? strrchr(words.words[i], '/') : NULL, *name = i < words.n ? strdup(slash ? slash + 1 : words.words[i]) : NULL;
+    free_words(&words);
+    return name;
 }
 
 // A program for the terminal, with a terminal around it.

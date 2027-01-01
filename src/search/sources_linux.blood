@@ -54,11 +54,32 @@ priv fn has_any(list: str, wanted: Vec<str>) -> bool {
     false
 }
 
+/// The words of an `Exec` line. What is in quotes is one.
+priv fn exec_words(exec: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let word = ""
+    let quote = 0u8
+    let from = 0u64
+    for i in 0u64..exec.len() {
+        let c = exec.byte(i)
+        if if quote == 0u8 { c != 32u8 && c != 34u8 && c != 39u8 } else { c != quote } { continue }
+        word = "$word${exec[from..i]}"
+        from = i + 1u64
+        if c == 32u8 && quote == 0u8 {
+            out.push(word)
+            word = ""
+        } else { quote = if quote == 0u8 { c } else { 0u8 } }
+    }
+    out.push("$word${exec[from..]}")
+    out
+}
+
 /// The program that an `Exec` line starts. What only starts another program does not count.
 pub fn program_of(exec: str) -> str {
     let last = ""
-    for part in exec.split(" ") {
-        let word = part.replace("\"", "")
+    for word in exec_words(exec) {
+        // What a shell is given to do.
+        if (last is "sh" | "bash") && word.contains(" ") { return program_of(word) }
         if word.starts_with("--command=") { return word[10u64..].clone() }
         if word.len() == 0u64 || word.starts_with("-") || word.starts_with("%") || word.contains("=") { continue }
         let parts = word.split("/")

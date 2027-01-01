@@ -42,7 +42,9 @@ test "the program is what the line really starts" {
     assert program_of("/usr/bin/gimp-2.10 %U") == "gimp-2.10"
     assert program_of("env BAMF_DESKTOP_FILE_HINT=/x.desktop /snap/bin/firefox %u") == "firefox"
     assert program_of("/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=inkscape org.inkscape.Inkscape @@ %F @@") == "inkscape"
-    assert program_of("\"/opt/Some App/some app\" %u") == "Some"
+    assert program_of("\"/opt/Some App/some app\" %u") == "some app"
+    assert program_of("sh -c 'cd /opt/draw && ./draw'") == "cd" && program_of("bash -c \"/opt/draw/draw --new\"") == "draw"
+    assert program_of("env WINEPREFIX=\"/home/ann/My Wine\" wine C:\\\\\\\\Draw.lnk") == "wine"
     assert program_of("python3 /usr/bin/terminator") == "terminator"
     assert program_of("") == ""
 }
