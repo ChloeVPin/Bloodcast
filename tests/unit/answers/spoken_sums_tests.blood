@@ -81,3 +81,32 @@ test "from one time to another and the time elsewhere, without a word before the
 9 uur tot 17:30 = 9:00 to 17:30
 """) == ""
 }
+
+test "how many of one are in another" {
+    assert misread("de", """
+wie viele meter sind 5 km = 5 km in m
+wieviel cm sind 5 zoll = 5 inches in cm
+wie viele euro sind 100 dollar = 100 usd in eur
+wie viele stunden sind 3 tage = 3 days in hours
+""") == ""
+    assert misread("fr", """
+combien de mètres font 5 km = 5 km in m
+combien d'euros font 100 dollars = 100 usd in eur
+""") == ""
+    assert misread("es", """
+cuántos minutos hay en 3 horas = 3 hours in minutes
+cuántos euros son 100 dólares = 100 usd in eur
+""") == ""
+    assert misread("it", """
+quanti minuti ci sono in 3 ore = 3 hours in minutes
+quanti euro sono 100 dollari = 100 usd in eur
+""") == ""
+    assert misread("pt", """
+quantos minutos tem 3 horas = 3 hours in minutes
+quantos euros são 100 dólares = 100 usd in eur
+""") == ""
+    assert misread("nl", """
+hoeveel minuten zitten in 3 uur = 3 hours in minutes
+hoeveel euro is 100 dollar = 100 usd in eur
+""") == ""
+}
