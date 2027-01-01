@@ -7,19 +7,43 @@ struct OwnSetting {
     page: Page
     /// What else people type for it, apart by `, `.
     words: str
+    /// One word of several does not find it, which mostly means something else.
+    whole: bool = false
+    /// The system that has it, when only one does.
+    only: Option<Os> = .None
 }
 
 priv const OWN_SETTINGS: Vec<OwnSetting> = [
     OwnSetting { title: "Shortcut", page: .General, words: "Change Shortcut, Change Hotkey, Change Keyboard Shortcut, Option Space, Alt Space, Cmd Space, Command Space, Replace Spotlight" }
-    OwnSetting { title: "Open at login", page: .General, words: "Launch at Login, Start at Login, Start at Startup, Autostart" }
+    OwnSetting { title: "Open at login", page: .General, words: "Launch at Login, Start at Login, Start at Startup, Start Automatically, Run at Startup, Autostart" }
     OwnSetting { title: "Show in the menu bar", page: .General, words: "Menu Bar Icon, Hide Menu Bar Icon, Hide Icon, Tray Icon" }
     OwnSetting { title: "Paste into other apps", page: .General, words: "Allow Paste, Allow Pasting, Paste Not Working, Paste Does Not Work" }
     OwnSetting { title: "Language", page: .General, words: "Change Language, Change the Language" }
     OwnSetting { title: "Appearance", page: .Appearance, words: "Change Appearance, Change Theme, Transparency, Liquid Glass" }
-    OwnSetting { title: "Search the web with", page: .Search, words: "Search Engine, Change Search Engine, Default Search Engine" }
+    OwnSetting { title: "Search the web with", page: .Search, words: "Search Engine, Change Search Engine, Default Search Engine, Web Search Engine, DuckDuckGo, Ecosia, Kagi" }
     OwnSetting { title: "Convert currencies", page: .Search, words: "Currency Converter, Currency Conversion, Exchange Rates" }
     OwnSetting { title: "Default settings", page: .About, words: "Reset Bloodcast, Reset Settings" }
     OwnSetting { title: "Something not working?", page: .About, words: "Report a Bug, Report Bug, Report a Problem, Report an Issue, Feedback, Support, Contact Support" }
+    OwnSetting { title: "Open as", page: .Appearance, words: "Search Bar, Bar with Bubbles, Bar with List, Compact Mode, Compact Search, Change Bubbles, Search Bubbles", whole: true, only: .Some(.Mac) }
+    OwnSetting { title: "See-through glass", page: .Appearance, words: "Glass Transparency, Less Transparent", whole: true, only: .Some(.Linux) }
+    OwnSetting { title: "Keyboard layout on open", page: .General, words: "Keyboard Layout, Input Source, Switch Keyboard Layout", whole: true, only: .Some(.Mac) }
+    OwnSetting { title: "Clipboard history", page: .Clipboard, words: "Clipboard Settings, Turn Off Clipboard History, Turn Off Clipboard, Disable Clipboard History, Stop Clipboard History", whole: true }
+    OwnSetting { title: "Keep images", page: .Clipboard, words: "Clipboard Images", whole: true }
+    OwnSetting { title: "Forget each copy", page: .Clipboard, words: "Delete Old Copies, Clipboard Expiration", whole: true }
+    OwnSetting { title: "Keep after quitting", page: .Clipboard, words: "Save Clipboard History, Keep Clipboard History, Clipboard After Restart", whole: true }
+    OwnSetting { title: "Never keep copies from", page: .Clipboard, words: "Ignore App, Ignored Apps, Exclude App, Excluded Apps", whole: true }
+    OwnSetting { title: "Look in", page: .Files, words: "File Search Settings, Search Scope, Search Whole Mac", whole: true }
+    OwnSetting { title: "Show files in the main search", page: .Files, words: "Turn Off File Search, Disable File Search, Hide Files from Search", whole: true }
+    OwnSetting { title: "Find files with", page: .Files, words: "Search Without Spotlight, Files Without Spotlight", whole: true, only: .Some(.Mac) }
+    OwnSetting { title: "Never show files from", page: .Files, words: "Exclude Folder, Excluded Folders, Ignore Folder, Hide Folder from Search", whole: true }
+    OwnSetting { title: "Find screenshots by their text", page: .Files, words: "Screenshot Text, Text in Screenshots", whole: true }
+    OwnSetting { title: "Commands and links", page: .Search, words: "Hide Commands", whole: true }
+    OwnSetting { title: "System actions", page: .Search, words: "Hide System Actions, Turn Off System Actions", whole: true }
+    OwnSetting { title: "Apple Shortcuts", page: .Search, words: "Siri Shortcuts", whole: true, only: .Some(.Mac) }
+    OwnSetting { title: "Extensions you don’t have yet", page: .Search, words: "Extension Suggestions, Suggest Extensions", whole: true }
+    OwnSetting { title: "Upcoming Events", page: .Search, words: "Calendar Access, Turn On Calendar, Turn Off Calendar, Calendar Permission", whole: true }
+    OwnSetting { title: "What you use most comes first", page: .Search, words: "Reset Ranking, Reset Suggestions, Forget What I Use", whole: true }
+    OwnSetting { title: "Check for updates", page: .About, words: "Automatic Updates, Auto Update, Turn Off Updates, Disable Updates", whole: true }
 ]
 
 /// They come after what has such a name itself, as the page Language & Region of the system.
@@ -30,7 +54,11 @@ fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     if f.q.len() < 4u64 || f.guess { return }
     for o in OWN_SETTINGS {
         let title = if s.os is .Linux { o.title.replace("menu bar", "system tray") } else { o.title.clone() }
-        if find_ci(f.q, o.words, 0u64) != .Some(0u64) && find_ci(", ${f.q}", o.words, 0u64) is .None && own_score(f, s, title, "") < MEANT { continue }
+        if o.only is .Some(os) { if os != s.os { continue } }
+        // A view of that name is what is meant, and a row that opens this page has it already.
+        let named = !out.any(|r| eq_ci(r.title, title) || (r.note.len() == 0u64 && r.action == Action.OpenPage(o.page))) && own_score(f, s, title, "") >= MEANT
+        if !named && find_ci(f.q, o.words, 0u64) != .Some(0u64) && find_ci(", ${f.q}", o.words, 0u64) is .None { continue }
+        if o.whole && !f.q.contains(" ") && !eq_ci(f.q, s.tongue.word(title)) { continue }
         add(mut out, ResultItem { kind: .Command, title, note: "Bloodcast Settings", payload: "sliders", action: .OpenPage(o.page), score: OWN_SETTING_SCORE, section: "Commands" })
     }
 }

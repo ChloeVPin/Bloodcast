@@ -69,3 +69,37 @@ test "a page of the system that was hidden from the search stays hidden beside t
         assert s.results[0].note == "Bloodcast Settings" && !s.results.any(|r| r.note == "System Settings")
     }
 }
+
+test "every setting is found by its own name, whatever page it is on" {
+    for os in [Os.Mac, Os.Linux] {
+        let s = new_here()
+        s.os = os
+        s.pane.input_sources = [("a", "German"), ("b", "Greek")]
+        for i in 0..PAGE_COUNT {
+            for g in page_groups(s, page_at(i)) {
+                for r in g.rows {
+                    if r.key == "hotkey" || !r.controls.any(|c| c is .Toggle { .. } | .Choose { .. } | .Tick { .. } | .Slide { .. }) { continue }
+                    let t = s.clone()
+                    update(mut t, .SetQuery(r.title.clone()))
+                    assert "${r.title} ${t.results.any(|x| eq_ci(x.title, r.title) || (x.action == Action.OpenPage(page_at(i))))}" == "${r.title} true"
+                }
+            }
+        }
+    }
+}
+
+test "what a setting is for finds it, and one word that means something else does not" {
+    for (typed, title) in [
+        ("search bar", "Open as"), ("keyboard layout", "Keyboard layout on open"), ("turn off clipboard history", "Clipboard history"), ("clipboard settings", "Clipboard history"), ("ignore app", "Never keep copies from")
+        ("exclude folder", "Never show files from"), ("automatic updates", "Check for updates"), ("calendar access", "Upcoming Events"), ("reset ranking", "What you use most comes first"), ("duckduckgo", "Search the web with")
+    ] {
+        let s = new_here()
+        update(mut s, .SetQuery(typed.clone()))
+        assert "$typed ${s.results.any(|r| r.title == title && r.note == "Bloodcast Settings")}" == "$typed true"
+    }
+    for typed in ["keep", "find", "look", "clipboard", "clipboard history", "screenshot", "calendar", "extension", "check", "never", "open"] {
+        let s = new_here()
+        update(mut s, .SetQuery(typed.clone()))
+        assert "$typed ${s.results.any(|r| r.note == "Bloodcast Settings" && r.title != "Open at login")}" == "$typed false"
+    }
+}
