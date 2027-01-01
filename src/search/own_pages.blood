@@ -48,6 +48,8 @@ priv const OWN_SETTINGS: Vec<OwnSetting> = [
 
 /// They come after what has such a name itself, as the page Language & Region of the system.
 priv const OWN_SETTING_SCORE: i64 = 440
+/// While its words are only begun, they may become something else, and it comes after all that is found.
+priv const BEGUN_SETTING_SCORE: i64 = 100
 
 /// Add those that are called what is typed, or begin like that.
 fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
@@ -58,8 +60,9 @@ fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
         // A view of that name is what is meant, and a row that opens this page has it already.
         let named = !out.any(|r| eq_ci(r.title, title) || (r.note.len() == 0u64 && r.action == Action.OpenPage(o.page))) && own_score(f, s, title, "") >= MEANT
         if !named && find_ci(f.q, o.words, 0u64) != .Some(0u64) && find_ci(", ${f.q}", o.words, 0u64) is .None { continue }
+        let all = eq_ci(f.q, s.tongue.word(title)) || eq_ci(f.q, title) || find_ci(", ${f.q},", ", ${o.words},", 0u64) is .Some(_)
         if o.whole && !f.q.contains(" ") && !eq_ci(f.q, s.tongue.word(title)) { continue }
-        add(mut out, ResultItem { kind: .Command, title, note: "Bloodcast Settings", payload: "sliders", action: .OpenPage(o.page), score: OWN_SETTING_SCORE, section: "Commands" })
+        add(mut out, ResultItem { kind: .Command, title, note: "Bloodcast Settings", payload: "sliders", action: .OpenPage(o.page), score: if o.whole && !all { BEGUN_SETTING_SCORE } else { OWN_SETTING_SCORE }, section: "Commands" })
     }
 }
 
@@ -78,6 +81,21 @@ fn add_meant_pages(mut out: Vec<ResultItem>, s: State, asked: str) {
     let pages: Vec<ResultItem> = []
     add_settings(mut pages, s, search_for(s, name.replace(" and ", " & ")))
     for p in pages { if !s.hidden.contains(p.key) { add(mut out, ResultItem { score: OWN_SETTING_SCORE - 1, ..p.clone() }) } }
+}
+
+/// Add the apps and pages that `asked` may mean just as well, where only settings of Bloodcast were found. Gives the words that found them.
+/// They stay behind a setting that is found by one word of several.
+fn add_besides(mut out: Vec<ResultItem>, s: State, asked: str) -> Option<Search> {
+    if out.len() == 0u64 || !out.all(|r| r.action is .OpenPage(_)) || page_in(asked, true).len() > 0u64 { return .None }
+    let most = if OWN_SETTINGS.any(|o| o.whole && out.any(|r| r.title == o.title)) { 1000 } else { OWN_SETTING_SCORE - 1 }
+    let more: Vec<ResultItem> = []
+    let named = add_told(mut more, s, asked)
+    let f = search_for(s, asked)
+    f.guess = true
+    add_apps(mut more, s, f, false)
+    if out.all(|r| r.score == BEGUN_SETTING_SCORE) { if begun_in_speech(s, s.query.trim()) is .Some(name) { add_in_english(mut more, s, name) } }
+    for m in more { if (m.kind is .Setting || (m.kind is .App && m.score > CALLED)) && !s.hidden.contains(m.key) && !out.any(|r| r.key == m.key) { add(mut out, ResultItem { score: std.num.min<i64>(m.score, most), ..m.clone() }) } }
+    named
 }
 
 /// Add what a question about the computer or Bloodcast is after, such as `how do i change the shortcut`. Nothing that acts at

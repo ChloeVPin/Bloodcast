@@ -103,3 +103,19 @@ test "what a setting is for finds it, and one word that means something else doe
         assert "$typed ${s.results.any(|r| r.note == "Bloodcast Settings" && r.title != "Open at login")}" == "$typed false"
     }
 }
+
+test "a setting of Bloodcast takes the place of no app, view or page of the system that is meant" {
+    for (typed, title, at) in [("apple shortcuts", "Shortcuts", 0u64), ("file search", "Files", 0u64), ("switch keyboard layout", "Keyboard", 0u64), ("turn off c", "Shut Down", 0u64), ("turn off updates", "Software Update", 1u64), ("run at startup", "Login Items & Extensions", 1u64)] {
+        let s = new_here()
+        update(mut s, .SetQuery(typed.clone()))
+        assert "$typed ${s.results[at].title}" == "$typed $title"
+        assert "$typed ${s.results.any(|r| r.note == "Bloodcast Settings")}" == "$typed true"
+    }
+}
+
+test "half a question in German finds the page of the system beside the setting" {
+    let s = new_here()
+    s.tongue = tongue_of("de", "0\tCheck for updates\n", "Deutsch\t0\t0\t0\t1\nNach Updates suchen\n") ?? Tongue {}
+    update(mut s, .SetQuery("nach update"))
+    assert s.results[0].title == "Software Update" && s.results.any(|r| r.title == "Check for updates")
+}
