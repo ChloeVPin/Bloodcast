@@ -97,12 +97,22 @@ priv fn title_of(file: str) -> str {
     "${words[0u64..first].upper()}${words[first..]}"
 }
 
+/// What stands behind `key`, also where somebody wrote a number or `true` without quotes.
+priv fn plain_field(item: std.json.Cursor, key: str) -> Option<str> fails { std.json.Bad } {
+    let .Some(value) = item.get_field(key)? else { return .None }
+    match value.kind()? {
+        .Str => .Some(value.as_str()?)
+        .Number | .Bool => .Some(std.text.from_utf8_lossy(value.raw()?).trim())
+        _ => .None
+    }
+}
+
 priv fn read_choices(list: std.json.Cursor) -> Vec<(str, str)> fails { std.json.Bad } {
     let out: Vec<(str, str)> = []
     let items = list
     while items.next_elem()? is .Some(item) {
-        let value = item.opt_str("value")?
-        let title = item.str_or("title", value ?? "")?
+        let value = plain_field(item, "value")?
+        let title = plain_field(item, "title")? ?? value.clone() ?? ""
         // An empty value is one: no language chosen.
         if title.trim().len() > 0u64 && !out.any(|c| c.0 == title.trim()) { out.push((title.trim(), value ?? title)) }
     }

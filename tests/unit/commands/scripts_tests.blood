@@ -318,6 +318,6 @@ test "everything that can have a shortcut keeps it" {
 }
 
 test "a choice without a value is its title, and one with an empty value is empty" {
-    let c = script("# @raycast.argument1 {\"type\":\"dropdown\",\"data\":[{\"title\":\"Default\",\"value\":\"\"},{\"title\":\"French\",\"value\":\"fr\"},{\"title\":\"Small\"}]}\n")
-    for (chosen, given) in [("Default", "x ''"), ("French", "x 'fr'"), ("Small", "x 'Small'")] { assert with_answers("x", c.asks, [("1", chosen.clone())]) == given }
+    let c = script("# @raycast.argument1 {\"type\":\"dropdown\",\"data\":[{\"title\":\"Default\",\"value\":\"\"},{\"title\":\"French\",\"value\":\"fr\"},{\"title\":\"Small\"},{\"title\":\"Port\",\"value\":8080},{\"title\":2027},{\"title\":\"On\",\"value\":true}]}\n")
+    for (chosen, given) in [("Default", "x ''"), ("French", "x 'fr'"), ("Small", "x 'Small'"), ("Port", "x '8080'"), ("2027", "x '2027'"), ("On", "x 'true'")] { assert with_answers("x", c.asks, [("1", chosen.clone())]) == given }
 }
