@@ -71,6 +71,9 @@ static EGLConfig config_for(Gl *gl, EGLint surface, EGLint visual, bool alpha) {
     return NULL;
 }
 
+static bool slow;
+bool bloodcast_gl_slow(void) { return slow; }
+
 Gl *bloodcast_gl(GlPlatform on, void *native, const char **why) {
     if (!open_libraries()) { *why = "no EGL or OpenGL ES library"; return NULL; }
     Gl *gl = calloc(1, sizeof *gl);
@@ -94,7 +97,7 @@ Gl *bloodcast_gl(GlPlatform on, void *native, const char **why) {
         return NULL;
     }
     const char *by = (const char *)p_glGetString(GL_RENDERER);
-    gl->slow = by && (strstr(by, "llvmpipe") || strstr(by, "softpipe") || strstr(by, "SwiftShader"));
+    slow = by && (strstr(by, "llvmpipe") || strstr(by, "softpipe") || strstr(by, "SwiftShader"));
     gl->skips_decode = bloodcast_gl_has((const char *)p_glGetString(GL_EXTENSIONS), "GL_EXT_texture_sRGB_decode");
     return gl;
 }

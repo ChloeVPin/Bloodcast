@@ -257,6 +257,8 @@ uint64_t bloodcast_opening(uint64_t light, float right, float down, const uint8_
     for (Window **w = bloodcast_windows(); *w && !of; w++) if ((*w)->with && ((*w)->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) of = *w;
     DisplayMetrics on;
     if (show.on || !of || !of->with->display(of, true, &on) || on.frame.z < 300) return 0;
+    // The processor would take half a minute for it, and answer the desktop too seldom.
+    if (bloodcast_gpu_of(of) && bloodcast_gl_slow()) return 0;
     // A small display shows the search smaller, and all of this with it.
     float by = of->with == &bloodcast_wayland ? bloodcast_wl_shrink(of) : of->scale / bloodcast_x_scale();
     show.o = opening_new(text, len, light, on.frame.z, on.frame.w, of->x + of->w_pt / 2 - on.frame.x - right, of->y + of->h_pt / 2 - on.frame.y - down, right, down);
