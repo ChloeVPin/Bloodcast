@@ -339,6 +339,8 @@ void bloodcast_behind_forget(Behind *b) {
     if (wall) ask_wallpaper();
 }
 
+void bloodcast_behind_ask(void) { if (g_wall.fd >= 0) ask_wallpaper(); }
+
 bool bloodcast_behind_changed(Behind *b) {
     if (!b || b->from == SCREEN || b->from == PRETENDED || g_wall.fd < 0) return false;
     eventfd_t count;

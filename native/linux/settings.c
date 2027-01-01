@@ -1,5 +1,6 @@
 // What the user has set in their desktop: less motion, more contrast, the icon theme.
 #include "settings.h"
+#include "behind.h"
 #include "icons.h"
 #include <strings.h>
 
@@ -109,6 +110,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused
     take_value(group, key, &all);
     bloodcast_tray_colors();
     bloodcast_check_icons();
+    bloodcast_behind_ask();
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 

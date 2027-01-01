@@ -36,6 +36,8 @@ bool    bloodcast_behind_widen(Behind *b);
 void    bloodcast_behind_forget(Behind *b);
 // The window is going, but the screen may show it for a moment yet. `own` is the picture's pixels, which this frees.
 void    bloodcast_behind_leave(Behind *b, uint8_t *own);
+// The desktop was changed, and may have another wallpaper now.
+void    bloodcast_behind_ask(void);
 bool    bloodcast_behind_changed(Behind *b);
 int     bloodcast_behind_fd(Behind *b);
 const BehindPicture *bloodcast_behind_picture(Behind *b);
