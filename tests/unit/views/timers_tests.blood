@@ -325,6 +325,15 @@ test "a running timer gets more time, or all of it again" {
     assert s.menu.items.len() == 1u64
 }
 
+test "what is said when a timer starts is in the language of the user, and its name stays" {
+    let s = State { now: 1000, zone: "Europe/London", tongue: tongue_of("de", "0\tAlarm\n0\tTimer\n0\tat \u{1}v1\n", "de\t0\t0\t1\t0\nWecker\nTimer\num {1}\n") ?? Tongue {} }
+    assert started_line(s, Timer { secs: 300 }, 1000) == "Timer um 00:21"
+    assert started_line(s, Timer { secs: 300, name: "Alarm" }, 1000) == "Alarm um 00:21"
+    assert started_line(s, Timer { secs: 0, ends: 1300 }, 1000) == "Wecker um 00:21"
+    s.tongue = Tongue {}
+    assert started_line(s, Timer { secs: 300 }, 1000) == "Timer at 00:21"
+}
+
 test "timers are up in order, also after a sleep" {
     let s = State { now: 1800000000, utc_offset: 3600, zone: "Europe/Berlin" }
     set_timer(mut s, Timer { secs: 600 }, 1800000000)

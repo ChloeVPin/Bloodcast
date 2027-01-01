@@ -610,7 +610,13 @@ fn start_timer(mut s: State, asked: Timer) needs { Native, std.sys.Clock } {
     s.want_hide = true
     s.dirty = true
     learn_style(mut s)
-    Native.tell(s.tongue.say("${if asked.name.len() > 0u64 { asked.name.clone() } else if asked.secs == 0 { "Alarm" } else { "Timer" }} ${when_up(s, if asked.secs == 0 { asked.ends } else { now + asked.secs })}"))
+    Native.tell(started_line(s, asked, now))
+}
+
+/// What is said of `asked` when it starts at `now`, in the language of the user.
+pub fn started_line(s: State, asked: Timer, now: i64) -> str {
+    let name = if asked.name.len() > 0u64 { asked.name.clone() } else { s.tongue.say(if asked.secs == 0 { "Alarm" } else { "Timer" }) }
+    "$name ${s.tongue.say(when_up(s, if asked.secs == 0 { asked.ends } else { now + asked.secs }))}"
 }
 
 fn stop_timer(mut s: State, id: i64) needs { Native } {
