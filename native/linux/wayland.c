@@ -2,6 +2,7 @@
 // desktops, Hyprland, COSMIC and niri have and GNOME does not.
 #include "settings.h"
 #include "wayland.h"
+#include "gl.h"
 #include <math.h>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -67,22 +68,11 @@ static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel;
 // --- Clicks elsewhere
 
 static void on_catcher(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t at, uint32_t width, uint32_t height) {
-    static struct wl_buffer *clear;
     Catcher *c = data;
     zwlr_layer_surface_v1_ack_configure(layer, at);
     if (!width || !height) return;
-    if (!clear) {
-        int fd = memfd_create("bloodcast-clear", MFD_CLOEXEC);
-        if (fd < 0 || ftruncate(fd, 4)) { if (fd >= 0) close(fd); return; }
-        struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, 4);
-        clear = wl_shm_pool_create_buffer(pool, 0, 1, 1, 4, WL_SHM_FORMAT_ARGB8888);
-        wl_shm_pool_destroy(pool);
-        close(fd);
-    }
     if (c->viewport) wp_viewport_set_destination(c->viewport, (int32_t)width, (int32_t)height);
-    wl_surface_attach(c->surface, clear, 0, 0);
-    wl_surface_damage(c->surface, 0, 0, INT32_MAX, INT32_MAX);
-    wl_surface_commit(c->surface);
+    bloodcast_wl_show_clear(c->surface);
 }
 static void on_catcher_closed(void *data, struct zwlr_layer_surface_v1 *layer) { (void)data, (void)layer; }
 static const struct zwlr_layer_surface_v1_listener catcher_events = { on_catcher, on_catcher_closed };
@@ -849,7 +839,9 @@ static void show_panel(Window *w) {
     zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
     own->stage = ASKED;
     wl_surface_commit(own->surface);
-    bloodcast_wl_wait_for(&own->stage, READY, 400);
+    // A window gets the keyboard with its first picture, and where the processor draws, that one takes seconds. What is typed
+    // until then is meant for it.
+    if (bloodcast_wl_wait_for(&own->stage, READY, 400) && !w->frames && bloodcast_gl_slow() && own->viewport) bloodcast_wl_show_clear(own->surface);
 }
 
 static void show_top(Window *w) {

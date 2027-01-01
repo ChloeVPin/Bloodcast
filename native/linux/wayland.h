@@ -48,5 +48,7 @@ extern int bloodcast_wl_output_count;
 Output *bloodcast_wl_output_of(const struct wl_output *o);
 // Asks where the displays are among each other, which comes with one of the next answers.
 void bloodcast_wl_ask_places(void);
+// Has a surface show nothing, in the size that its viewport says, or a single point without one.
+void bloodcast_wl_show_clear(struct wl_surface *surface);
 // Waits until `at` has come to `stage`, for a compositor that answers in a moment or not at all.
 bool bloodcast_wl_wait_for(const Stage *at, Stage stage, uint64_t ms);

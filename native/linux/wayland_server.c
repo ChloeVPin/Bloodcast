@@ -1,6 +1,8 @@
 // The connection to a Wayland desktop: what it offers, which displays it has, and waiting for its answers.
 #include "wayland.h"
 #include <poll.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 typedef struct { uint32_t name, version; char *interface; } Global;
 
@@ -166,4 +168,20 @@ struct wl_display *bloodcast_wl(void) {
 Output *bloodcast_wl_output_of(const struct wl_output *o) {
     for (int i = 0; o && i < bloodcast_wl_output_count; i++) if (bloodcast_wl_outputs[i].output == o) return &bloodcast_wl_outputs[i];
     return NULL;
+}
+
+void bloodcast_wl_show_clear(struct wl_surface *surface) {
+    static struct wl_buffer *clear;
+    if (!clear) {
+        struct wl_shm *shm = bloodcast_wl_bind(&wl_shm_interface, 1);
+        int fd = memfd_create("bloodcast-clear", MFD_CLOEXEC);
+        if (!shm || fd < 0 || ftruncate(fd, 4)) { if (fd >= 0) close(fd); return; }
+        struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, 4);
+        clear = wl_shm_pool_create_buffer(pool, 0, 1, 1, 4, WL_SHM_FORMAT_ARGB8888);
+        wl_shm_pool_destroy(pool);
+        close(fd);
+    }
+    wl_surface_attach(surface, clear, 0, 0);
+    wl_surface_damage(surface, 0, 0, INT32_MAX, INT32_MAX);
+    wl_surface_commit(surface);
 }
