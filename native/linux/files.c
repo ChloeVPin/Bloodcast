@@ -294,6 +294,13 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     tell(mine, out.data);
 }
 
+// Whether files in `folder` are wanted. `known` has 1 for a folder that is, 2 for one that is not and 0 for the others.
+static bool is_folder_wanted(const Index *x, const Ask *ask, uint8_t *known, uint32_t folder) {
+    char path[4096];
+    if (!known[folder]) known[folder] = folder_path(x, folder, path, sizeof path) && is_wanted(path, ask) ? 1 : 2;
+    return known[folder] == 1;
+}
+
 static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
     Hits hits = {};
     Words words;
@@ -304,15 +311,17 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
     time_t now = time(NULL);
     char name[600], path[4096];
     if (words.count) {
+        uint8_t *known = *ask->left_out || !strcmp(ask->place, "documents") ? calloc(x->folder_count, 1) : NULL;
         for (uint32_t i = 0; i < x->file_count; i++) {
             const Entry *e = &x->files[i];
             if ((i & 4095) == 0 && is_newer(mine)) break;
             fold(x->names.data + (e->name & ~IS_FOLDER), name, sizeof name);
             double fit = fit_name(name, &words);
             if (fit < 0 && folder && e->name & IS_FOLDER) fit = fit_name(name, &rest);
-            if (fit < 0 || (ask->kind && letter_by_name(x, e) != ask->kind)) continue;
+            if (fit < 0 || (ask->kind && letter_by_name(x, e) != ask->kind) || (known && !is_folder_wanted(x, ask, known, e->folder))) continue;
             add_hit(&hits, (Hit){ i, fit, 0, NULL });
         }
+        free(known);
         // What was used lately is worth about as much as a better place in the name. To ask for the time of every file
         // would take too long when thousands fit.
         if (hits.count) qsort(hits.all, hits.count, sizeof *hits.all, best_first);
