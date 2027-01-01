@@ -1,6 +1,7 @@
 # Contributing
 
-Bug reports and pull requests are welcome. For a new feature, please open an issue first.
+Bug reports and pull requests are welcome, one change for each. For a new feature, please open an issue first. Leave out
+lines that credit a tool, in the commits too.
 
 ## While working
 
