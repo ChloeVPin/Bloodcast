@@ -30,7 +30,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 - **Choose the speakers and the microphone.** Sound Output and Sound Input list what is connected, and `use airpods` switches. On Linux with PipeWire or PulseAudio
 - **As you would say it.** `turn off sound`, `lock my mac now`, `volume +10`, `open slack and mail` and `move window to the right` do what they say
 - **Ask about your Mac.** `how much space is left`, `is it charging` and `what version of macos do i have`
-- **Ask about Bloodcast.** `change shortcut`, `report a bug` and `how do I add a snippet` open the right place, and every setting is found in the search
+- **Ask about Bloodcast.** `change shortcut`, `export`, `report a bug` and `how do I add a snippet` open the right place, and every setting is found in the search
 - `google docs`, `cats youtube` and `translate to german hello` go where you mean
 - `new snippet Greeting`, `create link Wiki` and `make a script` start one with that name
 
@@ -48,7 +48,7 @@ Files without Spotlight, questions in your own language, speakers and microphone
 - **Numbers as India writes them.** `1,00,000`, `₹5 lakh in usd` and `2 crore`
 - `20% + 30%` is 50%, and sums copied from a page with other signs for times and minus work
 - Tips, tax and discounts in every currency, ranges such as `5-10 km in miles`, `1½` in every question, and negative numbers in every base
-- Colors that let something through, slopes, pace, envelopes, and a cup of flour in grams
+- Colors that let something through, slopes, pace, envelopes, and `a cup of flour in grams`
 - Some sums with units, ranges and mixed numbers gave a wrong answer
 
 ### Clipboard and pasting
