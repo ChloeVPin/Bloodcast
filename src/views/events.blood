@@ -69,6 +69,13 @@ priv fn is_call(link: str) -> bool {
     false
 }
 
+/// The address in another one, or `""`: mail servers and calendars lead through a site of their own.
+priv fn wrapped_in(link: str) -> str {
+    let .Some(at) = find_ci("https%3a%2f%2f", link, 0u64) else { return "" }
+    let rest = link[at..]
+    percent_decoded(rest[0u64..rest.find("&") ?? rest.len()]) ?? ""
+}
+
 /// The first link to a call in what an event says of itself, or `""`.
 pub fn call_in(words: str) -> str {
     let from: u64 = 0
@@ -78,6 +85,7 @@ pub fn call_in(words: str) -> str {
         while end < words.len() && !ends_link(words.byte(end)) { end += 1u64 }
         let link = words[at..end].clone()
         while link.len() > 0u64 && among(link[link.floor_char_boundary(link.len() - 1u64)..], ".|,|;|:|!|?|)|]|'") { link = link[0u64..link.len() - 1u64].clone() }
+        if !is_call(link) { link = wrapped_in(link) }
         if is_call(link) && is_link(link) { return link }
         from = at + 8u64
     }
