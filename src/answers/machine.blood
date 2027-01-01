@@ -23,17 +23,19 @@ pub struct Machine {
 /// What each fact is asked for with. Before the `;` stand words that can mean nothing else.
 priv const FACT_WORDS: Vec<(Fact, str)> = [
     (.Address, "my ip|ip address|my ip address|local ip|local ip address|private ip;ip")
-    (.Battery, "battery level|battery status|battery percentage|battery percent|battery life|battery left|battery time|how much battery;battery")
-    (.Storage, "disk space|free space|free disk space|free storage|storage space|storage left|space left|available space|disk usage|how much space|how much storage;storage|disk")
+    (.Battery, "battery level|battery status|battery percentage|battery percent|battery life|battery left|battery time|how much battery|is it charging|is my mac charging|is my battery charging|is my laptop charging;battery")
+    (.Storage, "disk space|free space|free disk space|free storage|storage space|storage left|space left|available space|disk usage|how much space|how much free space|how much disk space|how much storage;storage|disk")
     (.Memory, "memory usage|free memory|ram usage|how much ram|how much memory|memory left;memory|ram")
     (.Uptime, "uptime|system uptime|computer uptime|last restart|last reboot|last boot;")
-    (.System, "os version|system version|macos version|mac version|linux version|my os|which os|os build;")
+    (.System, "os version|system version|macos version|mac version|linux version|my os|which os|what os|os build|which macos|what macos|version of macos|which version of macos|what version of macos|which macos version|what macos version;")
     (.Name, "hostname|host name|my hostname|computer name|my computer name|device name;")
 ]
 
 /// The fact that `typed` asks for, and whether it can mean nothing else.
 pub fn fact_of(typed: str) -> Option<(Fact, bool)> {
     let q = unasked(typed)
+    // How much space is left, which version do I have
+    for tail in [" do i have left", " do i have", " is left", " am i on"] { if q.len() > tail.len() && find_ci(tail, q, q.len() - tail.len()) is .Some(at) { q = q[..at].clone(); break } }
     if q.len() < 2u64 || q.len() > 40u64 { return .None }
     for f in FACT_WORDS {
         let halves = f.1.split(";")

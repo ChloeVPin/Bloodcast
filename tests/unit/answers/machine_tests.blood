@@ -6,10 +6,10 @@ priv fn in_words(f: Fact, said: str) -> str {
 }
 
 test "facts about this computer are asked for in many ways" {
-    for c in [("my ip", Fact.Address), ("What is my IP address?", .Address), ("IP", .Address), ("battery level", .Battery), ("battery", .Battery), ("disk space", .Storage), ("ram", .Memory), ("uptime", .Uptime), ("macos version", .System), ("hostname", .Name)] {
+    for c in [("my ip", Fact.Address), ("What is my IP address?", .Address), ("IP", .Address), ("battery level", .Battery), ("battery", .Battery), ("disk space", .Storage), ("ram", .Memory), ("uptime", .Uptime), ("macos version", .System), ("hostname", .Name), ("how much space is left?", .Storage), ("how much storage do I have left", .Storage), ("is it charging", .Battery), ("what version of macos do i have", .System)] {
         assert fact_of(c.0) is .Some((f, _)) && f == c.1
     }
-    for q in ["", "i", "ip man", "zip", "battery charger", "storage locker", "memory lane", "version", "name", "disk utility", "|", ";"] { assert fact_of(q) is .None }
+    for q in ["", "i", "ip man", "zip", "battery charger", "storage locker", "memory lane", "version", "name", "disk utility", "is left", " do i have", "|", ";"] { assert fact_of(q) is .None }
 }
 
 test "facts are told in words" {
