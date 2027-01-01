@@ -77,11 +77,6 @@ microphone = microfone, micro
 [sentences]
 turn on {states} = ativa (@the) {states} | ativar (@the) {states} | liga (@the) {states} | ligar (@the) {states} | {states} on
 turn off {states} = desativa (@the) {states} | desativar (@the) {states} | desliga (@the) {states} | desligar (@the) {states} | {states} off
-stopwatch = cronómetro, cronometro, cronômetro, inicia o cronómetro
-timer = timer, temporizador, contagem regressiva, novo timer, novo temporizador
-alarm = alarme, despertador, novo alarme, novo despertador, marca um alarme, define um alarme
-remind me = lembrar, lembrete, novo lembrete, me lembra
-stop timer = para o timer, parar o timer, para o temporizador, parar o temporizador, cancela o timer
 remind me {when} = @remind {when}
 remind me {day} {clock} about {*} = @remind {day} (@joins) {*} {clock}
 remind me {when} about {*} = @remind (@joins) {when} (@joins) {*} | @remind (@joins) {*} {when} | {when} @remind (@joins) {*}
@@ -101,14 +96,14 @@ days in {months} = (quantos) dias (tem) (em) {months} | (quantos) dias (há) (em
 {counted} until {coming} = (quantos/quantas) {counted} @until {coming}
 {counted} until {day} = (quantos/quantas) {counted} @until {day} | {counted} @until {day}
 days until {day} = (quanto) (falta) @until {day} | contagem_regressiva @until {day}
-time until {coming} = (quanto) (falta) (para) {coming} | tempo (até) {coming}
+time until {coming} = quanto falta (para/para_as/até/até_as) {coming} | tempo até {coming}
 {counted} between {day} and {day2} = (quantos/quantas) {counted} (há) entre {day} e {day2} | (quantos/quantas) {counted} de {day} a {day2}
-{counted} between {hour} and {hour2} = (quantos/quantas) {counted} (há) entre {hour} e {hour2} | (quantos/quantas) {counted} de {hour} a {hour2}
-{hour} to {hour2} = de {hour} a {hour2}
+{counted} between {hour} and {hour2} = (quantos/quantas) {counted} (há) entre (as) {hour} e (as) {hour2} | (quantos/quantas) {counted} de/das {hour} a/às {hour2}
+{hour} to {hour2} = de/das {hour} a/às {hour2}
 {counted} since {day} = (quantos/quantas) {counted} (passaram) desde {day}
 {counted} since {year} = (quantos/quantas) {counted} (passaram) desde {year}
 in {span} = @in {span}
-{span} ago = (há) {span} (atrás)
+{span} ago = (que_dia_foi) há {span} (atrás) | (que_dia_foi) {span} atrás
 {span} after {day} = {span} depois de {day}
 {span} before {day} = {span} antes de {day}
 {day} + {span} = {day} +/mais {span}
@@ -124,6 +119,8 @@ what day is {day} = que_dia_é (o) {day} | que_dia_da_semana_é (o) {day} | quan
 {day} = {day}
 
 [whole]
+noon = meio-dia, meio dia
+what week is it = que semana é, em que semana estamos, semana atual, número da semana, número de semana
 battery level = quanto tem de bateria, quanto de bateria, quanta bateria tenho, nível da bateria, nivel da bateria, carga da bateria
 disk space = quanto espaço livre, quanto espaco livre, quanto espaço tenho, espaço livre, espaco livre, espaço em disco
 memory usage = quanta memória ram, quanta memoria ram, quanta memória tenho, quanta memoria tenho, memória ram
@@ -274,6 +271,8 @@ october = outubro, out
 november = novembro, nov
 december = dezembro, dez
 [feasts]
+mothers day = dia das mães, dia da mãe
+mardi gras = carnaval, terça-feira de carnaval
 christmas = natal
 christmas eve = véspera de natal, vespera de natal, noite de natal
 new year = ano novo, dia de ano novo
@@ -295,7 +294,7 @@ may 1 = dia do trabalho, dia do trabalhador
 november 1 = todos os santos
 november 2 = dia de finados, finados
 womens day = dia da mulher, dia internacional da mulher
-april fools = dia da mentira, dia das mentiras, primeiro de abril
+april fools = dia da mentira, dia das mentiras
 [places]
 london = londres
 vienna = viena

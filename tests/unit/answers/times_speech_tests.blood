@@ -32,7 +32,13 @@ priv fn timed_names_wrong(code: str, names: Vec<str>, files: Vec<str>) -> str {
 
 test "times, timers, alarms and dates in Italian" {
     assert timed_wrong("it", [
-
+        ("annulla il timer", "stop timer"),
+        ("dalle 9 alle 17", "9:00 to 17:00"),
+        ("quanto manca alle 18", "time until 18"),
+        ("che giorno era 3 giorni fa", "3 days ago"),
+        ("numero della settimana", "what week is it"),
+        ("carnevale", "when is mardi gras"),
+        ("due", "2"),
         ("timer 5 minuti", "timer 5 minutes"),
         ("timer 10 minuti", "timer 10 minutes"),
         ("imposta un timer di 10 minuti", "timer 10 minutes"),
@@ -99,7 +105,12 @@ test "times, timers, alarms and dates in Italian" {
 
 test "times, timers, alarms and dates in Portuguese" {
     assert timed_wrong("pt", [
-
+        ("das 9 às 17", "9:00 to 17:00"),
+        ("quanto falta para as 18", "time until 18"),
+        ("que dia foi há 3 dias", "3 days ago"),
+        ("número da semana", "what week is it"),
+        ("quando é o carnaval", "when is mardi gras"),
+        ("dez", "10"),
         ("timer 5 minutos", "timer 5 minutes"),
         ("timer 10 minutos", "timer 10 minutes"),
         ("definir um timer de 10 minutos", "timer 10 minutes"),
@@ -166,7 +177,12 @@ test "times, timers, alarms and dates in Portuguese" {
 
 test "times, timers, alarms and dates in Dutch" {
     assert timed_wrong("nl", [
-
+        ("maak me morgen om 6 uur wakker", "alarm tomorrow at 6"),
+        ("annuleer timer", "stop timer"),
+        ("nog hoeveel dagen tot pasen", "days until easter"),
+        ("welke week is het", "what week is it"),
+        ("koningsdag", "when is april 27"),
+        ("1 april", "april 1"),
         ("timer 5 minuten", "timer 5 minutes"),
         ("timer 10 minuten", "timer 10 minutes"),
         ("timer 10 minuten instellen", "timer 10 minutes"),
@@ -229,4 +245,12 @@ test "times, timers, alarms and dates in Dutch" {
         ("hoe laat is het in tokio", "time in tokyo"),
     ]) == ""
     assert timed_names_wrong("nl", "Notities;Rekenmachine;Agenda;Klok;Berichten;Mail;Foto's;Muziek;Boeken;Terminal;Systeeminstellingen;Finder;Info;Toegankelijkheid;AirDrop en Continuïteit;Weergave;Menubalk;Beeldschermen;Algemeen;Toetsenbord;Toegangsscherm;Delen;Geluid;Wifi".split(";"), "document.txt;factuur 2027.pdf;huurcontract.pdf;cv.docx;presentatie.pptx;begroting.xlsx;foto.jpg;vakantie 2026.jpg;screenshot 2026-12-31.png;notities.txt;recept pasta.pdf;boodschappen.txt;balans 2026.xlsx;belasting 2025.pdf;brief.docx;eindrapport.pdf;verslag vergadering.docx;aanbod.pdf;offerte.xlsx;bestelling 1234.pdf;energierekening.pdf;gasrekening.pdf;certificaat.pdf;paspoort.jpg;identiteitskaart.pdf;rijbewijs.jpg;zorgpas.pdf;boekje.pdf;handleiding.pdf;gebruikersgids.pdf;notas.txt;taken.txt;projecten.txt;ideeen.txt;dagboek.txt;verhaal.docx;roman.docx;gedicht.txt;liedje.txt;partituur.pdf;familiefoto.jpg;verjaardag.jpg;kerst 2026.jpg;zomer 2027.jpg;maandag.txt;week.txt;maand.txt;archief 2026.txt;timer.txt;wekker.txt;alarm.txt;herinnering.txt;middag.txt;middernacht.txt;klok.txt;datum.txt;tijd.txt;kalender.pdf;agenda.pdf;contacten.csv".split(";")) == ""
+}
+
+test "a word that is also a name or a number asks for no time" {
+    for (code, words) in [("it", "roma;nizza;colonia;francia;uno;ore;once;mezzogiorno;il sole 24 ore;la stampa"), ("pt", "roma;nice;uma;hora;out;set;a hora do pesadelo;segunda guerra mundial"), ("nl", "een vandaag;tot morgen;tijd;half;rome;keulen;op de hoogte;voor elkaar")] {
+        let app = State { tongue: Tongue { code: code.clone() } }
+        learn_speeches(mut app)
+        for q in words.split(";") { assert as_asked(app, q) == q }
+    }
 }
