@@ -133,7 +133,8 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         "from=${shell_quoted(from)}; to=${shell_quoted(to)}; dir=${shell_quoted(parent_of(to))}; how=-n; half=; mark="
         "there() { [ -e \"$$1\" ] || [ -L \"$$1\" ]; }"
         // What is locked or can't be written to would stay. For these two a link is the file it leads to.
-        "drop() { [ -z \"$$mark\" ] || rm -f -- \"$$mark\"; [ -z \"$$half\" ] || { [ -L \"$$half\" ] || { ${os.pick("/usr/bin/chflags -R nouchg \"$$half\"; /bin/chmod -RN \"$$half\"; ", "")}chmod -R u+rwX \"$$half\"; }; rm -rf -- \"$$half\"; }; }"
+        "drop() { [ -z \"$$mark\" ] || rm -f -- \"$$mark\"; drop_half; }"
+        "drop_half() { [ -z \"$$half\" ] || { [ -L \"$$half\" ] || { ${os.pick("/usr/bin/chflags -R nouchg \"$$half\"; /bin/chmod -RN \"$$half\"; ", "")}chmod -R u+rwX \"$$half\"; }; rm -rf -- \"$$half\"; }; }"
         "ends() { drop; exit $$1; }"
         "may() { [ -d \"$$dir\" ] || ends 21; [ -w \"$$dir\" ] || ends 19; $source; }"
         "fails() { case \"$$why\" in *\"No space left on device\"*|*\"Disk quota exceeded\"*) ends 28;; esac; may; echo \"$${why##*: }\"; ends 1; }"
@@ -151,7 +152,10 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     if moves { out.push("[ -z \"$$($find \"$$from\" \\( -type d ! -perm -200 ! -empty ${os.pick("-o -flags +uchg ", "")}\\) -print)\" ] || { why=\"Operation not permitted\"; fails; }") }
     let changed = "$$($find \"$$from\" -newer \"$$mark\")"
     if moves { out.push("mark=$$(mktemp) || ends 1; seen=\"$changed\"") }
-    out.push("half=$$new; why=$$(LC_ALL=C command ${os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")} -- \"$$from\" \"$$half\" 2>&1) || fails")
+    out.push("copied() { why=$$(LC_ALL=C command \"$$@\" -- \"$$from\" \"$$half\" 2>&1); }")
+    // On macOS 15 `-c` copies nothing to another disk.
+    let plainly = os.pick("case \"$$why\" in *\"clonefile failed\"*) drop_half; copied /bin/cp -Rp;; *) false;; esac || ", "")
+    out.push("half=$$new; copied ${os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")} || ${plainly}fails")
     // What came into the original meanwhile is not in the copy.
     if moves { out.push("[ \"$changed\" = \"$$seen\" ] || { why=\"Resource busy\"; fails; }") }
     // A locked file takes no other name.

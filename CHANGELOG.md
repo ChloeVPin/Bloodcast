@@ -188,6 +188,8 @@
 - Cancel and Escape answer the questions in Settings on a Mac, and Escape those in the setup, where the question is there in full in every language
 - A long message on the screen takes two or three lines instead of losing its middle
 - On Linux, an extension can't change who may read a file that it was never given, copying a large picture no longer holds the window up, and installing keeps the older Bloodcast until the new one is whole
+- Copying or moving something to another disk works on macOS 15 too
+- Words inside files are found in a moment without Spotlight too, also among hundreds of thousands of files. Only the first search reads them all
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 

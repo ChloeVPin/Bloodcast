@@ -93,6 +93,23 @@ test "a name that is taken in the last instant stays with who took it" {
 }
 
 @tag("mac")
+test "what can't be cloned is copied" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
+        if this_os() is .Linux { return }
+        let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
+        let dir = tmp.path().clone()
+        let script = filing_script(this_os(), .Copy, "$dir/a", "$dir/b")
+        // As on macOS 15, which has made the folder by then.
+        let old = script.replace("/bin/cp -Rpc", "./old")
+        assert old != script
+        let made = ran(dir, "mkdir a; echo mine > a/x; echo 'mkdir \"$$3\"; echo \"cp: a/x: clonefile failed: Cross-device link\"; exit 1' > old; chmod +x old")
+        let told = "$made, ${ran(dir, old)}, ${ran(dir, "cat b/x; ls -A")}"
+        tmp.close_quiet()
+        assert is_as_told(told, "code(0), code(0), code(0) mine\na\nb\nold")
+    }
+}
+
+@tag("mac")
 test "a move to another disk is whole, or nothing happened" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         if this_os() is .Linux { return }
