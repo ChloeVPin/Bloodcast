@@ -103,6 +103,11 @@
 - A photo copied on your iPhone stands upright in the clipboard history
 - Pasting reaches the other computer in apps that show one, and a command runs with a copied text that has an invisible zero in it
 - `sqrt49`, `tom 7am` and `300 ntd to usd` have an answer
+- **Ask about Bloodcast itself.** `change shortcut`, `search engine`, `report a bug` and `how do I add a snippet` open the setting or view, and old names such as iTunes find the app of today
+- `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
+- Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
+- The guide says how to remove Bloodcast
+- On Linux, the installer says that Bloodcast is installed only when it is
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
