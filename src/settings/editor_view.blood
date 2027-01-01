@@ -122,9 +122,11 @@ priv fn key_said(e: Editor, key: ui.KeyIn, mods: ui.Mods) -> Option<EditorMsg> {
         return .None
     }
     let page = (e.h / TEXT_LINE).to_i64() - 1
+    // To both ends of the text, as anywhere on a Mac.
+    let far = std.os.macos() && mods.cmd && !mods.opt && !mods.ctrl
     match key {
-        .Up => if plain { return .Some(.Rows { by: -1, more }) }
-        .Down => if plain { return .Some(.Rows { by: 1, more }) }
+        .Up => if plain { return .Some(.Rows { by: -1, more }) } else if far { return .Some(.Ends { right: false, more }) }
+        .Down => if plain { return .Some(.Rows { by: 1, more }) } else if far { return .Some(.Ends { right: true, more }) }
         .PageUp => if plain { return .Some(.Rows { by: -page, more }) }
         .PageDown => if plain { return .Some(.Rows { by: page, more }) }
         .Home => if mods.cmd { return .Some(.Ends { right: false, more }) }

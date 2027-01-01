@@ -1,7 +1,7 @@
 namespace bloodcast
 
 /// An extension that asks for a long text, and then for a short one.
-priv fn writer(start: str) -> State {
+fn writer(start: str) -> State {
     let s = State { home: "/Users/jo" }
     let e = read_extension("writer", "name Writer\ncommand write Write\n") ?? Extension { id: "", name: "" }
     s.extensions = [e]

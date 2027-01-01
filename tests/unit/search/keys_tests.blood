@@ -75,3 +75,19 @@ test "a letter for the menu counts when the words in the search are marked" {
         p.sh.close()
     }
 }
+
+test "Cmd with up and down goes to the ends of a long text" {
+    provide { ui.WindowHost, Native, std.sys.Clock.Test } {
+        let s = writer("start One\\nTwo\\nThree\n")
+        s.os = .Mac
+        s.headless = true
+        s.sandbox = true
+        let p = open_on(s)
+        let _ = p.listen(mut s, 0u64)
+        press_key(mut p, mut s, 1u32, ui.engine.HOST_KEY_UP)
+        assert s.extending.view.long.caret == 0u64
+        press_key(mut p, mut s, 1u32, ui.engine.HOST_KEY_DOWN)
+        assert s.extending.view.long.caret == 13u64
+        p.sh.close()
+    }
+}
