@@ -44,7 +44,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 
 | File | Holds |
 |---|---|
-| `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
+| `palette.blood` | `State`, `Msg` and the pure `update` function |
+| `layout.blood` | The sizes that hold in every view, where the rows are, and scrolling |
+| `choosing.blood` | What happens when a result is chosen, before anything is carried out |
+| `row_actions.blood`, `row_menu.blood` | What can be done with a result, and in which words; the menu that lists it, and the questions |
 | `modes.blood` | The views of the palette: what they are called, and how Tab goes through them |
 | `results.blood` | What matches a query, in which order |
 | `handing.blood` | “Use In”: what of a row can be handed on, who can take it, and the way back through the steps |
@@ -281,7 +284,7 @@ by their numbers.
 
 ## Guides
 
-One system of lines holds in every view, and `palette.blood` and `view.blood` name them: `EDGE`, `INSET`, `ROW_PAD`, `TITLE_X`.
+One system of lines holds in every view, and `layout.blood` and `view.blood` name them: `EDGE`, `INSET`, `ROW_PAD`, `TITLE_X`.
 The guides show whether it does. They measure what is drawn: letters by their font, pictures by their pixels. Quiet lines join what
 stands at one place. What only nearly does is loud, with the distance in points.
 
