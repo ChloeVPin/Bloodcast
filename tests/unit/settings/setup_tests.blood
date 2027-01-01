@@ -253,6 +253,19 @@ test "Esc answers the question of the second step before it leaves the setup" {
     assert !s.setup.on
 }
 
+test "Return answers the question of the second step with Cancel, and the question stays at its step" {
+    let s = State { os: .Mac, clipboard: [Clip { text: "a", at: 1, pin: 1u64 }] }
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    let w = setup_scene(mut s)
+    w.input_with(mut s, .Key { key: .Enter }, draw, on_msg)
+    assert s.pane.sure is .None && s.setup.step == 1u64 && s.prefs.clipboard
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    update_setup(mut s, .Next)
+    assert s.pane.sure is .None && s.setup.step == 2u64 && s.prefs.clipboard
+}
+
 test "the setup has the place of the search or of Settings, and the search keeps its own" {
     let s = State { prefs: Prefs { moved: Away { right: 400, down: -60 } } }
     begin_setup(mut s, true)

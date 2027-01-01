@@ -97,9 +97,12 @@ pub fn setup_at_last(mut s: State) {
 pub fn setup_aside(mut s: State) {
     if s.setup.on && (!(s.mode is .All) || s.query.len() > 0u64 || s.notice.len() > 0u64 || is_busy(s)) {
         s.setup = Setup { steps: s.setup.steps }
-        if s.pane.sure is .Some(.DropPins) { s.pane.sure = .None }
+        drop_question(mut s)
     }
 }
+
+/// What the second step asks has no place anywhere else.
+priv fn drop_question(mut s: State) { if s.pane.sure is .Some(.DropPins) { s.pane.sure = .None } }
 
 /// With the opening, once. That is written down as it begins, and closed in the middle it goes on at that step without it.
 pub fn first_setup(mut s: State) {
@@ -128,6 +131,7 @@ priv fn go_to(mut s: State, step: u64) {
         return
     }
     if step == s.setup.step { return }
+    drop_question(mut s)
     s.setup.step = step
     s.setup.steps += 1u64
     s.setup.heard = false
@@ -143,7 +147,7 @@ priv fn keep_step(mut s: State, at: i64) {
 /// The search is there from now on.
 pub fn end_setup(mut s: State) {
     s.setup = Setup { steps: s.setup.steps }
-    if s.pane.sure is .Some(.DropPins) { s.pane.sure = .None }
+    drop_question(mut s)
     if s.prefs.setup > 0 { keep_step(mut s, 0) }
     s.views += 1
     s.dirty = true
