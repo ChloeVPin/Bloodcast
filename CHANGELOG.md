@@ -84,6 +84,13 @@
 - A document that could not be read is tried again later, and one with brackets in its name is found by its own words
 - On Linux, apps in folders with a dot or deep in folders are found, names of apps follow your script and your list of languages, apps of Wine start, and files open with the app that your desktop chose
 - On Linux, a name or window title in an old encoding no longer hides the others, and folders you left out no longer push other files out of the results
+- `-40 c`, `5!`, `1/2` and `1 GB to MB` are read right while Bloodcast is in German, French or Spanish
+- `day of the year` tells its number, `what day was july 4` looks back, and `100 between 3 people` splits it
+- Two bookmarks with the same address and different names each keep their own row
+- A setting or shortcut that could not be saved is saved by itself half a minute later
+- Changing a setting of an extension keeps the empty lines in its files, and a note that is a link to a file shows with the others
+- On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
+- On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
