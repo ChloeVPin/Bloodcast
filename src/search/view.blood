@@ -462,12 +462,6 @@ fn inks_of(s: State) -> Inks {
     }
 }
 
-/// The words of a button that shows an icon: for VoiceOver, not for the eye.
-fn unseen_style() -> ui.Style {
-    let clear = ui.Color.clear()
-    ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
-}
-
 /// Without native glass the controls fall back to Blood's own lit pill.
 /// Control labels go on the overlay layer, above the native glass.
 priv fn float_glass(s: State, k: Inks) -> ui.Style {
@@ -701,7 +695,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(field_font), style: field_st }
     let quiet_font = ui.Font.sized(12.0, TYPE_NOTE)
-    let press_st = v.style(ui.Style { hover_bg: .Some(wash(k.base, 0.024, 0.05)), pressed_bg: .Some(press_ink(k.base)), radius: 12.0, ..unseen_style() })
+    let press_st = v.style(ui.Style { hover_bg: .Some(wash(k.base, 0.024, 0.05)), pressed_bg: .Some(press_ink(k.base)), radius: 12.0, ..unseen_face() })
     // What cannot be seen at all takes no scrolling, and a list may open further down. Native glass fades the rest, see `sync_shape`.
     let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else if s.native_glass { 1.0 } else { view_in } })
 
@@ -739,7 +733,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         }
 
         // While a menu is open, a click anywhere else only closes it.
-        if menu { v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, v.style(unseen_style()), .CloseMenu) }
+        if menu { v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, v.style(unseen_face()), .CloseMenu) }
         if menu || grown > 0.01 {
             let skin = menu_skin(mut v, s, grown)
             v.col("skin_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: skin.x, top: skin.y } }) { mut v =>

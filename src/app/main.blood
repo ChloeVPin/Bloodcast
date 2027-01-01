@@ -138,15 +138,10 @@ fn keep_search_focus(mut s: State, mut w: ui.Scene<Msg>) {
     s.dirty = true
 }
 
-priv fn holds(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {
-    let r = w.rect_of(id) ?? ui.Rect.zero()
-    x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
-}
-
 /// The row at a point of the window: of the open menu, or else of the list.
 fn pointed_row(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> Option<u64> {
     if !s.menu.open { return row_at(s, x, y) }
-    for i in 0..s.menu.items.len() { if holds(w, choice_id(s, i), x, y) { return .Some(i) } }
+    for i in 0..s.menu.items.len() { if within(w, choice_id(s, i), x, y) { return .Some(i) } }
     .None
 }
 

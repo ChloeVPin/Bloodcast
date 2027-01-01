@@ -676,7 +676,7 @@ pub fn answer(typed: str, m: Moment) -> Option<Answer> {
     if d is .Some(_) { return d }
     if paper_size(query, true) is .Some(p) { return .Some(p) }
     // All of these are about a number, and most of what is typed has none.
-    if with_digit(query) {
+    if has_digit(query) {
         if cooked(query) is .Some(a) { return .Some(a) }
         if printed_dots(query) is .Some(p) { return .Some(p) }
         if picture_shape(query) is .Some(p) { return .Some(p) }

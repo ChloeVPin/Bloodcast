@@ -236,7 +236,7 @@ static void show_still(Film *f, const char *file) {
     Pose *p = w ? malloc(sizeof *p) : NULL;
     if (!p) return;
     *p = (Pose){ strdup(f->url), f->px_w, f->px_h };
-    bloodcast_picture_ask((PictureBox){ PICTURE_ICON, (uint32_t)f->px_w, (uint32_t)f->px_h, w->scale, 0 }, file, NULL, 0, posed, p);
+    bloodcast_picture_ask((PictureBox){ .kind = PICTURE_ICON, .w = (uint32_t)f->px_w, .h = (uint32_t)f->px_h, .scale = w->scale }, file, NULL, 0, posed, p);
 }
 
 static void got_still(Text *said, void *data) {
