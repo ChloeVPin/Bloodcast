@@ -456,6 +456,7 @@ uint64_t bloodcast_app_name(const uint8_t *path, size_t len, uint8_t *out, size_
 }
 
 static void bloodcast_words_changed(void);
+#include "../told.h"
 #include "../words.inc"
 #include "direction.inc"
 
@@ -680,7 +681,7 @@ void bloodcast_paste(int64_t back, const uint8_t *sorry, size_t len) {
 
 // Says `text` near the bottom of the screen for some seconds. It takes neither clicks nor the keyboard, and
 // shows while the app is hidden. VoiceOver says it.
-static void tell_for(const uint8_t *text, size_t len, int64_t seconds, NSAccessibilityPriorityLevel weight) {
+static void tell_for(const uint8_t *text, size_t len, int64_t ms, NSAccessibilityPriorityLevel weight) {
     @autoreleasepool {
         NSTextField *words = [NSTextField labelWithString:bloodcast_text_of(text, len) ?: @""];
         words.font = bloodcast_font(13, TYPE_TITLE);
@@ -709,7 +710,7 @@ static void tell_for(const uint8_t *text, size_t len, int64_t seconds, NSAccessi
         [g_tell close];
         g_tell = panel;
         [panel orderFrontRegardless];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, seconds * (int64_t)NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (g_tell != panel) return;
             [panel close];
             g_tell = nil;
@@ -718,14 +719,14 @@ static void tell_for(const uint8_t *text, size_t len, int64_t seconds, NSAccessi
     }
 }
 
-void bloodcast_tell(const uint8_t *text, size_t len) { tell_for(text, len, 2, NSAccessibilityPriorityMedium); }
+void bloodcast_tell(const uint8_t *text, size_t len) { tell_for(text, len, told_ms(len, 2000), NSAccessibilityPriorityMedium); }
 
 // A timer is up: the same for longer, and with a sound.
 void bloodcast_ring(const uint8_t *text, size_t len) {
     @autoreleasepool {
         NSSound *sound = [NSSound soundNamed:@"Glass"];
         if (![sound play]) NSBeep();
-        tell_for(text, len, 8, NSAccessibilityPriorityHigh);
+        tell_for(text, len, 8000, NSAccessibilityPriorityHigh);
     }
 }
 

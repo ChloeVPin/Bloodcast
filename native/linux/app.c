@@ -54,6 +54,7 @@ static void own_version(char *out, size_t cap) {
 }
 
 static void bloodcast_words_changed(void) {}
+#include "../told.h"
 #include "../words.inc"
 
 // Where the languages are, and the ones this session is set to.
@@ -599,7 +600,7 @@ static void notify(const char *text, int32_t ms, const char *sound) {
 // Says `text` for a moment, while the palette is hidden.
 void bloodcast_tell(const uint8_t *bytes, size_t len) {
     char *text = bloodcast_text_of(bytes, len);
-    notify(text, 2500, NULL);
+    notify(text, told_ms(len, 2500), NULL);
     free(text);
 }
 

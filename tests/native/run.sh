@@ -106,6 +106,7 @@ build parts $mac -framework QuartzCore -framework CoreServices -framework IOKit 
 build opening $mac -framework Metal -framework QuartzCore -framework CoreText tests/native/opening.m native/mac/type.m
 build One.app/Contents/MacOS/one $mac tests/native/one.m
 build converse -Wall -Wextra -Werror tests/native/converse.c
+build told -Wall -Wextra -Werror tests/native/told.c
 build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
 build kept_copies -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined tests/native/kept_copies.c
@@ -156,7 +157,7 @@ run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
 mkdir "$tmp/keychain-test" "$tmp/backup-test"
 run keychain "$tmp/keychain" "$tmp/keychain-test"
 run backup "$tmp/backup" "$tmp/backup-test"
-for one in emoji intel_mac layouts date_words liquid glass drag sharp guides icons kept swing optics digest sealed allow_place opening; do run $one "$tmp/$one"; done
+for one in emoji intel_mac layouts date_words liquid glass drag sharp guides icons kept swing optics told digest sealed allow_place opening; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
 run look look
