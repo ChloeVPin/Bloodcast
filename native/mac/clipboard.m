@@ -58,6 +58,17 @@ static NSArray<NSData *> *all_of(PasteboardRef pb, NSString *type) {
     }
     return all;
 }
+// A photo copied on a phone is only a JPEG or a HEIC. What macOS makes of it for those who want a PNG lies on its side.
+static NSString *photo_kind(PasteboardRef pb) {
+    PasteboardItemID item;
+    PasteboardFlavorFlags flags;
+    if (PasteboardGetItemIdentifier(pb, 1, &item)) return nil;
+    for (NSString *kind in @[NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"public.heic", @"public.jpeg"]) {
+        if (PasteboardGetItemFlavorFlags(pb, item, (__bridge CFStringRef)kind, &flags) || flags & kPasteboardFlavorSystemTranslated) continue;
+        return [@[NSPasteboardTypePNG, NSPasteboardTypeTIFF] containsObject:kind] ? nil : kind;
+    }
+    return nil;
+}
 static bool has_files(PasteboardRef pb) {
     return has(pb, NSPasteboardTypeFileURL) && (has(pb, NSPasteboardTypeString) || !(has(pb, NSPasteboardTypePNG) || has(pb, NSPasteboardTypeTIFF)));
 }
@@ -154,8 +165,21 @@ uint64_t bloodcast_picture_name(NSData *d) {
     return name ?: 1;
 }
 
+// A photo as a PNG, upright.
+static NSData *upright(NSData *photo) {
+    CGImageSourceRef s = photo.length ? CGImageSourceCreateWithData((__bridge CFDataRef)photo, NULL) : NULL;
+    if (!s) return nil;
+    CGImageRef picture = CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (__bridge id)kCGImageSourceCreateThumbnailWithTransform: @YES});
+    NSData *png = picture ? [[[NSBitmapImageRep alloc] initWithCGImage:picture] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] : nil;
+    if (picture) CGImageRelease(picture);
+    CFRelease(s);
+    return png;
+}
+
 static void read_picture(BloodcastCopied *c, PasteboardRef pb) {
-    NSData *d = all_of(pb, NSPasteboardTypePNG).firstObject;
+    NSString *photo = photo_kind(pb);
+    NSData *d = photo ? upright(all_of(pb, photo).firstObject) : nil;
+    if (!d) d = all_of(pb, NSPasteboardTypePNG).firstObject;
     if (!d) {
         NSData *tiff = all_of(pb, NSPasteboardTypeTIFF).firstObject;
         if (tiff && tiff.length < kLargest) d = [[NSBitmapImageRep imageRepWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];

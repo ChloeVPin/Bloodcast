@@ -194,6 +194,18 @@ int main(int count, char **args) {
         NSBitmapImageRep *dot = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:2 pixelsHigh:2 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:8 bitsPerPixel:32];
         NSData *png = [dot representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
         expect("a picture from a page stays a picture", [only(@{NSPasteboardTypeURL: @"https://example.com/a.png", NSPasteboardTypePNG: png}) isEqual:@""] && [took(bloodcast_clipboard_picture) containsString:@"\t2\t2\t"]);
+        // A photo from a phone has only its own kind, lies on its side, and comes with a file that is soon gone.
+        NSBitmapImageRep *wide = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:160 pixelsHigh:80 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:640 bitsPerPixel:32];
+        for (NSString *kind in @[@"public.heic", @"public.jpeg"]) {
+            NSMutableData *photo = [NSMutableData data];
+            CGImageDestinationRef to = CGImageDestinationCreateWithData((__bridge CFMutableDataRef)photo, (__bridge CFStringRef)kind, 1, NULL);
+            CGImageDestinationAddImage(to, wide.CGImage, (__bridge CFDictionaryRef)@{(__bridge id)kCGImagePropertyOrientation: @6});
+            CGImageDestinationFinalize(to);
+            CFRelease(to);
+            expect("a photo stands upright", [only(@{kind: photo}) isEqual:@""] && [took(bloodcast_clipboard_picture) containsString:@"\t80\t160\t"] && [NSBitmapImageRep imageRepWithData:g_kept].pixelsHigh == 160);
+            expect("and is not the file beside it", [only(@{kind: photo, NSPasteboardTypeFileURL: @"file:///tmp/photo"}) isEqual:@""] && [took(bloodcast_clipboard_files) isEqual:@""] && [took(bloodcast_clipboard_picture) containsString:@"\t80\t160\t"]);
+        }
+        expect("what has a PNG of its own stays that", [only(@{@"public.jpeg": [dot representationUsingType:NSBitmapImageFileTypeJPEG properties:@{}], NSPasteboardTypePNG: png}) isEqual:@""] && [took(bloodcast_clipboard_picture) containsString:@"\t2\t2\t"] && [g_kept isEqual:png]);
         g_kept = nil;
 
         // There is one NSPasteboard for all threads. Used by two at once it crashes, sooner or later.
