@@ -145,3 +145,9 @@ test "Settings can leave them out on a Mac" {
     assert !form(s).contains("Shortcuts app")
     assert Prefs {}.shortcuts && Switch.Shortcuts.name() == "apple_shortcuts"
 }
+
+test "a shortcut does not show the command that runs it" {
+    let s = State { os: .Mac, shortcuts: read_shortcuts(LIST) }
+    update(mut s, .SetQuery("good morning"))
+    assert is_apple_shortcut(s.results[0]) && shown_command(s.results[0]) == ""
+}
