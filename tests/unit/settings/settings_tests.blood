@@ -177,8 +177,9 @@ test "taking back that the history was turned on asks first when copies were pin
         for _ in 0..2u64 { update(mut s, .Pane(turn.clone())) }
         s.clipboard.push(Clip { text: "A picture", image: Picture { id: 7, w: 2, h: 2, bytes: 16 }, at: 50, pin: 1 })
         update(mut s, .Pane(.Go(.About)))
+        update(mut s, .Pane(.FindSetting("updates")))
         update(mut s, .Pane(.Undo))
-        assert s.clipboard.len() == 1u64 && s.pane.sure == .Some(what) && s.pane.page is .Clipboard
+        assert s.clipboard.len() == 1u64 && s.pane.sure == .Some(what) && s.pane.page is .Clipboard && s.pane.find == ""
         update(mut s, .Pane(turn.clone()))
         assert s.clipboard.len() == 0u64
     }
