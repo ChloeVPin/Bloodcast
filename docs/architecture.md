@@ -95,7 +95,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `mixed.blood` | Mixed numbers: `3 1/2` and `3½` |
 | `paper.blood`, `ratios.blood` | Sheets of paper and pixels at the resolution of a print; the shape of a picture and how steep a slope is |
 | `money_sums.blood` | Sums of amounts whose currency is a code or a word |
-| `dates.blood`, `clock_words.blood`, `weeks.blood`, `day_counts.blood`, `ages.blood`, `easter.blood`, `feasts.blood`, `zones.blood`, `zone_words.blood`, `zone_rules.blood` | Days and times; the time of day in words; weeks by their number; how many days, weeks and Mondays there are; ages; both Easters; holidays by the moon; time zones; places and hours in more words; their rules, which `scripts/make-zones.py` writes |
+| `dates.blood`, `day_words.blood`, `moments.blood`, `clock_words.blood`, `weeks.blood`, `day_counts.blood`, `ages.blood`, `easter.blood`, `feasts.blood`, `zones.blood`, `zone_words.blood`, `zone_rules.blood` | Days and times; reading a day; the moments that a timer can mean; the time of day in words; weeks by their number; how many days, weeks and Mondays there are; ages; both Easters; holidays by the moon; time zones; places and hours in more words; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood`, `money_words.blood` | Currencies: reading a question, getting the rates once a day, keeping them; the words of amounts and exchanges |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
