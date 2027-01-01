@@ -544,6 +544,7 @@ pub fn move_zone(mut s: State, zone: str, offset: i64, now: i64) {
     for t in mut s.timers { if t.days > 0 { t.ends = next_ring(t.days, t.at, m) } }
     s.timers.sort_by { a, b => a.ends.cmp(b.ends) }
     s.timers_dirty = s.timers_dirty || s.timers.any(|t| t.days > 0)
+    rebuild_around(mut s)
     s.dirty = true
 }
 

@@ -71,6 +71,9 @@ test "a search that was open while the computer slept or a day began knows what 
     // The clock was ahead.
     tick(mut s, NOON)
     assert s.now == NOON
+    before = s.results[0].title.clone()
+    move_zone(mut s, "Pacific/Auckland", 46800, NOON)
+    assert s.results[0].title != before
 }
 
 test "it is found by what people call it" {
