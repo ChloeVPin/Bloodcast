@@ -567,8 +567,8 @@ const DAY_LEADS: str = "what day of the week will it be|what day will it be|what
 priv fn shifted(mut r: Reader, m: Moment) -> Option<Answer> {
     let past = r.tokens.any(|t| t.text == "was" || t.text == "were" || t.text == "ago")
     let near = shifted_from(mut r, m, if past { .Behind } else { .Near })?
-    // The day after Christmas is that of last week for a while.
-    let recent = near.day >= local_day(m) - 7 && !r.tokens.any(|t| t.text == "before")
+    // The day after Christmas is that of last week for a while. Christmas itself is the next one.
+    let recent = near.day >= local_day(m) - 7 && r.tokens.any(|t| among(t.text, "after|from|+|plus|and|in"))
     if near.day >= local_day(m) || recent || past { return .Some(when_answer(r, m, near)) }
     r.at = 0
     let ahead = shifted_from(mut r, m, .Ahead) ?? near

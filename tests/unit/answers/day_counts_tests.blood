@@ -16,6 +16,12 @@ test "a day without a year is the next one" {
         ("what day was 2 weeks before 1 july", "Wednesday, 17 June 2026 | 196 days ago · week 25"), ("the day after christmas", "Saturday, 26 December 2026 | 4 days ago · week 52")]) == ""
 }
 
+test "a holiday that is asked for is the next one, or today" {
+    assert wrong_replies([("what day is christmas", "Saturday, 25 December 2027 | In 360 days · week 51"), ("when is boxing day", "Sunday, 26 December 2027 | In 361 days · week 51"), ("what date is christmas eve", "Friday, 24 December 2027 | In 359 days · week 51"), ("what day was christmas", "Friday, 25 December 2026 | 5 days ago · week 52"), ("what day is christmas 2026", "Friday, 25 December 2026 | 5 days ago · week 52")]) == ""
+    let on_the_day = Moment { now: 1798200000, offset: 3600, zone: "Europe/Berlin" }
+    assert (answer("what day is christmas", on_the_day) ?? Answer { text: "" }).text == "Friday, 25 December 2026"
+}
+
 test "between two days both are working days, and until a day the first is not" {
     assert wrong_replies([("working days from 1 march 2027 to 5 march 2027", "5 weekdays | 1 March 2027 to 5 March 2027 · Both days counted"), ("working days between 1 march 2027 and 1 march 2027", "1 weekday | 1 March 2027 to 1 March 2027 · Both days counted"), ("weekdays between 6 march 2027 and 7 march 2027", "0 weekdays | 6 March 2027 to 7 March 2027 · Both days counted")
         ("working days until friday", "2 weekdays | Friday, 1 January 2027 · 2 days · First day not counted"), ("working days since monday", "2 weekdays | Since Monday, 28 December 2026 · 2 days · First day not counted")]) == ""
