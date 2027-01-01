@@ -86,6 +86,29 @@ test "orders in Japanese" {
     ]) == ""
 }
 
+test "questions about the Mac and sums in Italian" {
+    assert local_speech_wrong("it", [
+        ("quanto è carica la batteria", "battery level"),
+        ("quanto spazio è rimasto", "disk space"),
+        ("quanta memoria ram ho", "memory usage"),
+        ("che versione di macos ho", "macos version"),
+        ("qual è il mio ip", "my ip"),
+        ("quale mac ho", "which mac do i have"),
+        ("oggi", "today"),
+        ("domani", "tomorrow"),
+        ("natale", "christmas"),
+        ("che ore sono", "time now"),
+        ("che giorno è natale", "what day is christmas"),
+        ("quanti giorni mancano a natale", "days until christmas"),
+        ("15% di 80", "15% of 80"),
+        ("10 km in miglia", "10 km in miles"),
+        ("70 kg in libbre", "70 kg in pounds"),
+        ("100 fahrenheit in celsius", "100 fahrenheit in celsius"),
+        ("1,50 euro in dollari", "1,50 eur in usd"),
+        ("2 ore in minuti", "2 hours in minutes"),
+    ]) == ""
+}
+
 test "English words that are also Italian, Portuguese, Dutch or Japanese stay English" {
     for code in ["it", "pt", "nl", "ja"] {
         let app = State { tongue: Tongue { code: code.clone() } }
