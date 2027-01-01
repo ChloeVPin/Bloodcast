@@ -220,6 +220,8 @@ test "a note in an old encoding is found, and stays as it is" {
         let old = std.bytes.of_str("Caf")
         old.push(0xE9u8)
         let _ = try std.sys.Fs.write("$dir/notes/Old.txt", old)
+        // One in UTF-16 would be a row of signs.
+        let _ = try std.sys.Fs.write("$dir/notes/Wide.txt", std.bytes.of_str("H\0i\0"))
         let all = read_notes(dir)
         assert all.len() == 1u64 && all[0].title == "Caf\u{FFFD}" && all[0].file == "Old.txt"
     }
