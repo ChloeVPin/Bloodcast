@@ -896,6 +896,13 @@ priv fn until_day(mut r: Reader, m: Moment) -> Option<Answer> {
         return .Some(until_answer(m, When { day, sure: true }, unit, false))
     }
     if !r.any("until|till|til|before|to") { return .None }
+    if unit is .None | .Some(4u64) | .Some(5u64) | .Some(6u64) {
+        let said = std.text.join(["${if t.tight { "" } else { " " }}${t.text}" for t in r.tokens[r.at..]], "")
+        for at in times_meant(said, m, true) {
+            let to = When { day: day_at(at, m), secs: floor_mod(at + here(m).zone.ahead(at), 86400), timed: true }
+            return .Some(until_answer(m, to, unit, r.twelve(m)))
+        }
+    }
     let to: Option<When> = if r.any("the weekend|weekend|this weekend") { .Some(When { day: local_day(m) + std.num.max<i64>(5 - weekday(local_day(m)), 0) }) } else { r.when(m, .Ahead, local_day(m)) }
     if to is .None { if r.said_year() is .Some(y) { to = day_of(y, 1, 1).map { move day => When { day, sure: true } } } }
     let .Some(w) = to else { return .None }

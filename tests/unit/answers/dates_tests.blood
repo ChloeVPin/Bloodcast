@@ -132,3 +132,10 @@ test "a moment is read as programs write it" {
     for bad in ["P", "P1DT", "P1H", "P1D5M", "PT1D", "PT5M1H", "P1X", "P-1D"] { assert "$bad ${programs_say(bad)}" == "$bad none" }
     assert programs_say("PT") == "6:42 AM"
 }
+
+test "the time left until an hour is that until it comes next" {
+    for (twelve, asked, left) in [(true, "time until 5", "1 hour 14 minutes"), (true, "time until 7:30", "3 hours 44 minutes"), (false, "time until 5", "1 hour 14 minutes"), (false, "time until 7:30", "15 hours 44 minutes"), (false, "time until 17:00", "1 hour 14 minutes"), (true, "time until 7:30 am", "15 hours 44 minutes"), (true, "minutes until 4", "14 minutes"), (true, "time until noon", "20 hours 14 minutes")] {
+        let m = Moment { now: 1798641960, offset: 3600, zone: "Europe/Madrid", style: .Some(DateStyle { twelve }) }
+        assert "$twelve $asked ${(answer(asked, m) ?? Answer { text: "none" }).text}" == "$twelve $asked $left"
+    }
+}
