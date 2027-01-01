@@ -836,6 +836,12 @@ priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
     }
 }
 
+/// The ports of this computer and the ones to connect to.
+priv fn add_reachable(mut out: Vec<ResultItem>, s: State, asked: str) {
+    add_ports(mut out, asked, MEANT)
+    add_hosts(mut out, s, asked, MEANT)
+}
+
 /// Add what `asked` tells to do or to open. When it holds the name of something, that is what was looked for.
 priv fn add_told(mut out: Vec<ResultItem>, s: State, asked: str) -> Option<Search> {
     let named: Option<Search> = .None
@@ -921,8 +927,7 @@ pub fn rebuild(mut s: State) {
                 add_found_notes(mut out, s, f, false)
                 add_noted(mut out, s, whole_asked(s, asked), MEANT)
                 add_begun(mut out, s, asked, MEANT)
-                add_ports(mut out, asked, MEANT)
-                add_hosts(mut out, s, asked, MEANT)
+                add_reachable(mut out, s, asked)
                 add_awake(mut out, s, asked)
                 // Coffee has an "off" in it.
                 if ends_awake(asked) { out.retain(|r| !(r.action is .Carry(.KeepAwake(_)))) }
@@ -946,6 +951,7 @@ pub fn rebuild(mut s: State) {
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 add_found_notes(mut out, s, f, true)
+                own_names_first(mut out)
                 if row is .Some(_) || timed { lift_named(mut out, f, if row is .Some(r) { r.score == SUM_SCORE } else { true }) }
                 if row is .Some(r) { out.push(r.clone()) }
                 for t in timers { out.push(t.clone()) }
