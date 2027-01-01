@@ -1,11 +1,13 @@
 // Graphics drivers turn our programs into their own, and keep those. Where there are none yet, after installing or with a
 // new driver, that takes up to a second, and it would be the first opening that waits. So soon after login a process beside
-// Bloodcast draws one of everything where nobody sees it, and ends: nothing of it stays in memory.
+// Bloodcast draws one of everything where nobody sees it, and ends: nothing of it stays in memory. Without a graphics card it
+// takes several seconds, so there it begins at once.
 #include "host.h"
 #include "gpu.h"
 #include "window.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <glob.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/prctl.h>
@@ -17,6 +19,13 @@ extern char **environ;
 static pid_t preparing;
 static int until;
 
+static bool has_card(void) {
+    glob_t found;
+    bool has = glob("/dev/dri/renderD*", GLOB_NOSORT, NULL, &found) == 0;
+    globfree(&found);
+    return has;
+}
+
 static void prepared(void *unused) {
     (void)unused;
     bloodcast_unwatch(until);
@@ -27,8 +36,8 @@ static void prepared(void *unused) {
 static void prepare(void *unused) {
     (void)unused;
     int ends[2];
-    // Whoever has opened it by now has waited already.
-    if (*bloodcast_windows() || pipe2(ends, O_CLOEXEC)) return;
+    // Whoever has opened it by now has waited already. Without a card that was the first of several times.
+    if ((*bloodcast_windows() && has_card()) || pipe2(ends, O_CLOEXEC)) return;
     posix_spawn_file_actions_t files;
     posix_spawn_file_actions_init(&files);
     posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
@@ -44,7 +53,7 @@ static void prepare(void *unused) {
     else close(until);
 }
 
-void bloodcast_prepare_soon(void) { bloodcast_after(3000, prepare, NULL); }
+void bloodcast_prepare_soon(void) { bloodcast_after(has_card() ? 3000 : 1, prepare, NULL); }
 
 // Whether this process was started for that, and is done.
 bool bloodcast_prepared(void) {
