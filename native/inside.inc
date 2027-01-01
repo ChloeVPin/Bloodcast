@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <strings.h>
+#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -110,8 +111,7 @@ static bool parts_words(const char *tag, size_t len) {
     static const char *const names[] = { "p", "br", "cr", "tab", "si", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
     if (len && *tag == '/') tag++, len--;
     size_t n = 0;
-    while (n < len && !strchr(" \t\r\n/>", tag[n])) n++;
-    for (size_t i = 0; i < n; i++) if (tag[i] == ':') return parts_words(tag + i + 1, len - i - 1);
+    while (n < len && !strchr(" \t\r\n/>", tag[n])) if (tag[n++] == ':') tag += n, len -= n, n = 0;
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) if (strlen(names[i]) == n && !strncasecmp(names[i], tag, n)) return true;
     return false;
 }
@@ -199,6 +199,8 @@ static void keep_text(const char *file, int64_t changed, const char *path, const
     int fd = open(file, O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0600);
     struct stat before;
     if (fd < 0) return;
+    // The search before this one may still be at it.
+    while (flock(fd, LOCK_EX) && errno == EINTR) {}
     // Half of one would spoil all that come after it.
     if (fstat(fd, &before) == 0 && !((before.st_size || write_whole(fd, kept_form, sizeof kept_form)) && write_text(fd, changed, path, text)) && ftruncate(fd, before.st_size)) unlink(file);
     close(fd);

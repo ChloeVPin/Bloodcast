@@ -656,9 +656,21 @@ int main(int argc, char **argv) {
         if (strcmp(plain, "z\xC3")) puts("FAIL  files: a letter cut in half read past its end"), g_bad = 1;
         fold(other, plain, sizeof plain);
         if (strcmp(plain, "z\xCC")) puts("FAIL  files: an accent cut in half read past its end"), g_bad = 1;
+        char *tag = malloc(100003);
+        memset(tag, ':', 100002), tag[0] = '<', tag[100001] = '>', tag[100002] = 0;
+        drop_tags(tag);
+        if (*tag) puts("FAIL  files: a tag of many parts is not dropped"), g_bad = 1;
+        free(tag);
         char made[1024];
         snprintf(made, sizeof made, "%s/bloodcast-check.XXXXXX", home.fileSystemRepresentation);
         if (mkdtemp(made)) {
+            char both[1100];
+            snprintf(both, sizeof both, "%s/both", made);
+            const char *kept_in = both;
+            dispatch_apply(2000, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t i) { keep_text(kept_in, (int64_t)i, "/a document", "its words"); });
+            KeptTexts all = open_texts(both);
+            if (all.count != 2000) printf("FAIL  files: of 2000 documents kept at once, %zu are there\n", all.count), g_bad = 1;
+            close_texts(&all), unlink(both);
             check_found(@(made));
             [NSFileManager.defaultManager removeItemAtPath:@(made) error:nil];
         }
