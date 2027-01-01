@@ -111,6 +111,10 @@
 - A notes folder that can't be read is no longer shown as empty, and Screenshots shows up to 3000 instead of 300
 - `{clipboard}` in a snippet fills in long copies too, and no longer an older one in their place
 - On Linux, the installer says that Bloodcast is installed only when it is
+- On Linux without a graphics card, the setup comes at once and not after half a minute of slow film
+- On GNOME, Bloodcast names the app that a copy is pasted into, never GNOME Shell, and its glass follows the wallpaper when the desktop turns dark or light
+- On XFCE, Bloodcast is as large as everything else at twice the size, and on Sway it opens on the display in use
+- On KDE, apps have their icons when no icon theme was chosen, and on GNOME and XFCE the icon in the bar is a light bolt on a dark bar
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 

@@ -34,10 +34,10 @@ typedef struct {
     bool       skips_decode; // GL_EXT_texture_sRGB_decode
 } Gl;
 
-// The one context of a platform, for all windows on it. NULL without a usable driver, and `*why` says so.
-// `native` is an Xlib Display or a wl_display.
 // There is no graphics card, and the processor draws. Known once something was drawn.
 bool bloodcast_gl_slow(void);
+// The one context of a platform, for all windows on it. NULL without a usable driver, and `*why` says so.
+// `native` is an Xlib Display or a wl_display.
 Gl *bloodcast_gl(GlPlatform on, void *native, const char **why);
 void bloodcast_gl_close(Gl *gl);
 // A surface for an X window or a wl_egl_window.

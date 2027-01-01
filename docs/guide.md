@@ -240,7 +240,6 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **Your files** are in `~/.config/bloodcast/`.
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
-- **Before you remove the package**, run `bloodcast quit` and `bloodcast --give-back`. Your desktop then has its own shortcut back. The `install.sh` from the `.tar.gz` does both with `--remove`.
 - **The search turns into Settings** on X11, Sway and KDE Plasma. Elsewhere one fades into the other.
 - **The videos** in What’s New play when GStreamer and its good plugins are installed. Otherwise you see a picture, and a click opens the video in your browser.
 
@@ -351,7 +350,7 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 Turn off Open at login in Settings, General first, and choose Nothing for Keep after quitting in Settings, Clipboard, which deletes the key for your copies. Then quit Bloodcast.
 
 - **On a Mac,** move it from Applications to the Trash. With Homebrew, run `brew uninstall --cask bloodcast`.
-- **On Linux,** run `sudo apt remove bloodcast`, `sudo dnf remove bloodcast`, or `./install.sh --remove` from the `.tar.gz`, whichever you installed it with.
+- **On Linux,** run `bloodcast --give-back`, so that your desktop has its own shortcut back, then `sudo apt remove bloodcast` or `sudo dnf remove bloodcast`. With the `.tar.gz`, `./install.sh --remove` does both.
 
 Your snippets, notes and settings stay in `~/.bloodcast/`, on Linux in `~/.config/bloodcast/`. Delete that folder if you don't want them any more. What Bloodcast can make again is in `~/Library/Caches/io.github.chloevpin.bloodcast/` and `~/Library/Caches/Bloodcast/`, on Linux in `~/.cache/bloodcast/`.
 
