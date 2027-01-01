@@ -227,38 +227,50 @@ priv const MOST_DEEP: u64 = 8
 /// It is gone through once for each depth, however it is made: after a bracket that is not closed nobody looks for the end of the next.
 pub fn with_secrets(text: str, secrets: Vec<(str, str)>) -> str { filled_in(text, secrets, MOST_DEEP) }
 
+priv fn worked_name_at(text: str, at: u64) -> Option<u64> {
+    if at + 2u64 >= text.len() || text.byte(at) != 123u8 { return .None }
+    let first = text.byte(at + 1u64)
+    if !(first == 98u8 || first == 101u8 || first == 109u8 || first == 115u8 || first == 104u8) { return .None }
+    for i in 0..WORKED_OUT.len() {
+        let name = WORKED_OUT[i]
+        if at + name.len() + 2u64 <= text.len() && text.byte(at + name.len() + 1u64) == 58u8 && std.text.matches_at(text, at + 1u64, name) { return .Some(i) }
+    }
+    .None
+}
+
 priv fn filled_in(text: str, secrets: Vec<(str, str)>, deep: u64) -> str {
+    if !text.contains("}") { return text.clone() }
     let out = ""
-    let closes = deep > 0u64 && text.contains("}")
+    let closes = deep > 0u64
+    let from: u64 = 0
     let at: u64 = 0
     while at < text.len() {
-        let rest = text[at..]
-        if rest.starts_with("{secret:") {
-            let end = std.text.find(rest, "}") ?? 0u64
-            // Nor is there one behind it.
-            if end == 0u64 { break }
-            let id = rest[8u64..end]
+        if text.byte(at) != 123u8 { at = text.find_from("{", at) ?? text.len(); continue }
+        if std.text.matches_at(text, at, "{secret:") {
+            let .Some(end) = (try text.find_from("}", at + 8u64)).ok() else { break }
+            out.push(text[from..at])
+            let id = text[at + 8u64..end]
             for (name, value) in secrets { if name == id { out.push(value) } }
-            at += end + 1u64
+            at = end + 1u64
+            from = at
             continue
         }
-        if closes && rest.starts_with("{") {
-            if WORKED_OUT.find_index(|n| rest.starts_with("{$n:")) is .Some(which) {
-                let end = closing(rest)
-                closes = end > 0u64
-                if closes {
-                    out.push(worked_out(rest[0u64..end + 1u64].clone(), WORKED_OUT[which], secrets, deep - 1u64))
-                    at += end + 1u64
+        if closes {
+            if worked_name_at(text, at) is .Some(which) {
+                let end = closing_at(text, at)
+                closes = end is .Some(_)
+                if end is .Some(end) {
+                    out.push(text[from..at])
+                    out.push(worked_out(text[at..end + 1u64].clone(), WORKED_OUT[which], secrets, deep - 1u64))
+                    at = end + 1u64
+                    from = at
                     continue
                 }
             }
         }
-        // Up to the next bracket, and over one that means nothing.
-        let next = if rest.starts_with("{") { 1u64 } else { std.text.find(rest, "{") ?? rest.len() }
-        out.push(rest[0u64..next])
-        at += next
+        at += 1u64
     }
-    out.push(text[at..])
+    out.push(text[from..])
     out
 }
 
@@ -300,18 +312,20 @@ priv fn bar_in(text: str) -> Option<u64> {
     .None
 }
 
-/// Where the bracket that `text` begins with is closed, or 0.
-pub fn closing(text: str) -> u64 {
+priv fn closing_at(text: str, from: u64) -> Option<u64> {
     let open: u64 = 0
-    for i in 0u64..text.len() {
+    for i in from..text.len() {
         if text.byte(i) == 123u8 { open += 1u64 }
         if text.byte(i) == 125u8 {
             open -= 1u64
-            if open == 0u64 { return i }
+            if open == 0u64 { return .Some(i) }
         }
     }
-    0u64
+    .None
 }
+
+/// Where the bracket that `text` begins with is closed, or 0.
+pub fn closing(text: str) -> u64 { closing_at(text, 0u64) ?? 0u64 }
 
 // --- Settings
 
