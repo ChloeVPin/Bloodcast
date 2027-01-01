@@ -104,6 +104,8 @@ pub struct State {
     pub status: str = ""
     /// `status` reports a problem.
     pub status_bad: bool = false
+    /// Counted each time something is said in the footer, so that the same problem is read again.
+    pub status_turn: u64 = 0
     /// As `told_printed`.
     pub status_printed: bool = false
     pub action: Action = .None
@@ -422,6 +424,7 @@ pub fn say(mut s: State, text: str) {
     s.status = text.clone()
     s.status_bad = false
     s.status_printed = false
+    if text.len() > 0u64 { s.status_turn += 1u64 }
 }
 
 /// What the footer says, in the user's language.
@@ -435,6 +438,7 @@ pub fn complain(mut s: State, text: str) {
     s.status = text.clone()
     s.status_bad = true
     s.status_printed = false
+    if text.len() > 0u64 { s.status_turn += 1u64 }
 }
 
 /// Say that the shortcut that opens Bloodcast does not work, now and when the palette opens next. With `""` it

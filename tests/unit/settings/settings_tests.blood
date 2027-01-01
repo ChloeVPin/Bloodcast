@@ -713,3 +713,12 @@ test "opening at login says when turning it off did not stick either" {
 }
 
 
+test "a note said again has a new turn for the reader" {
+    let s = opened()
+    pane_note(mut s, "Could not save", true)
+    let first = s.pane.note_turn
+    pane_note(mut s, "Could not save", true)
+    assert first == 1u64 && s.pane.note_turn == 2u64
+    pane_note(mut s, "", false)
+    assert s.pane.note_turn == 2u64
+}

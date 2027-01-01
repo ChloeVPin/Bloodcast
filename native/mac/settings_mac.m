@@ -503,9 +503,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.grid.automaticallyAdjustsContentInsets = NO;
     self.grid.contentInsets = NSEdgeInsetsMake(0, 0, low, 0);
 }
-- (void)say:(NSString *)text bad:(BOOL)bad {
-    if ([text isEqualToString:self.shown_note]) return;
+- (void)say:(NSString *)text bad:(BOOL)bad turn:(NSString *)turn {
+    if ([text isEqualToString:self.shown_note] && [turn isEqualToString:self.heard_turn]) return;
     self.shown_note = text;
+    self.heard_turn = turn;
     self.note_box.hidden = !text.length;
     self.note.stringValue = text;
     self.note.textColor = bad ? NSColor.systemRedColor : NSColor.labelColor;
@@ -653,7 +654,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         if (held && !moved && self.controls[held]) [self.window makeFirstResponder:self.controls[held]];
         self.where = where;
     }
-    [self say:field(w, 2) bad:[field(w, 3) isEqualToString:@"1"]];
+    [self say:field(w, 2) bad:[field(w, 3) isEqualToString:@"1"] turn:field(w, 12)];
     self.filling = NO;
 }
 

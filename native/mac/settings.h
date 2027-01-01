@@ -248,7 +248,7 @@ extern BloodcastEditor *g_editor;
 @property(nonatomic) NSArray<NSArray<NSString *> *> *pages, *rows, *sides;
 @property(nonatomic) NSMutableDictionary<NSString *, NSView *> *controls;
 @property(nonatomic) NSMutableDictionary<NSString *, NSTextField *> *subs;
-@property(nonatomic, copy) NSString *shape, *shown_note, *recording, *where, *last;
+@property(nonatomic, copy) NSString *shape, *shown_note, *heard_turn, *recording, *where, *last;
 @property(nonatomic) BOOL filling, fresh;
 @property(nonatomic) BloodcastSample *stage;
 // One more than the turn of the language that the window is in, so that 0 is none.

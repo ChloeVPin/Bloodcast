@@ -15,6 +15,9 @@ struct Turns {
     styled: bool = false
     /// What VoiceOver was told last.
     said: str = ""
+    /// The problem and note last read aloud, so that the same text is read again when it happens again.
+    status_turn: u64 = 0
+    note_turn: u64 = 0
     expired_at: i64
     /// When a window was open last.
     used_at: u64
@@ -287,8 +290,11 @@ priv fn turn_follow(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui
         }
     }
     let now_said = if p.visible { spoken(s) } else if s.os is .Linux && s.pane.open { spoken_pane(s) } else { "" }
-    if now_said != t.said {
+    let again = s.status_bad && s.status_turn != t.status_turn || s.os is .Linux && s.pane.open && s.pane.note.len() > 0u64 && s.pane.note_turn != t.note_turn
+    if now_said != t.said || again {
         t.said = now_said.clone()
+        t.status_turn = s.status_turn
+        t.note_turn = s.pane.note_turn
         if !s.headless && t.said.len() > 0u64 { Native.announce(t.said) }
     }
 }

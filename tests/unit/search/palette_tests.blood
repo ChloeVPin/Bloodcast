@@ -1965,3 +1965,16 @@ test "a menu row gives its label the gap that stands before the keys" {
     let w = drawn(s)
     assert overrun(w).len() == 0u64
 }
+
+
+test "the same problem said twice is a new problem each time" {
+    let s = State {}
+    complain(mut s, "The image is not there any more")
+    let first = s.status_turn
+    complain(mut s, "The image is not there any more")
+    assert first == 1u64 && s.status_turn == 2u64 && s.status_bad
+    say(mut s, "Copied")
+    assert s.status_turn == 3u64 && !s.status_bad
+    say(mut s, "")
+    assert s.status_turn == 3u64
+}

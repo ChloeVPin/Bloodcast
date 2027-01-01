@@ -774,6 +774,23 @@ static void let_go(void) {
     check(!left, [NSString stringWithFormat:@"of %d pictures %d are left once their windows are closed", TIMES, left]);
 }
 
+static void same_problem(void) {
+    NSString *note = @"Could not save";
+    NSString *(^page)(NSString *, NSString *) = ^(NSString *items, NSString *turn) {
+        return [NSString stringWithFormat:@"W\t0\t%@\t1\t\t0\t0\t\tClipboard\t0\t\t0\t%@\nS\tClipboard\tsettings\nG\t\t\nR\thistory\tClear history\t%@\t0\nC\tpush\tclear\tClear\t0\n", note, turn, items];
+    };
+    g_heard = nil;
+    show_text(page(@"2 items", @"1"));
+    check([g_heard isEqual:note], @"a problem is read aloud");
+    g_heard = nil;
+    show_text(page(@"3 items", @"1"));
+    check(!g_heard, @"but not twice for one time");
+    g_heard = nil;
+    show_text(page(@"3 items", @"2"));
+    check([g_heard isEqual:note], @"and again when the same problem happens again");
+    show_text([NSString stringWithFormat:@"W\t0\t\t0\t\t0\t0\t\tClipboard\t0\t\t0\t2\nS\tClipboard\tsettings\nG\t\t\n"]);
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 2) return 2;
@@ -819,6 +836,7 @@ int main(int argc, char **argv) {
         speak(@"");
         appearance();
         question();
+        same_problem();
         narrow();
         held_escape();
     moved_keys();
