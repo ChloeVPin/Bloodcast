@@ -94,6 +94,23 @@ test "a password for a script is not shown" {
     }
 }
 
+test "a command with a password in it can't be copied or sent to a terminal" {
+    let s = script_desk("# @raycast.title Log in\n# @raycast.mode fullOutput\n# @raycast.argument1 { \"type\": \"password\", \"placeholder\": \"Password\" }\n")
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("hunter2"))
+    assert second_label(s, s.results[0]) == "" && second_action(s, s.results[0]) is .None
+    update(mut s, .OpenActions)
+    assert !s.menu.items.any(|m| m.label == "Copy Command" || m.label == "Run in Terminal")
+    update(mut s, .CloseMenu)
+    update(mut s, .ActivateSelected)
+    let .RunShell(sh) = s.action else { assert false }
+    s.showing = Showing { shell: sh.clone(), over: true }
+    let items = output_actions(s, .None)
+    assert items.any(|m| m.label == "Run Again") && !items.any(|m| m.label == "Run in Terminal")
+    let again = shell_actions(s, ResultItem { kind: .Command, title: "Log in", payload: "terminal" }, sh)
+    assert again.len() > 0u64 && again.all(|m| m.act is .Run(.RunShell(x)) && x.secret)
+}
+
 test "a script that may run but does not say by what goes by its ending" {
     let problems: Vec<str> = []
     for (file, text, by) in [("a.py", "print(1)\n", "/usr/bin/env python3 "), ("a.py", "#!/usr/bin/env python3\n", ""), ("a.applescript", "beep\n", "/usr/bin/osascript "), ("tool", "", "")] {

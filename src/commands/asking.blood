@@ -77,7 +77,7 @@ pub fn conclude(t: Template, snippets: Vec<SnippetEntry>, home: str) -> Action {
     if t.then is .SaveNote { return .SaveNote { text: told(t, "text"), to: t.text.clone(), stay: true } }
     if t.then is .Rename { return filing_of(t.then, t.text, told(t, "name")) }
     if t.then is .MoveTo | .CopyTo { return filing_of(t.then, t.text, told(t, "folder")) }
-    if t.asks.len() > 0u64 { return .RunShell(Shell { name: t.name.clone(), command: with_answers(t.text, t.asks, t.answers), users: true, printed: t.printed }) }
+    if t.asks.len() > 0u64 { return .RunShell(Shell { name: t.name.clone(), command: with_answers(t.text, t.asks, t.answers), users: true, printed: t.printed, secret: t.asks.any(|a| a.secret) }) }
     if t.then is .MakeScript { return .MakeScript(told(t, "name")) }
     let pieces = pieces_of(t.text, snippets)
     if needs_now(pieces) { return .Fill(t.clone()) }
