@@ -175,6 +175,10 @@
 - Pictures of extensions show when their site has moved them, and an extension says which command line tool is missing
 - On Linux, extensions can change a file that they wrote before, such as today's note in Obsidian, and on Fedora those that use Node start
 - On Linux, WebP pictures show on Ubuntu and Debian, a picture that an extension copies can be pasted into every app, and the home install says which libraries are missing
+- Adding an app to Never keep copies from asks first when pinned copies would go with it, and so does Clipboard history in the setup
+- A background, an extension or an import that did not work says why, such as a picture or a file that is too large
+- A copy that finds the disk full leaves no half file behind, and says so
+- VoiceOver reads a problem again when it happens again
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux.
 
