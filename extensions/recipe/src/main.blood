@@ -298,7 +298,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                 }
                 if steps[at].word == "image" {
                     if says_it(run) { kit.say(mut run.r, "This picture can't be used") } else { kit.nothing(mut run.r, "This picture can't be used") }
-                } else if steps[at].word == "script" || steps[at].word == "run" || steps[at].said.starts_with("run ") { no_answer(mut run) } else { tell_why(mut run, code) }
+                } else if steps[at].word == "script" { no_answer(mut run, run.owner.name.clone()) } else if tool_of(steps[at]) is .Some(tool) { no_answer(mut run, tool) } else { tell_why(mut run, code) }
             }
         }
         return
@@ -358,9 +358,15 @@ fn first_word(text: str) -> (str, str) {
     (text[0u64..cut].clone(), text[cut..].trim().clone())
 }
 
+/// The tool that a step runs: `run NAME`, or `also run NAME`.
+fn tool_of(step: Step) -> Option<str> {
+    if step.word == "run" { return .Some(step.said.clone()) }
+    if step.said.starts_with("run ") { .Some(first_word(step.said[4u64..]).0) } else { .None }
+}
+
 /// An app or a tool said nothing.
-fn no_answer(mut run: Run) {
-    let why = "${run.owner.name} did not answer. Is it installed?"
+fn no_answer(mut run: Run, who: str) {
+    let why = "$who did not answer. Is it installed?"
     if run.k.ask.does { kit.say(mut run.r, why) } else { kit.nothing(mut run.r, why) }
 }
 

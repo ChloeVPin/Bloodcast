@@ -447,6 +447,13 @@ test "a point in front asks the element itself" {
     assert one("fetch https://a.example\neach .\nrow {language}\nbeside {.language} {.in.now}\nend", a) == "row en\nbeside de 5\nrow en\n"
 }
 
+test "a tool that is not there is called by its name" {
+    let a = kit.Ask { command: "x", came: [.Failed(1)] }
+    assert one("run arp\nwith -a\neach lines\nrow {.}", a) == "nothing arp did not answer. Is it installed?\n"
+    assert one("fetch https://x.example\nalso run whois\nwith a\nas b\nrow {b}", kit.Ask { command: "x", came: [.Text("{}"), .Failed(1)] }) == "nothing whois did not answer. Is it installed?\n"
+    assert one("script tell app\nrow {.}", a) == "nothing X did not answer. Is it installed?\n"
+}
+
 test "tools run beside each other" {
     let a = kit.Ask { command: "x", typed: "a b" }
     assert one("each words {typed}\nalso run ls\nwith {.}\nend", a) == "run ls\nwith a\nrun ls\nwith b\n"
