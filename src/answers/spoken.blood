@@ -521,6 +521,9 @@ pub fn as_asked(s: State, typed: str) -> str {
     let worded = letters_in(mixed) % (1u64 << 26u64) > 0u64
     if mixed != typed && worded { ways.push(mixed) }
     for way in ways { if asked_in_chinese(way, s.tongue.code, local_day(m)) is .Some(to) { return to } }
+    // Alarm 7:30 monday yoga is English in every language.
+    let words = lower_word(typed).replace(",", " ").split(" ")
+    if words[0] == "alarm" && s.tongue.speeches.len() > 0u64 && words.any(|w| std.text.is_ascii(w) && one_day(w) > 0i64) { return typed.clone() }
     let own = bare_code(s.tongue.code)
     let best = typed.clone()
     let least: u64 = 1000
