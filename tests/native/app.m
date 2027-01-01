@@ -168,8 +168,9 @@ static NSString *around(void) {
 static uint64_t g_failure;
 static void check_apps(void) {
     NSString *made = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"app-%d/Made Up.app", getpid()]];
-    [NSFileManager.defaultManager createDirectoryAtPath:made withIntermediateDirectories:YES attributes:nil error:nil];
+    [NSFileManager.defaultManager createDirectoryAtPath:[made stringByAppendingPathComponent:@"Contents"] withIntermediateDirectories:YES attributes:nil error:nil];
     made = made.stringByResolvingSymlinksInPath;
+    [@{@"CFBundleIdentifier": @"made.up.Made Up.app"} writeToFile:[made stringByAppendingPathComponent:@"Contents/Info.plist"] atomically:YES];
     MadeUpApp *one = app(601, made), *other = app(602, @"/elsewhere/Another.app"), *hidden = app(603, @"/Helper.app");
     hidden.activationPolicy = NSApplicationActivationPolicyAccessory;
     g_running = @[one, other, hidden];
@@ -190,6 +191,16 @@ static void check_apps(void) {
     expect("is not opened while it runs", !within(0.6, ^bool { return g_opened.count > 0; }) && bloodcast_busy());
     g_running = @[other];
     expect("and is once it is gone", within(2, ^bool { return [g_opened.lastObject isEqualToString:made]; }) && !g_restarting);
+
+    // A second copy of it, in another folder.
+    MadeUpApp *copy = app(604, @"/elsewhere/Made Up.app");
+    one.hidden = NO, g_running = @[copy, one];
+    expect("a second copy of an app stays as it is", bloodcast_hide_app(BYTES(path)) == 1 && !copy.hidden && bloodcast_quit_app(BYTES(path)) == 1 && !copy.asked);
+    [g_opened removeAllObjects];
+    expect("and does not keep the other from being started again", bloodcast_restart_app(BYTES(path)) == 1 && !copy.asked);
+    g_running = @[copy];
+    expect("once that one is over", within(2, ^bool { return [g_opened.lastObject isEqualToString:made]; }) && !g_restarting);
+    expect("one that was moved while it runs is found by its name", bloodcast_quit_app(BYTES(path)) == 1 && copy.asked == 1);
 
     expect("nothing is opened that is gone, or that no app takes", !bloodcast_open(0, BYTES("/no/such/file")) && !bloodcast_open(0, BYTES("no-such-scheme-at-all:x")) && !bloodcast_open(0, NULL, 0));
     g_refuses = [NSError errorWithDomain:NSCocoaErrorDomain code:1 userInfo:nil];

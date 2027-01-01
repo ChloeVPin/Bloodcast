@@ -253,13 +253,15 @@ static NSArray<NSRunningApplication *> *running_at(NSString *path) {
     NSString *p = path.stringByResolvingSymlinksInPath;
     if (!p.length) return found;
     NSString *identifier = [NSBundle bundleWithPath:p].bundleIdentifier;
+    NSMutableArray *alike = [NSMutableArray array];
     for (NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications) {
         if (app.terminated || app.activationPolicy != NSApplicationActivationPolicyRegular) continue;
         NSString *at = app.bundleURL.path.stringByResolvingSymlinksInPath;
-        if ([at isEqualToString:p] || (identifier && [app.bundleIdentifier isEqualToString:identifier]
-                                       && [at.lastPathComponent isEqualToString:p.lastPathComponent])) [found addObject:app];
+        if ([at isEqualToString:p]) [found addObject:app];
+        else if (identifier && [app.bundleIdentifier isEqualToString:identifier] && [at.lastPathComponent isEqualToString:p.lastPathComponent]) [alike addObject:app];
     }
-    return found;
+    // One that was moved while it runs. Beside the one that is meant it is a second copy.
+    return found.count ? found : alike;
 }
 
 // Asks the running app at `path` to quit; it can still show its save sheet. Returns how many instances were asked.
@@ -341,11 +343,12 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) {
 
 static int g_restarting;
 
-// Opens the app at `path` once it runs no more. After `left` more looks it stays closed, or open.
-static void open_once_over(NSString *path, int left) {
+// Opens the app at `path` once those that were `asked` to quit run no more. After `left` more looks it stays closed, or open.
+static void open_once_over(NSString *path, NSArray<NSRunningApplication *> *asked, int left) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-        bool runs = running_at(path).count > 0;
-        if (runs && left > 0) { open_once_over(path, left - 1); return; }
+        bool runs = false;
+        for (NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications) runs |= !app.terminated && [asked containsObject:app];
+        if (runs && left > 0) { open_once_over(path, asked, left - 1); return; }
         g_restarting--;
         NSData *what = [path dataUsingEncoding:NSUTF8StringEncoding];
         if (!runs) bloodcast_open(0, what.bytes, what.length);
@@ -355,10 +358,11 @@ static void open_once_over(NSString *path, int left) {
 // Quits the running app at `path` and opens it again. When it asks about unsaved work and gets no answer for a minute,
 // it just stays. Returns how many instances were asked.
 uint64_t bloodcast_restart_app(const uint8_t *path, size_t len) {
+    NSArray *asked = running_at(bloodcast_text_of(path, len));
     uint64_t n = bloodcast_quit_app(path, len);
     if (!n) return 0;
     g_restarting++;
-    open_once_over(bloodcast_text_of(path, len), 240);
+    open_once_over(bloodcast_text_of(path, len), asked, 240);
     return n;
 }
 
