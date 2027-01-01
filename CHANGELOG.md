@@ -17,6 +17,7 @@
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
+- **Choose the speakers and the microphone.** Sound Output and Sound Input list what is connected, and `use airpods`, `sound output airpods` or `airpods microphone` switch from the search. On Linux with PipeWire or PulseAudio
 - **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
 - Every page of System Settings is found with the word settings, such as `wifi settings`
 - Apps, actions and settings are found by many more everyday names, also in German, French and Spanish: `sticky notes`, `turn off screen`, `connect headphones`, `videoanruf`
@@ -179,8 +180,14 @@
 - A background, an extension or an import that did not work says why, such as a picture or a file that is too large
 - A copy that finds the disk full leaves no half file behind, and says so
 - VoiceOver reads a problem again when it happens again
+- Moving or renaming a link no longer puts it in the place of the file it leads to
+- A copy, or a move to another disk, is there whole or not at all, also when the disk is full
+- An extension's list that can't be read is no longer begun anew, and the editor leaves a link alone whose disk is not there
+- A key that an extension took as plain text is kept as a secret once the extension asks for one
+- The marketplace opens also when you searched for something unknown before there was a list
+- On Linux, an extension can't change who may read a file that it was never given, copying a large picture no longer holds the window up, and installing keeps the older Bloodcast until the new one is whole
 
-Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux.
+Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard, and to [dev-sandip](https://github.com/dev-sandip) for reporting the missing pictures on Linux and asking to choose the speakers and the microphone.
 
 ## 0.1.5
 
