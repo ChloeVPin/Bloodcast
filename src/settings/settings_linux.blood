@@ -116,7 +116,13 @@ priv fn SettingsWindow.hold_back(mut q: SettingsWindow, mut s: State) needs { st
 fn SettingsWindow.listen(mut q: SettingsWindow, mut s: State) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut q.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut q.ev, 0u64, 32u64)
-    if !q.sh.poll_inputs_with(0u64, mut ev, mut q.w, mut s, ui.OutlineText {}, draw_settings, on_msg) { return false }
+    if q.w.quit { return false }
+    let count = q.sh.poll_window(0u64, mut ev, mut q.w, ui.OutlineText {})
+    for i in 0..count {
+        // Held down it leads out once.
+        if ev[i].kind == ui.engine.EV_KEY && ev[i].a == ui.engine.HOST_KEY_ESCAPE && ev[i].mods & ui.engine.MOD_REPEAT != 0u32 { continue }
+        if !ui.engine.route_event_step_with(mut q.sh, ev[i], mut q.w, mut s, draw_settings, on_msg) { return false }
+    }
     let by_key = false
     let over = q.over
     for i in 0..32u64 {

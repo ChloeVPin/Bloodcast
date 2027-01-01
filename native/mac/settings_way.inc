@@ -41,6 +41,8 @@ static BOOL g_held, g_kept;
 
 @implementation BloodcastSettingsWindow (Way)
 - (void)sendEvent:(NSEvent *)e {
+    // Esc held down leads out once.
+    if (e.type == NSEventTypeKeyDown && e.keyCode == 53 && e.isARepeat) return;
     const BOOL left = e.type == NSEventTypeLeftMouseDown, right = e.type == NSEventTypeRightMouseDown;
     if (left || right || e.type == NSEventTypeLeftMouseUp) { [g_hold invalidate]; g_hold = nil; }
     BloodcastSettings *s = (BloodcastSettings *)self.delegate;

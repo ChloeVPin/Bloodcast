@@ -701,6 +701,16 @@ static NSEvent *press(NSString *k, NSEventModifierFlags mods) {
     for (unsigned short code = 0; code < 50 && ![[e charactersByApplyingModifiers:NSEventModifierFlagCommand] isEqual:k]; code++) e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:mods timestamp:0 windowNumber:g_settings.window.windowNumber context:nil characters:k charactersIgnoringModifiers:k isARepeat:NO keyCode:code];
     return e;
 }
+static void held_escape(void) {
+    show(NO, @"en");
+    NSEvent *(^esc)(BOOL) = ^(BOOL again) { return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:g_settings.window.windowNumber context:nil characters:@"\e" charactersIgnoringModifiers:@"\e" isARepeat:again keyCode:53]; };
+    [g_settings.window makeFirstResponder:g_settings.find];
+    [g_events removeAllObjects];
+    [g_settings.window sendEvent:esc(YES)];
+    check(!g_events.count, @"Esc that is still held from before does not close the window");
+    [g_settings.window sendEvent:esc(NO)];
+    check([g_events containsObject:@"leave\t"], [@"and pressed anew it does: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
+}
 static void take_back(void) {
     show(NO, @"en");
     [g_events removeAllObjects];
@@ -780,7 +790,8 @@ int main(int argc, char **argv) {
         appearance();
         question();
         narrow();
-        take_back();
+        held_escape();
+    take_back();
         let_go();
         closed_early();
         flow_without_settings();
