@@ -1,6 +1,8 @@
 // Checks the main native file: marks on the clipboard, pasting, opening, quitting, the menus and the hand-over to a fresh
 // Bloodcast. The clipboard, the apps, the permission and the keys are made up: nothing is pressed, opened or shown.
 #include "../../native/mac/bloodcast_mac.m"
+#include "../../native/mac/rest.m"
+#include "../../native/mac/menus.m"
 
 // What it needs from the other files.
 NSPasteboardType const BloodcastPutBack = @"io.github.chloevpin.bloodcast.put-back";
