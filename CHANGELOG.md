@@ -107,6 +107,9 @@
 - `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
 - Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
 - The guide says how to remove Bloodcast
+- **It says why.** When something can't be saved: the disk is full, the folder is gone, or Bloodcast may not write there. When no file is found: Spotlight knows none, macOS keeps Bloodcast out of a folder, or it looks only in some places
+- A notes folder that can't be read is no longer shown as empty, and Screenshots shows up to 3000 instead of 300
+- `{clipboard}` in a snippet fills in long copies too, and no longer an older one in their place
 - On Linux, the installer says that Bloodcast is installed only when it is
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
