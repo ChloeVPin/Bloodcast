@@ -666,11 +666,27 @@ msgstr "{1}/scripts қалтасында жасалмады"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "commands.tsv файлына жазылмады. {1} қалтасындағы файлды тексеріңіз"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "{2}/notes қалтасындағы {1} файлы өзгертілмеді"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Себетке салынды"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS Bloodcast қолданбасына мұны себетке салуға рұқсат бермеді. Finder ішінде байқап көріңіз"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Себетке салынбады. Файл менеджерінде байқап көріңіз"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -679,19 +695,6 @@ msgstr "Суреттегі мәтінді оқу үшін Tesseract орнаты
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Мәтін оқылып жатыр…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Себетке салынды"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS Bloodcast қолданбасына мұны себетке салуға рұқсат бермеді. Finder ішінде байқап көріңіз"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Себетке салынбады. Файл менеджерінде байқап көріңіз"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2210,7 +2213,7 @@ msgstr "Келесі бөлік"
 msgid "Folders"
 msgstr "Қалталар"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -3777,370 +3780,40 @@ msgstr "Бірдеңе істемей ме?"
 msgid "Bloodcast Settings"
 msgstr "Bloodcast баптаулары"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Себетті тазалау"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Себет біржола тазалансын ба?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Буфер тарихын тазалау"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Буфер тарихы түгел тазалансын ба?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Жалғастыру"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Қайта іске қосу"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Жабу"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "{1} сақталмай жабылсын ба?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "{1} сақталмай қайта іске қосылсын ба?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Қоңырауға қосылу"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Ішін қарау"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Терминалда ашу"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Quick Look"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Алдын ала қарау"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Суреттегі мәтінді көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Басқа жерге жылжыту"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Басқа жерге көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Файл жолдарын көшіру"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Кәдімгі мәтін ретінде қою"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Кәдімгі мәтін ретінде көшіру"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Қою"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Тағы біреуін жасау"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Сілтемені көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Пәрменді көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "localhost:{1} ашу"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Процесс ID-ін көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Мәжбүрлеп жабу"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "{1} қазір мәжбүрлеп жабылсын ба?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "1 минут қосу"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "5 минут қосу"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Басынан бастау"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Басқа түрде қою"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Басқа түрде көшіру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Сілтемені ашу"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Мәтін қоюды қосу"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Таңдаулылардан алып тастау"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Таңдаулыларға қосу"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Қолданылуын ұмыту"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Іздеуден жасыру"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Тарихтан жою"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Тарихты тазалау"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Өңдеу"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "commands.tsv файлын өңдеу"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Өріске қою"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Жасыру"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Терезеге өту"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Күнтізбеде ашу"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "{1} ішінде ашу"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Тоқтату"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Орнату"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Бастау"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Іздеу"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Табу"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Таңдау"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Рұқсат беру"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Қосылу"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Байқап көру"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Алу"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "{1} ішіне қою"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Барлығын көшіру"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Терминалда орындау"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Скриптті өңдеу"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Жойылды"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Ұмытылды"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Бекітілгендерден басқа көшірмелер жойылсын ба?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Тарих тазаланды"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Қолданылуы ұмытылды"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Сурет {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} ашылмады"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "«{1}» орындалмады. System Settings, Privacy & Security, Automation бетін тексеріңіз"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "«{1}» орындалмады. Жұмыс ортасында мұндай мүмкіндік жоқ шығар"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "«{1}» аяқталмады. Себебін білу үшін «Жылдам пәрмендер» қолданбасында ашыңыз"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "«{1}» орындалмады, шығу коды {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Сурет {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4173,6 +3846,11 @@ msgstr "Бұл құрылғыға ешкім кепілдік бермейді. 
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Осы мекенжайға қосылғыңыз келе ме?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Рұқсат беру"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4229,11 +3907,26 @@ msgstr "{1} ұйықтатпау"
 msgid "Keep Awake Until {1}"
 msgstr "{1} болғанша ұйықтатпау"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Жабу"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Қайта іске қосу"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Қайта іске қосу: {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Жасыру"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4406,6 +4099,11 @@ msgstr "«{1}» нәтижесі көшірілді"
 msgid "Force Stop"
 msgstr "Мәжбүрлеп тоқтату"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Тоқтату"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4538,6 +4236,16 @@ msgstr "{1} тоқтатылып жатыр…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} бұл жерден тоқтатылмайды"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Ішін қарау"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Терминалда ашу"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4602,6 +4310,16 @@ msgstr "Base64 кодынан шығарылған"
 #, fuzzy
 msgid "Hex"
 msgstr "Он алтылық"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Басқа түрде қою"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Басқа түрде көшіру"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4685,6 +4403,293 @@ msgstr "Жаңа хат"
 msgid "Web address"
 msgstr "Веб-мекенжай"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Қоңырауға қосылу"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Quick Look"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Алдын ала қарау"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Суреттегі мәтінді көшіру"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Басқа жерге жылжыту"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Басқа жерге көшіру"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Файл жолдарын көшіру"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Кәдімгі мәтін ретінде қою"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Кәдімгі мәтін ретінде көшіру"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Қою"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Тағы біреуін жасау"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Сілтемені көшіру"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Пәрменді көшіру"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "localhost:{1} ашу"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Процесс ID-ін көшіру"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Мәжбүрлеп жабу"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "{1} қазір мәжбүрлеп жабылсын ба?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "1 минут қосу"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "5 минут қосу"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Басынан бастау"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Сілтемені ашу"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Мәтін қоюды қосу"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Таңдаулылардан алып тастау"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Таңдаулыларға қосу"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Қолданылуын ұмыту"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Іздеуден жасыру"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Тарихтан жою"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Тарихты тазалау"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Өңдеу"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "commands.tsv файлын өңдеу"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Өріске қою"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Терезеге өту"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Күнтізбеде ашу"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "{1} ішінде ашу"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Орнату"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Бастау"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Іздеу"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Табу"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Таңдау"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Қосылу"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Байқап көру"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Алу"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "{1} ішіне қою"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Барлығын көшіру"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Терминалда орындау"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Скриптті өңдеу"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Себетті тазалау"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Себет біржола тазалансын ба?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Буфер тарихын тазалау"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Буфер тарихы түгел тазалансын ба?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Жалғастыру"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "{1} сақталмай жабылсын ба?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "{1} сақталмай қайта іске қосылсын ба?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Жойылды"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Ұмытылды"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Бекітілгендерден басқа көшірмелер жойылсын ба?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Тарих тазаланды"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Қолданылуы ұмытылды"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4727,6 +4732,19 @@ msgstr "Пернелерді басыңыз"
 msgid "Record"
 msgstr "Жазу"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "«{1}» қазір мынаны табады: {2}. Басқа бүркеншік атты таңдаңыз"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Әдепкі баптаулар қайтарылды. {1} мұны болдырмайды"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Алдыға басқа қолданба шықты, сондықтан ештеңе өзгерген жоқ. Ол осы тіркесімді пайдаланса, оны сол қолданбада өзгертіп, қайта жазыңыз"
@@ -4742,17 +4760,6 @@ msgstr "Ctrl, Alt немесе Super пернесімен бірге басың�
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Әріп, сан, көрсеткі, Space немесе F1–F12 пернесін пайдаланыңыз"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Әдепкі баптаулар қайтарылды. {1} мұны болдырмайды"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "«{1}» қазір мынаны табады: {2}. Басқа бүркеншік атты таңдаңыз"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -7154,6 +7161,10 @@ msgstr "Барлығын таңдау"
 msgid "Zoom"
 msgstr "Масштабтау"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Баптаулардан іздеу"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7162,10 +7173,6 @@ msgstr "Қысқа ат: {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Теріп, Return басыңыз"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Баптаулардан іздеу"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

@@ -668,11 +668,27 @@ msgstr "Неуспешно създаване в {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Неуспешен запис в commands.tsv. Проверете файла в {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Неуспешна промяна на {1} в {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Преместено в кошчето"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS не позволи на Bloodcast да го премести в кошчето. Опитайте във Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Неуспешно преместване в кошчето. Опитайте от файловия мениджър"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -681,19 +697,6 @@ msgstr "Инсталирайте Tesseract, за да се чете текстъ
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Текстът се чете…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Преместено в кошчето"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS не позволи на Bloodcast да го премести в кошчето. Опитайте във Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Неуспешно преместване в кошчето. Опитайте от файловия мениджър"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2212,7 +2215,7 @@ msgstr "Следваща част"
 msgid "Folders"
 msgstr "Папки"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -3779,370 +3782,40 @@ msgstr "Нещо не работи?"
 msgid "Bloodcast Settings"
 msgstr "Настройки на Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Изпразване на кошчето"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Да се изпразни ли кошчето окончателно?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Изчистване на историята на клипборда"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Да се изчисти ли цялата история на клипборда?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Продължаване"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Рестартиране"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Затваряне"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Да се затвори ли {1} без запазване?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Да се рестартира ли {1} без запазване?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Присъединяване към разговора"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Преглед на съдържанието"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Отваряне в терминала"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Бърз преглед"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Преглед"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Копиране на текста от изображението"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Преместване в"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Копиране в"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Копиране на пътищата"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Поставяне като обикновен текст"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Копиране като обикновен текст"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Поставяне"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Създаване на друго"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Копиране на връзката"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Копиране на командата"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Отваряне на localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Копиране на номера на процеса"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Принудително затваряне"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Да се затвори ли {1} принудително сега?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Добавяне на 1 минута"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Добавяне на 5 минути"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Отначало"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Поставяне като"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Копиране като"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Отваряне на връзката"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Включване на поставянето"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Премахване от любими"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Добавяне към любими"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Забравяне на използването"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Скриване от търсенето"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Изтриване от историята"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Изчистване на историята"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Редактиране"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Редактиране на commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Попълване"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Скриване"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Към прозореца"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Отваряне в Календар"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Отваряне в {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Спиране"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Задаване"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Старт"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Търсене"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Намиране"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Избор"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Разрешаване"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Свързване"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Изпробване"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Изтегляне"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Поставяне в {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Копиране на всичко"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Изпълнение в терминала"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Редактиране на скрипта"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Изтрито"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Забравено"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Да се изчисти ли всичко освен закачените копия?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Историята е изчистена"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Използването е забравено"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Изображение {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} не се отвори"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "Грешка при „{1}“. Проверете System Settings, Privacy & Security, Automation"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "Грешка при „{1}“. Тази работна среда може да не го предлага"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "„{1}“ не завърши. Отворете в Shortcuts, за да видите защо"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "Грешка при „{1}“, код {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Изображение {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4175,6 +3848,11 @@ msgstr "Никой не гарантира за това устройство. �
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Искате ли връзка с този адрес?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Разрешаване"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4231,11 +3909,26 @@ msgstr "Без заспиване за {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Без заспиване до {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Затваряне"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Рестартиране"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Рестартиране на {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Скриване"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4408,6 +4101,11 @@ msgstr "Изведеното от „{1}“ е копирано"
 msgid "Force Stop"
 msgstr "Принудително спиране"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Спиране"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4540,6 +4238,16 @@ msgstr "Спиране на {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} не може да се спре оттук"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Преглед на съдържанието"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Отваряне в терминала"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4604,6 +4312,16 @@ msgstr "Декодирано от Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "Шестнадесетично"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Поставяне като"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Копиране като"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4687,6 +4405,293 @@ msgstr "Нов имейл"
 msgid "Web address"
 msgstr "Уеб адрес"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Присъединяване към разговора"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Бърз преглед"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Преглед"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Копиране на текста от изображението"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Преместване в"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Копиране в"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Копиране на пътищата"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Поставяне като обикновен текст"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Копиране като обикновен текст"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Поставяне"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Създаване на друго"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Копиране на връзката"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Копиране на командата"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Отваряне на localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Копиране на номера на процеса"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Принудително затваряне"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Да се затвори ли {1} принудително сега?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Добавяне на 1 минута"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Добавяне на 5 минути"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Отначало"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Отваряне на връзката"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Включване на поставянето"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Премахване от любими"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Добавяне към любими"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Забравяне на използването"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Скриване от търсенето"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Изтриване от историята"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Изчистване на историята"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Редактиране"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Редактиране на commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Попълване"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Към прозореца"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Отваряне в Календар"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Отваряне в {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Задаване"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Старт"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Търсене"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Намиране"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Избор"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Свързване"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Изпробване"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Изтегляне"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Поставяне в {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Копиране на всичко"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Изпълнение в терминала"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Редактиране на скрипта"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Изпразване на кошчето"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Да се изпразни ли кошчето окончателно?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Изчистване на историята на клипборда"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Да се изчисти ли цялата история на клипборда?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Продължаване"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Да се затвори ли {1} без запазване?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Да се рестартира ли {1} без запазване?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Изтрито"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Забравено"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Да се изчисти ли всичко освен закачените копия?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Историята е изчистена"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Използването е забравено"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4729,6 +4734,19 @@ msgstr "Натиснете клавиши"
 msgid "Record"
 msgstr "Запис"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "„{1}“ вече намира {2}. Изберете друг псевдоним"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Настройките по подразбиране са върнати. {1} отменя това"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Отпред излезе друго приложение, затова нищо не е променено. Ако то използва тази комбинация, сменете я там и запишете отново"
@@ -4744,17 +4762,6 @@ msgstr "Задръжте и Ctrl, Alt или Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Използвайте буква, цифра, стрелка, интервал или F1 до F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Настройките по подразбиране са върнати. {1} отменя това"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "„{1}“ вече намира {2}. Изберете друг псевдоним"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -7156,6 +7163,10 @@ msgstr "Избиране на всичко"
 msgid "Zoom"
 msgstr "Мащабиране"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Търсене в настройките"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7164,10 +7175,6 @@ msgstr "Псевдоним за {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Въведете, после Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Търсене в настройките"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

@@ -661,11 +661,27 @@ msgstr "{1}/scriptsに作成できませんでした"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "commands.tsvに書き込めませんでした。{1}にあるファイルを確認してください"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "{2}/notesの{1}を変更できませんでした"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "ゴミ箱に入れました"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOSの制限により、Bloodcastからゴミ箱に入れられませんでした。Finderでお試しください"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "ゴミ箱に入れられませんでした。ファイルマネージャでお試しください"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -674,19 +690,6 @@ msgstr "画像内のテキストを読み取るには、Tesseractをインスト
 #, fuzzy
 msgid "Reading the text…"
 msgstr "テキストを読み取り中…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "ゴミ箱に入れました"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOSの制限により、Bloodcastからゴミ箱に入れられませんでした。Finderでお試しください"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "ゴミ箱に入れられませんでした。ファイルマネージャでお試しください"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2200,7 +2203,7 @@ msgstr "次のセクション"
 msgid "Folders"
 msgstr "フォルダ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -3766,370 +3769,40 @@ msgstr "うまく動きませんか？"
 msgid "Bloodcast Settings"
 msgstr "Bloodcastの設定"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "ゴミ箱を空にする"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "ゴミ箱の中身を完全に削除しますか？"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "クリップボード履歴を消去"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "クリップボード履歴をすべて消去しますか？"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "続ける"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "再起動"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "終了"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "保存せずに{1}を終了しますか？"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "保存せずに{1}を再起動しますか？"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "通話に参加"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "中を見る"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "ターミナルで開く"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "クイックルック"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "プレビュー"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "画像内のテキストをコピー"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "移動先を選択"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "コピー先を選択"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "パスをコピー"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "プレーンテキストとしてペースト"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "プレーンテキストとしてコピー"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "ペースト"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "もう1つ作成"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "リンクをコピー"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "コマンドをコピー"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "localhost:{1}を開く"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "プロセスIDをコピー"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "強制終了"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "今すぐ{1}を強制終了しますか？"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "1分追加"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "5分追加"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "最初からやり直す"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "形式を変えてペースト"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "形式を変えてコピー"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "リンクを開く"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "ペーストをオンにする"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "お気に入りから削除"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "お気に入りに追加"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "使用履歴を消去"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "検索に表示しない"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "履歴から削除"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "履歴を消去"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "編集"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "commands.tsvを編集"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "入力欄に入れる"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "隠す"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "ウインドウに移動"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "カレンダーで開く"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "{1}で開く"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "停止"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "設定"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "開始"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "調べる"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "検索"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "選択"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "許可"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "接続"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "試す"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "入手"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "{1}にペースト"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "すべてコピー"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "ターミナルで実行"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "スクリプトを編集"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "削除しました"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "使用履歴を消去しました"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "ピン留め以外のコピーをすべて消去しますか？"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "履歴を消去しました"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "使用履歴を消去しました"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "画像 {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1}を開けませんでした"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "「{1}」に失敗しました。システム設定の「プライバシーとセキュリティ」＞「オートメーション」を確認してください"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "「{1}」に失敗しました。このデスクトップ環境では使えない可能性があります"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "「{1}」は完了しませんでした。「ショートカット」で開いて原因を確認してください"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "「{1}」は終了コード{2}で失敗しました"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "画像 {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4162,6 +3835,11 @@ msgstr "このデバイスを保証するものがありません。あなたの
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "このアドレスに接続しますか？"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "許可"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4218,11 +3896,26 @@ msgstr "{1}スリープさせない"
 msgid "Keep Awake Until {1}"
 msgstr "{1}までスリープさせない"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "終了"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "再起動"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "{1}を再起動"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "隠す"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4394,6 +4087,11 @@ msgstr "「{1}」の出力をコピーしました"
 msgid "Force Stop"
 msgstr "強制停止"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "停止"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4525,6 +4223,16 @@ msgstr "{1}を停止中…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1}はここからは停止できません"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "中を見る"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "ターミナルで開く"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4589,6 +4297,16 @@ msgstr "Base64デコード"
 #, fuzzy
 msgid "Hex"
 msgstr "16進数"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "形式を変えてペースト"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "形式を変えてコピー"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4672,6 +4390,293 @@ msgstr "新規メール"
 msgid "Web address"
 msgstr "ウェブアドレス"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "通話に参加"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "クイックルック"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "プレビュー"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "画像内のテキストをコピー"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "移動先を選択"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "コピー先を選択"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "パスをコピー"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "プレーンテキストとしてペースト"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "プレーンテキストとしてコピー"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "ペースト"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "もう1つ作成"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "リンクをコピー"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "コマンドをコピー"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "localhost:{1}を開く"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "プロセスIDをコピー"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "強制終了"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "今すぐ{1}を強制終了しますか？"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "1分追加"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "5分追加"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "最初からやり直す"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "リンクを開く"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "ペーストをオンにする"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "お気に入りから削除"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "お気に入りに追加"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "使用履歴を消去"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "検索に表示しない"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "履歴から削除"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "履歴を消去"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "編集"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "commands.tsvを編集"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "入力欄に入れる"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "ウインドウに移動"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "カレンダーで開く"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "{1}で開く"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "設定"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "開始"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "調べる"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "検索"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "選択"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "接続"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "試す"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "入手"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "{1}にペースト"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "すべてコピー"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "ターミナルで実行"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "スクリプトを編集"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "ゴミ箱を空にする"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "ゴミ箱の中身を完全に削除しますか？"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "クリップボード履歴を消去"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "クリップボード履歴をすべて消去しますか？"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "続ける"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "保存せずに{1}を終了しますか？"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "保存せずに{1}を再起動しますか？"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "削除しました"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "使用履歴を消去しました"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "ピン留め以外のコピーをすべて消去しますか？"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "履歴を消去しました"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "使用履歴を消去しました"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4714,6 +4719,19 @@ msgstr "キーを入力"
 msgid "Record"
 msgstr "登録"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "「{1}」はすでに{2}のエイリアスです。別のエイリアスを選んでください"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "初期設定に戻しました。{1}で取り消せます"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "別のアプリが前面に出たため、変更しませんでした。そのアプリが同じショートカットを使っている場合は、そちらを変えてから登録し直してください"
@@ -4729,17 +4747,6 @@ msgstr "Ctrl、Alt、Superのどれかと一緒に押してください"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "英字、数字、矢印、スペース、F1〜F12のどれかを使ってください"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "初期設定に戻しました。{1}で取り消せます"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "「{1}」はすでに{2}のエイリアスです。別のエイリアスを選んでください"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -7128,6 +7135,10 @@ msgstr "すべてを選択"
 msgid "Zoom"
 msgstr "拡大／縮小"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "設定を検索"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7136,10 +7147,6 @@ msgstr "{1}のエイリアス"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "入力してReturnを押す"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "設定を検索"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

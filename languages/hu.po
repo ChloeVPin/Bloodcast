@@ -666,11 +666,27 @@ msgstr "Nem sikerült létrehozni itt: {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "A commands.tsv nem írható. Ellenőrizze a fájlt itt: {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Nem sikerült módosítani: {1}, itt: {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Áthelyezve a Kukába"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "A macOS nem engedte, hogy a Bloodcast a Kukába helyezze. Próbálja meg a Finderben"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Nem sikerült a Kukába helyezni. Próbálja meg a fájlkezelőben"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -679,19 +695,6 @@ msgstr "A képek szövegének olvasásához telepítse a Tesseract programot"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Szöveg felismerése…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Áthelyezve a Kukába"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "A macOS nem engedte, hogy a Bloodcast a Kukába helyezze. Próbálja meg a Finderben"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Nem sikerült a Kukába helyezni. Próbálja meg a fájlkezelőben"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2210,7 +2213,7 @@ msgstr "Következő rész"
 msgid "Folders"
 msgstr "Mappák"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -3777,370 +3780,40 @@ msgstr "Valami nem működik?"
 msgid "Bloodcast Settings"
 msgstr "A Bloodcast beállításai"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Kuka ürítése"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Végleg kiüríti a Kukát?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Vágólapelőzmények törlése"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Törli az összes vágólapelőzményt?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Folytatás"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Újraindítás"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Kilépés"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "{1}: kilép mentés nélkül?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "{1}: újraindítja mentés nélkül?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Csatlakozás a híváshoz"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Tartalom megtekintése"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Megnyitás a terminálban"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Gyorsnézet"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Előnézet"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Kép szövegének másolása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Áthelyezés ide"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Másolás ide"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Útvonalak másolása"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Beillesztés egyszerű szövegként"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Másolás egyszerű szövegként"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Beillesztés"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Másik készítése"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Link másolása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Parancs másolása"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "localhost:{1} megnyitása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Folyamatazonosító másolása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Kényszerített kilépés"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Kényszerített kilépés: {1}?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "1 perc hozzáadása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "5 perc hozzáadása"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Újrakezdés"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Beillesztés másként"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Másolás másként"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Link megnyitása"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Beillesztés bekapcsolása"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Eltávolítás a kedvencekből"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Hozzáadás a kedvencekhez"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Eddigi használat elfelejtése"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Elrejtés a keresésből"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Törlés az előzményekből"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Előzmények törlése"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Szerkesztés"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "A commands.tsv szerkesztése"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Beírás"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Elrejtés"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Váltás az ablakra"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Megnyitás a Naptárban"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Megnyitás itt: {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Leállítás"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Beállítás"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Indítás"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Keresés"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Keresés"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Kiválasztás"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Engedélyezés"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Kapcsolódás"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Kipróbálás"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Letöltés"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Beillesztés ide: {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Összes másolása"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Futtatás a terminálban"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Szkript szerkesztése"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Törölve"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Elfelejtve"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Törli a nem kitűzött másolatokat?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Előzmények törölve"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Eddigi használat elfelejtve"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Kép, {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} nem nyílt meg"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "„{1}” nem sikerült. Ellenőrizze itt: Rendszerbeállítások, Adatvédelem és biztonság, Automatizálás"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "„{1}” nem sikerült. Lehet, hogy ebben az asztali környezetben nem érhető el"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "„{1}” nem futott végig. Az okát a Parancsok appban megnyitva láthatja"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "„{1}” hibával leállt, kilépési kód: {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Kép, {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4173,6 +3846,11 @@ msgstr "Ezért az eszközért senki sem kezeskedik. Az Öné?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Felveszi a kapcsolatot ezzel a címmel?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Engedélyezés"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4229,11 +3907,26 @@ msgstr "Ébren tartás: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Ébren tartás {1}-ig"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Kilépés"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Újraindítás"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Újraindítás: {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Elrejtés"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4406,6 +4099,11 @@ msgstr "„{1}”: a kimenet másolva"
 msgid "Force Stop"
 msgstr "Kényszerített leállítás"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Leállítás"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4538,6 +4236,16 @@ msgstr "Leállítás: {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} innen nem állítható le"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Tartalom megtekintése"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Megnyitás a terminálban"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4602,6 +4310,16 @@ msgstr "Base64 feloldva"
 #, fuzzy
 msgid "Hex"
 msgstr "Hexa"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Beillesztés másként"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Másolás másként"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4685,6 +4403,293 @@ msgstr "Új e-mail"
 msgid "Web address"
 msgstr "Webcím"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Csatlakozás a híváshoz"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Gyorsnézet"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Előnézet"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Kép szövegének másolása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Áthelyezés ide"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Másolás ide"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Útvonalak másolása"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Beillesztés egyszerű szövegként"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Másolás egyszerű szövegként"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Beillesztés"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Másik készítése"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Link másolása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Parancs másolása"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "localhost:{1} megnyitása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Folyamatazonosító másolása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Kényszerített kilépés"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Kényszerített kilépés: {1}?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "1 perc hozzáadása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "5 perc hozzáadása"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Újrakezdés"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Link megnyitása"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Beillesztés bekapcsolása"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Eltávolítás a kedvencekből"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Hozzáadás a kedvencekhez"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Eddigi használat elfelejtése"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Elrejtés a keresésből"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Törlés az előzményekből"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Előzmények törlése"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Szerkesztés"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "A commands.tsv szerkesztése"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Beírás"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Váltás az ablakra"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Megnyitás a Naptárban"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Megnyitás itt: {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Beállítás"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Indítás"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Keresés"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Keresés"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Kiválasztás"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Kapcsolódás"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Kipróbálás"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Letöltés"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Beillesztés ide: {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Összes másolása"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Futtatás a terminálban"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Szkript szerkesztése"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Kuka ürítése"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Végleg kiüríti a Kukát?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Vágólapelőzmények törlése"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Törli az összes vágólapelőzményt?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Folytatás"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "{1}: kilép mentés nélkül?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "{1}: újraindítja mentés nélkül?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Törölve"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Elfelejtve"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Törli a nem kitűzött másolatokat?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Előzmények törölve"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Eddigi használat elfelejtve"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4727,6 +4732,19 @@ msgstr "Nyomja le most"
 msgid "Record"
 msgstr "Rögzítés"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "„{1}” már foglalt, ezt találja meg: {2}. Válasszon másik aliast"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Visszaálltak az alapbeállítások. {1}: visszavonás"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Egy másik app került előtérbe, ezért semmi sem változott. Ha az használja ezt a billentyűparancsot, módosítsa ott, majd rögzítse újra"
@@ -4742,17 +4760,6 @@ msgstr "Tartsa lenyomva mellé: Ctrl, Alt vagy Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Használjon betűt, számjegyet, nyilat, szóközt vagy F1–F12 billentyűt"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Visszaálltak az alapbeállítások. {1}: visszavonás"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "„{1}” már foglalt, ezt találja meg: {2}. Válasszon másik aliast"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -7152,6 +7159,10 @@ msgstr "Összes kijelölése"
 msgid "Zoom"
 msgstr "Nagyítás/kicsinyítés"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Keresés a beállításokban"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7160,10 +7171,6 @@ msgstr "Alias ehhez: {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Írja be, majd Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Keresés a beállításokban"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
