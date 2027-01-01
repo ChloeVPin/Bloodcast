@@ -277,7 +277,7 @@ priv fn at_decimal_comma(p: Parser) -> bool {
     end > p.pos + 1u64 && (end >= p.src.len() || (p.src.byte(end) != 44u8 && p.src.byte(end) != 46u8))
 }
 
-priv fn hex_digit(b: u8) -> Option<u8> {
+fn hex_digit(b: u8) -> Option<u8> {
     let c = ascii_lower(b)
     if is_digit(c) { .Some(c - 48u8) } else if c >= 97u8 && c <= 102u8 { .Some(c - 87u8) } else { .None }
 }

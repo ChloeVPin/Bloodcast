@@ -421,7 +421,7 @@ priv fn is_mailbox(v: str) -> bool {
     if parts.len() != 2u64 || parts[0].len() == 0u64 || !is_host(parts[1]) { return false }
     for i in 0..parts[0].len() {
         let b = parts[0].byte(i)
-        if !(is_alnum(b) || b >= 128u8 || b == 43u8 || b == 45u8 || b == 46u8 || b == 95u8) { return false }
+        if !(is_alnum(b) || b >= 128u8 || b == 39u8 || b == 43u8 || b == 45u8 || b == 46u8 || b == 95u8) { return false }
     }
     parts[1].byte(parts[1].len() - 1u64) > 57u8
 }
@@ -447,6 +447,13 @@ pub fn typed_link(typed: str) -> Option<str> {
     }
     let host = v[0u64..end].clone()
     let more = end + 1u64 < v.len()
+    if host.starts_with("[") {
+        let close = host.find("]") ?? return .None
+        let port = host[close + 1u64..]
+        let fine = close > 2u64 && host[1u64..close].contains(":")
+        for i in 1..close { if !(hex_digit(host.byte(i)) is .Some(_) || host.byte(i) == 46u8 || host.byte(i) == 58u8) { fine = false } }
+        return if fine && (port.len() == 0u64 || (port.starts_with(":") && is_port(port[1u64..]))) { .Some("http://$v") } else { .None }
+    }
     if find_ci(":", host, 0u64) is .Some(at) {
         if !is_port(host[at + 1u64..]) { return .None }
         host = host[0u64..at].clone()
