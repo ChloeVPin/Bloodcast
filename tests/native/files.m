@@ -666,10 +666,13 @@ static void check_shots(void) {
     NSMutableArray<NSArray *> *shots = [NSMutableArray array];
     for (int i = 0; i < 2000; i++) [shots addObject:@[[NSDate dateWithTimeIntervalSince1970:i * 60], [NSString stringWithFormat:@"/Users/nobody/Desktop/zqshot %d.mov", i], NSDate.distantPast, @1, @[@"public.movie"]]];
     CFAbsoluteTime from = CFAbsoluteTimeGetCurrent();
-    NSArray<NSString *> *lines = shots_from(shots, @"", false, 0);
+    NSArray<NSString *> *lines = shots_from(shots, @"", @"-", false, 0);
     printf("      files: 2000 screenshots take %.0f ms\n", (CFAbsoluteTimeGetCurrent() - from) * 1000);
     expect(@"screenshots shown of 2000", @(lines.count).stringValue, @"2000");
     expect(@"the oldest of them", [[lines.lastObject componentsSeparatedByString:@"\t"][0] lastPathComponent], @"zqshot 0.mov");
+    NSArray *fresh = @[@[NSDate.date, @"/Users/nobody/Desktop/zqnow.mov", NSDate.distantPast, @1, @[@"public.movie"]], shots[0]];
+    for (NSString *word in @[@"heute", @"today"]) expect(word, @(shots_from(fresh, word, @"- Heute\x1FGestern", false, 0).count).stringValue, @"1");
+    expect(@"gestern", @(shots_from(fresh, @"gestern", @"- Heute\x1FGestern", false, 0).count).stringValue, @"0");
 }
 
 static void check_own_more(void) {

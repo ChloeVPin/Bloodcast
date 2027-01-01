@@ -62,6 +62,12 @@ test "files are asked for only where they are wanted" {
     assert wanted_files(s) == ""
 }
 
+test "a day is asked for in the user's language" {
+    let s = State { tongue: tongue_of("de", "0\tYesterday\n0\tToday", "de\t0\t0\t1\t0\nGestern\nHeute") ?? Tongue {} }
+    update(mut s, .SetMode(.Screenshots))
+    assert wanted_files(s).starts_with("screenshots\n- Heute\u{1F}Gestern\nhome\n")
+}
+
 test "found files stand last, open, and never move what is above them" {
     let s = State {}
     s.apps = [AppEntry { name: "Reports", path: "/Applications/Reports.app" }]

@@ -294,8 +294,10 @@ static NSArray<NSArray *> *known_shots(void) {
 }
 
 // Those of `shots` that fit, newest first. A word fits its name, the text in it, or the day it was taken, as "friday",
-// "yesterday" or "december".
-static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *query, bool read, uint64_t since) {
+// "yesterday" or "december". `days` may have the user's words for today and yesterday behind "- ".
+static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *query, NSString *days, bool read, uint64_t since) {
+    NSArray<NSString *> *said = days.length > 2 ? [[days substringFromIndex:2] componentsSeparatedByString:@"\x1F"] : nil;
+    NSString *today = [@"today " stringByAppendingString:said.firstObject ?: @""], *yesterday = [@"yesterday " stringByAppendingString:said.lastObject ?: @""];
     NSMutableArray<NSString *> *out = [NSMutableArray array], *unread = [NSMutableArray array];
     NSArray<NSString *> *words = words_in(query);
     static NSDateFormatter *day;
@@ -306,7 +308,7 @@ static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *quer
         char kind = kind_of(a[4], path, LLONG_MAX);
         @synchronized (NSApp) { text = g_texts[key]; }
         if (!text && kind == 'i' && unread.count < 400) [unread addObject:key];
-        NSString *hay = !words.count ? @"" : [@[path.lastPathComponent, text ?: @"", [day stringFromDate:a[0]], [NSCalendar.currentCalendar isDateInToday:a[0]] ? @"today" : [NSCalendar.currentCalendar isDateInYesterday:a[0]] ? @"yesterday" : @""] componentsJoinedByString:@" "];
+        NSString *hay = !words.count ? @"" : [@[path.lastPathComponent, text ?: @"", [day stringFromDate:a[0]], [NSCalendar.currentCalendar isDateInToday:a[0]] ? today : [NSCalendar.currentCalendar isDateInYesterday:a[0]] ? yesterday : @""] componentsJoinedByString:@" "];
         bool fits = true;
         for (NSString *w in words) fits = fits && [hay rangeOfString:w options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
         if (fits && out.count < kShots) [out addObject:line_for(path, kind, a[0], [a[3] longLongValue])];
@@ -362,7 +364,7 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
         @autoreleasepool {
             if ([p[0] isEqualToString:@"screenshots"]) load_texts(since);
             if (own) { look_in_list(p, mine, since); return; }
-            hand_over(p, [p[0] isEqualToString:@"screenshots"] ? shots_from(known_shots(), p[4], [p[3] hasPrefix:@"1"], since)
+            hand_over(p, [p[0] isEqualToString:@"screenshots"] ? shots_from(known_shots(), p[4], p[1], [p[3] hasPrefix:@"1"], since)
                 : [p[1] isEqualToString:@"w"] ? find_inside(p[4], p[2], mine)
                 : find_files(p[4], kind_asked(p[1]), endings_asked(p[1]), p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed), mine);
         }

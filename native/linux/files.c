@@ -514,7 +514,11 @@ static char *find_shots(Index *x, const Ask *ask, unsigned mine) {
             localtime_r(&h->when, &then);
             strftime(spelled, sizeof spelled, "%A %e %B %Y", &then);
             bloodcast_time_words(h->when, &time, &day);
-            all = bloodcast_format("%s %s %s %s", strrchr(h->path, '/') + 1, text ?: "", spelled, day);
+            // The user's words for the two days stand where the endings do.
+            int today = (int)strcspn(ask->ends, "\x1F");
+            const char *said = !strcmp(day, "Yesterday") && ask->ends[today] ? ask->ends + today + 1 : ask->ends;
+            bool near = !strcmp(day, "Today") || !strcmp(day, "Yesterday");
+            all = bloodcast_format("%s %s %s %s %.*s", strrchr(h->path, '/') + 1, text ?: "", spelled, day, near ? (int)strcspn(said, "\x1F") : 0, said);
             char *plain = malloc(strlen(all) + 8);
             if (!plain) abort();
             fold(all, plain, strlen(all) + 8);

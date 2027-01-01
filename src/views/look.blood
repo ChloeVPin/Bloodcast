@@ -111,6 +111,12 @@ priv fn kind_asked(s: State, want: Sought) -> str {
     kind
 }
 
+/// Today and yesterday in the user's language, or `""` in English.
+priv fn day_words(s: State) -> str {
+    let today = s.tongue.say("Today")
+    if today == "Today" { "" } else { " $today\u{1F}${s.tongue.say("Yesterday")}" }
+}
+
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
     let q = begun_of(s.query, MOST_SEARCHED).trim().replace("\t", " ")
@@ -123,7 +129,7 @@ pub fn wanted_files(s: State) -> str {
             if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n${kind_asked(s, want)}\n${place_asked(s)}\n0${by_whom(s)}\n${want.words}" }
         }
         .Files => if s.only == BY_TEXT && q.len() < 2u64 { "" } else { "files\n${kind_asked(s, want)}\n${place_asked(s)}\n0${by_whom(s)}\n${if s.only == BY_TEXT { q } else { want.words }}" }
-        .Screenshots => "screenshots\n-\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}${by_whom(s)}\n$q"
+        .Screenshots => "screenshots\n-${day_words(s)}\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}${by_whom(s)}\n$q"
         _ => ""
     }
 }

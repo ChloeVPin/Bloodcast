@@ -698,7 +698,7 @@ static void answer_from_list(void) {
     if (!p || atomic_load(&g_asked) != g_list_asked_as || asks_mac(p) != g_list_mac) return;
     if (asks_inside(p)) { answer_from_inside(p); return; }
     pthread_rwlock_rdlock(&g_list_lock);
-    NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? shots_from(listed_shots(l), p[4], [p[3] hasPrefix:@"1"], g_list_since)
+    NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? shots_from(listed_shots(l), p[4], p[1], [p[3] hasPrefix:@"1"], g_list_since)
         : find_listed(l, p[4], kind_asked(p[1]), endings_asked(p[1]), p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
     pthread_rwlock_unlock(&g_list_lock);
     g_list_told = CFAbsoluteTimeGetCurrent();
