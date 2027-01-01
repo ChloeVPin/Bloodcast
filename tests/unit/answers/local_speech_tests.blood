@@ -135,6 +135,29 @@ test "questions about the Mac and sums in Portuguese" {
     ]) == ""
 }
 
+test "questions about the Mac and sums in Dutch" {
+    assert local_speech_wrong("nl", [
+        ("hoeveel batterij heb ik", "battery level"),
+        ("hoeveel ruimte is er nog", "disk space"),
+        ("hoeveel geheugen heb ik", "memory usage"),
+        ("welke versie van macos heb ik", "macos version"),
+        ("wat is mijn ip", "my ip"),
+        ("welke mac heb ik", "which mac do i have"),
+        ("vandaag", "today"),
+        ("morgen", "tomorrow"),
+        ("kerst", "christmas"),
+        ("hoe laat is het", "time now"),
+        ("welke dag is het kerst", "what day is christmas"),
+        ("hoeveel dagen tot kerst", "days until christmas"),
+        ("15% van 80", "15% of 80"),
+        ("10 km in mijlen", "10 km in miles"),
+        ("70 kg in ponden", "70 kg in pounds"),
+        ("100 fahrenheit in celsius", "100 fahrenheit in celsius"),
+        ("1,50 euro in dollars", "1,50 eur in usd"),
+        ("2 uur in minuten", "2 hours in minutes"),
+    ]) == ""
+}
+
 test "English words that are also Italian, Portuguese, Dutch or Japanese stay English" {
     for code in ["it", "pt", "nl", "ja"] {
         let app = State { tongue: Tongue { code: code.clone() } }
