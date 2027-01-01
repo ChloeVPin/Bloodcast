@@ -131,6 +131,7 @@
 - The guide says how to remove Bloodcast
 - Letters beyond English before `roman to hex`, or several spaces between two currencies, no longer end Bloodcast
 - A file that an extension saves under a very long name is kept, with a shorter name
+- An extension that you write says what is wrong with it: the line of `about.txt`, the permission it lacks, or a program that can't start
 - Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
 - That guide no longer stands still after you moved it, or after its display was unplugged
 - Turning off kept copies no longer freezes Bloodcast while the keyring asks for its password
