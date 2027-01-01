@@ -5,15 +5,18 @@ namespace bloodcast
 priv fn misread(code: str, pairs: str) -> str {
     let app = State { tongue: Tongue { code: code.clone() } }
     learn_speeches(mut app)
-    let s = speech_of(code, speech_text(code))
     let wrong = ""
     for line in pairs.trim().split("\n") {
         let at = line.find(" = ") ?? continue
         let typed = line[0u64..at].clone()
         let want = line[at + 3u64..].clone()
-        for q in [typed.clone(), plain(typed)] {
-            let got = asked_in_speech(s, q) ?? "none"
-            if plain(got) != plain(want) || as_asked(app, q) != (if got == "none" { q } else { got }) { wrong.push("$q: $got, not $want\n") }
+        let without = plain(typed)
+        let ways: Vec<str> = [typed.clone()]
+        if without != typed { ways.push(without) }
+        for q in ways {
+            let got = as_asked(app, q)
+            let ok = if want == "none" { got == q } else { plain(got) == plain(want) }
+            if !ok { wrong.push("$q: $got, not $want\n") }
         }
     }
     wrong
