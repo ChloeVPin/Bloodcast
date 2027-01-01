@@ -450,7 +450,7 @@ static void each_scope(void (*found)(const char *id, const char *folder, void *d
         size_t n = 0;
         for (const char *c = e->d_name + 4; *c && n < sizeof id - 1; c++) {
             unsigned code;
-            if (c[0] == '\\' && c[1] == 'x' && sscanf(c + 2, "%2x", &code) == 1) id[n++] = (char)code, c += 3;
+            if (c[0] == '\\' && c[1] == 'x' && isxdigit((unsigned char)c[2]) && isxdigit((unsigned char)c[3]) && sscanf(c + 2, "%2x", &code) == 1) id[n++] = (char)code, c += 3;
             else id[n++] = *c;
         }
         id[n] = 0;

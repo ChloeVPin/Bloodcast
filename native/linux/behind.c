@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "behind.h"
+#include <ctype.h>
 #include <dlfcn.h>
 #include <math.h>
 #include <pthread.h>
@@ -57,7 +58,7 @@ static void path_of(const char *uri, char *out, size_t cap) {
     if (strncmp(uri, "file://", 7) == 0) uri += 7;
     for (; *uri && n + 1 < cap; uri++) {
         unsigned v;
-        if (*uri == '%' && sscanf(uri + 1, "%2x", &v) == 1) { out[n++] = (char)v; uri += 2; }
+        if (*uri == '%' && isxdigit((unsigned char)uri[1]) && isxdigit((unsigned char)uri[2]) && sscanf(uri + 1, "%2x", &v) == 1) { out[n++] = (char)v; uri += 2; }
         else out[n++] = *uri;
     }
     out[n] = 0;
