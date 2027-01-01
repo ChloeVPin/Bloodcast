@@ -115,9 +115,13 @@ static bool is_clutter(const char *name) {
     return false;
 }
 
+#define DISKS "/run/media/"
+
 // Folders of the system that hold no files of anyone, and disks that are elsewhere, where every look takes long.
 static bool is_apart(const char *path) {
-    static const char *const paths[] = { "/proc/", "/sys/", "/dev/", "/run/", "/tmp/", "/var/lib/", "/var/cache/", "/var/tmp/", "/var/log/", "/snap/", "/boot/" };
+    static const char *const paths[] = { "/proc/", "/sys/", "/dev/", "/run/", "/tmp/", "/var/lib/", "/var/cache/", "/var/tmp/", "/var/log/", "/snap/", "/boot/",
+        // What a system that is replaced as a whole keeps of itself, with the home folders a second time, and what Nix and Timeshift keep.
+        "/sysroot/", "/nix/store/", "/timeshift/" };
     for (size_t i = 0; i < sizeof paths / sizeof *paths; i++) if (!strcmp(path, paths[i])) return true;
     return false;
 }
@@ -131,17 +135,22 @@ static bool is_far(int fd) {
     }
 }
 
-// Only where a search on the whole computer goes too.
-static bool may_go_to(const char *real) {
+// Whether a search on the whole computer goes to the folder `real`.
+static bool is_gone_to(const char *real) {
     char path[4096];
     for (const char *at = real; (at = strchr(at, '/')); at++) {
         size_t n = strcspn(at + 1, "/");
         snprintf(path, sizeof path, "%.*s", (int)n, at + 1);
         if (!n || is_clutter(path)) return false;
         snprintf(path, sizeof path, "%.*s/", (int)(at + 1 + n - real), real);
-        if (is_apart(path)) return false;
+        // Sticks and disks are in there on Fedora, Arch and others.
+        if (is_apart(path) && (strcmp(path, "/run/") || strncmp(real, DISKS, sizeof DISKS - 1))) return false;
     }
-    int fd = open(real, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    return true;
+}
+
+static bool may_go_to(const char *real) {
+    int fd = is_gone_to(real) ? open(real, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
     bool may = fd >= 0 && !is_far(fd);
     if (fd >= 0) close(fd);
     return may;
@@ -632,6 +641,7 @@ static void go_through(Index *x, Job *j, bool quiet) {
     memcpy(x->scope, scope, sizeof scope);
     bool all = !strcmp(scope, "mac");
     add_folder(x, all ? "/" : bloodcast_home(), 0);
+    if (all) add_folder(x, &DISKS[1], 0);
     uint64_t next = bloodcast_now_ns() + 120000000ull, step = 250000000ull;
     uint32_t *led_by = NULL;
     size_t leading = 0;

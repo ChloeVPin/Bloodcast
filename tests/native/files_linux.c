@@ -200,6 +200,8 @@ int main(int count, char **args) {
     char *title = bloodcast_as_utf8(strdup("caf\xE9"), &len);
     tell_if("a title in Latin-1", len == 5 && !strcmp(title, "caf\xC3\xA9"));
     free(title);
+    tell_if("a stick is looked through with the whole computer", is_gone_to("/run/media/ann/STICK") && is_gone_to("/media/ann/STICK") && !is_gone_to("/run/user/1000") && !is_gone_to("/run/mediator"));
+    tell_if("the system is not, where it is there twice", !is_gone_to("/sysroot/ostree/deploy") && !is_gone_to("/nix/store/abc") && is_gone_to("/var/home/ann"));
     make_places();
     make_many();
     make("budget.txt", "kiwi"), make("budget caf\xC3\xA9.txt", "kiwi"), make("budget caf\xE9.txt", "kiwi");
