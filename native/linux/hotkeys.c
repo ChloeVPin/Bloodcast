@@ -219,7 +219,29 @@ char *bloodcast_output_of(char *const *argv) {
 // The command that a desktop runs for the shortcut `id`.
 static char *press_command(uint64_t id) {
     const char *self = bloodcast_self_path();
-    return id == 1 ? bloodcast_format("'%s' toggle", self) : bloodcast_format("'%s' press %llu", self, (unsigned long long)id);
+    Text quoted = {};
+    bloodcast_add(&quoted, "'");
+    for (const char *c = self; *c; c++) {
+        if (*c == '\'') bloodcast_add(&quoted, "'\\''");
+        else bloodcast_add_bytes(&quoted, c, 1);
+    }
+    bloodcast_add(&quoted, "'");
+    char *out = id == 1 ? bloodcast_format("%s toggle", quoted.data) : bloodcast_format("%s press %llu", quoted.data, (unsigned long long)id);
+    free(quoted.data);
+    return out;
+}
+
+// `value` as it stands in GVariant text, where backslash and double quote are escapes.
+static char *variant_text(const char *value) {
+    bool double_q = strchr(value, '\'') != NULL;
+    Text out = {};
+    bloodcast_add(&out, double_q ? "\"" : "'");
+    for (const char *c = value; *c; c++) {
+        if (*c == '\\' || *c == '"') bloodcast_add(&out, "\\");
+        bloodcast_add_bytes(&out, c, 1);
+    }
+    bloodcast_add(&out, double_q ? "\"" : "'");
+    return out.data;
 }
 
 // GNOME runs a command for a shortcut of the user's. We keep ours in a list of its own.
@@ -304,7 +326,7 @@ static void gnome_sync(const Set *set) {
         // Written only when it differs: GNOME tells everybody of each change.
         const char *const pairs[][2] = { { "name", h->id == 1 ? "Bloodcast" : "Bloodcast shortcut" }, { "command", command }, { "binding", name } };
         for (int k = 0; k < 3; k++) {
-            char *now = OUTPUT_OF("gsettings", "get", schema, (char *)pairs[k][0]), *want = bloodcast_format(strchr(pairs[k][1], '\'') ? "\"%s\"" : "'%s'", pairs[k][1]);
+            char *now = OUTPUT_OF("gsettings", "get", schema, (char *)pairs[k][0]), *want = variant_text(pairs[k][1]);
             if (now) now[strcspn(now, "\n")] = 0;
             if (!now || strcmp(now, want)) free(OUTPUT_OF("gsettings", "set", schema, (char *)pairs[k][0], want));
             free(now);
