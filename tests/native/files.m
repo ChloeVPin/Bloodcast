@@ -444,6 +444,13 @@ static void check_marks(NSString *folder) {
     let_list_age();
     expect(@"a marked text that changed with its old date", answer_as(@"files\nw", @"zqtwo7", @"text 7.txt"), @"text 7.txt");
 
+    // A moment after the last search its list is still taken for what is there.
+    wait_for_list();
+    fd = open(changed.fileSystemRepresentation, O_WRONLY | O_TRUNC);
+    if (fd < 0 || write(fd, "zqmarks and zqnow7", 18) != 18 || close(fd)) puts("FAIL  files: a text can't be changed at once"), g_bad = 1;
+    dispatch_sync(search_queue(false), ^{ g_list_made -= 4; });
+    expect(@"a marked text that changed a moment ago", answer_as(@"files\nw", @"zqnow7", @"text 7.txt"), @"text 7.txt");
+
     // A search for a name does not ask every file when it changed, so that list is none to look inside with.
     wait_for_list();
     fd = open(changed.fileSystemRepresentation, O_WRONLY | O_TRUNC);

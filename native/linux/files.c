@@ -19,6 +19,8 @@
 #define SHOTS 3000
 // Names older than this are gone through again.
 #define FRESH_NS 15000000000ull
+// Words may have come into a text since it was left for the search, so then an older one answers, but is made anew.
+#define LATELY_NS 3000000000ull
 
 // Whether it is text on one line, see folders.inc. One name that is not would spoil the whole answer.
 static bool is_name(const char *name);
@@ -727,10 +729,11 @@ static void *search(void *unused) {
         pthread_mutex_unlock(&lock);
         take(&j, text, mine);
         bool known = x.whole && !strcmp(x.scope, scope_of(&j.ask));
-        bool fresh = known && bloodcast_now_ns() - x.made_at <= FRESH_NS;
+        uint64_t age = bloodcast_now_ns() - x.made_at;
+        bool fresh = known && age <= FRESH_NS;
         // To read everything twice would take long.
         if (known && (fresh || j.ask.kind != 'w')) answer(&x, &j);
-        if (!fresh) {
+        if (!fresh || (j.ask.kind == 'w' && age > LATELY_NS)) {
             do go_through(&x, &j, known || wants_dates(&j.ask));
             while (!x.whole);
             answer(&x, &j);

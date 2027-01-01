@@ -20,6 +20,8 @@
 #define LIST_FORM 0x424C4635u
 // Longer than this a list is not taken for what is there.
 #define LIST_FRESH 10
+// Words may have come into a text since it was left for the search, so then an older one answers, but is made anew.
+#define LIST_LATELY 3
 #define LIST_REST 40
 // Room for a folded name.
 #define LIST_FOLDED 1024
@@ -777,7 +779,7 @@ static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since) 
     }
     answer_from_list();
     // What changed lately is asked of every file.
-    if (!is_list_fresh(asks_inside(p))) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
+    if (!is_list_fresh(asks_inside(p)) || (asks_inside(p) && list_clock() - g_list_made > LIST_LATELY)) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
     else let_list_rest();
 }
 

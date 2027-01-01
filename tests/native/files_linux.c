@@ -184,7 +184,8 @@ static void check_marks(void) {
     tell_if("texts are marked once they were read", all >= 4100);
     tell_if("a word in a marked text", strstr(answer_to("w", "kiwi"), "/budget.txt\t"));
     make("budget.txt", "pear");
-    for (int i = 0; i < 20 && !finds("pear", "/budget.txt\t"); i++) sleep(1);
+    sleep(4);
+    for (int i = 0; i < 4 && !finds("pear", "/budget.txt\t"); i++) sleep(1);
     tell_if("a marked text that changed", finds("pear", "/budget.txt\t"));
     snprintf(left_out, sizeof left_out, "home\x1F%s/code", home);
     answer_in(left_out, "w", "nowhere");
