@@ -117,7 +117,7 @@ pub fn with_settings(e: Extension, answers: Vec<(str, str)>, text: str, secrets:
 /// The lines of a file of pairs with `id` set to `value`, or without it.
 pub fn with_pair(text: str, id: str, value: Option<str>) -> str {
     let out = ""
-    for l in text.lines() { if l.trim().len() > 0u64 && word_and_text(l).0 != id { out.push("$l\n") } }
+    for l in text.lines() { if word_and_text(l).0 != id { out.push("$l\n") } }
     if value is .Some(v) { out.push("$id ${written(v)}\n") }
     out
 }

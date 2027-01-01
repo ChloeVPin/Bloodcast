@@ -198,3 +198,10 @@ test "the settings of an extension show what it may use, and its first question 
     update(mut t, .SetQuery("y"))
     assert !t.results.any(|r| r.section == "Permissions")
 }
+
+test "lines of settings and secrets that are not pairs stay when one is changed" {
+    let e = read_extension("hub", HUB) ?? Extension { id: "", name: "" }
+    let (open, hidden) = with_settings(e, [("place", "new.example"), ("token", "s")], "first\n\n# mine\nfuture key\nplace old\n", "keep 1\n\n# note\ntoken old\nfuture-secret z\n")
+    assert open == "first\n\n# mine\nfuture key\nplace new.example\n"
+    assert hidden == "keep 1\n\n# note\nfuture-secret z\ntoken s\n"
+}
