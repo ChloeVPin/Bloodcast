@@ -186,3 +186,13 @@ test "whoever types alarm gets the alarms before the emoji" {
     update(mut s, .SetQuery("heart"))
     assert s.results[0].title.ends_with("in Emoji & Symbols")
 }
+
+test "what one does with a thing leads to the app or the page for it" {
+    let s = State { os: .Mac, settings: settings_panes(.Mac) }
+    s.apps = [AppEntry { name: n.clone(), path: "/System/Applications/$n.app" } for n in ["Chess", "Mail", "Books"]]
+    name_known(mut s.apps)
+    for c in [("play chess", "Chess"), ("send email", "Mail"), ("read books", "Books"), ("connect headphones", "Bluetooth"), ("connect to wifi", "Wi-Fi"), ("install printer", "Printers & Scanners"), ("change desktop background", "Wallpaper")] {
+        update(mut s, .SetQuery(c.0.clone()))
+        assert s.results[0].title == c.1
+    }
+}
