@@ -16,6 +16,9 @@
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
 - **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
 - Every page of System Settings is found with the word settings, such as `wifi settings`
+- `mute` mutes, `alarm` sets one, and `email`, `todo` and `tasks` find Mail and Reminders
+- Keep Awake comes before Keep Awake for 1 Hour, and `disable sleep` means it without an end
+- Running Processes speaks your language to the last word
 - `change language` and `change theme` offer the setting of Bloodcast and the page of the system
 - `google docs`, `open youtube` and `cats youtube` go to the website, and `translate to german hello` knows what is the language and what is the text, in 12 more languages
 - **Passwords stay out.** Copies from Passwords and Keychain Access are left out in every language of macOS, also when you leave the app right after copying
