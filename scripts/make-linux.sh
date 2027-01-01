@@ -46,9 +46,17 @@ if [ "${1:-}" = --remove ]; then
 fi
 mkdir -p "$BIN" "$TO/applications"
 install -m755 bin/bloodcast "$BIN/bloodcast"
+# Drop what an older version put there, so nothing of it stays beside the new one.
+rm -rf "$TO/doc/bloodcast" "$TO/bloodcast"
 cp -R share/icons share/doc share/bloodcast "$TO/"
 # The desktop may not look for programs in ~/.local/bin.
-sed "s|^Exec=/usr/bin/bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
+bin=$(printf '%s' "$BIN" | sed 's/[\\"]/\\&/g; s/%/%%/g')
+while IFS= read -r line; do
+    case "$line" in
+        Exec=/usr/bin/bloodcast*) printf 'Exec="%s/bloodcast"%s\n' "$bin" "${line#Exec=/usr/bin/bloodcast}" ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done < share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
 # So that links to it open.
 update-desktop-database -q "$TO/applications" 2>/dev/null || true
 MISSING=$(ldd "$BIN/bloodcast" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
