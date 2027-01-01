@@ -19,6 +19,18 @@ priv fn gallery() -> State {
     s
 }
 
+test "a list of files that ends before all of them says so, and one that is whole does not" {
+    for (there, shown, heading) in [(90u64, 90u64, "Files"), (91u64, 90u64, "Files, the first 90")] {
+        let s = State { mode: .Files }
+        s.query = "plan"
+        s.look.asked = wanted_files(s)
+        let lines: Vec<str> = [s.look.asked.replace("\n", "\t")]
+        for i in 0..there { lines.push("/Users/me/plan $i.txt\tt\t1000\t10\t9:41\tToday") }
+        take_found(mut s, std.text.join(lines, "\n"))
+        assert s.results.len() == shown && s.results.all(|r| r.section == heading)
+    }
+}
+
 test "files are asked for only where they are wanted" {
     let s = State {}
     assert wanted_files(s) == ""

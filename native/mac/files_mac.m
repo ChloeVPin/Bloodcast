@@ -15,7 +15,9 @@
 // Spotlight stops at this many matches on the whole Mac, and only then leaves out those outside the place that
 // is searched. So it is far above what is needed, and the newest come first.
 static const CFIndex kGather = 50000;
-static const NSUInteger kListed = 90, kShots = 3000;
+static const NSUInteger kShots = 3000;
+// One more than are shown, which tells that there are more: `MOST_FILES` in `look.blood`.
+static const NSUInteger kListed = 91;
 // A letter or two is in nearly every name, so words shorter than this have to start one.
 static const NSUInteger kShort = 3;
 

@@ -14,7 +14,8 @@
 #include <sys/statfs.h>
 #include <unistd.h>
 
-#define LISTED 90
+// One more than are shown, which tells that there are more: `MOST_FILES` in `look.blood`.
+#define LISTED 91
 #define SHOTS 3000
 // Names older than this are gone through again.
 #define FRESH_NS 15000000000ull
