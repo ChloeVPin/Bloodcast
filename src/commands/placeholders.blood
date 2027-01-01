@@ -270,6 +270,25 @@ pub fn pieces_of(text: str, snippets: Vec<SnippetEntry>) -> Vec<Piece> {
     out
 }
 
+/// `text` with each `{snippet name="…"}` of the first name in a pair asking for the second.
+pub fn with_snippets(text: str, moved: Vec<(str, str)>) -> str {
+    let out = ""
+    let from: u64 = 0
+    let at: u64 = 0
+    loop {
+        let open = text.find_from("{", at) ?? text.len()
+        if open == text.len() { break }
+        at = open + 1u64
+        let .Some(m) = mark_at(text, open) else { continue }
+        at = open + m.text.len()
+        if m.word != "snippet" || (open > 0u64 && text.byte(open - 1u64) == 92u8) { continue }
+        let .Some(i) = moved.find_index(|p| same_alias(p.0, file_name_of(m.name))) else { continue }
+        out.push("${text[from..open]}{snippet name=\"${moved[i].1}\"}")
+        from = at
+    }
+    "$out${text[from..]}"
+}
+
 /// Whether anything in `text` is filled in.
 pub fn has_marks(text: str) -> bool {
     if !text.contains("{") { return false }

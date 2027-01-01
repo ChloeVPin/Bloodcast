@@ -296,3 +296,8 @@ test "everything that can have a shortcut keeps it" {
         assert parse_bindings("${r.key}\tzz\t\n", "", mut bad).len() == 1u64 && bad.len() == 0u64
     }
 }
+
+test "a choice without a value is its title, and one with an empty value is empty" {
+    let c = script("# @raycast.argument1 {\"type\":\"dropdown\",\"data\":[{\"title\":\"Default\",\"value\":\"\"},{\"title\":\"French\",\"value\":\"fr\"},{\"title\":\"Small\"}]}\n")
+    for (chosen, given) in [("Default", "x ''"), ("French", "x 'fr'"), ("Small", "x 'Small'")] { assert with_answers("x", c.asks, [("1", chosen.clone())]) == given }
+}

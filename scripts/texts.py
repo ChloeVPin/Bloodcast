@@ -52,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "spoken_times.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_sounds.blood", "selfcheck_handing.blood", "selfcheck_way.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "spoken_times.blood", "alarm_days.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_sounds.blood", "selfcheck_handing.blood", "selfcheck_way.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
     "unit_list.blood", "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |
@@ -62,7 +62,7 @@ SKIP = re.compile(r"""(?x)^(
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|DAY_LEADS) | day_words.blood:HOLIDAYS | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
     machine.blood:(FACT_WORDS|poll_machine) | made.blood:(?!made_up|make_another).* | meaning.blood:(MEANING_ASKS|AFTERWARDS|letter_w|poll_meaning) |
     menusearch.blood:made_up_menus | windows.blood:(poll_windows|window_words) | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) | states.blood:(?!state_title).* | sounds.blood:(MADE_UP_SOUNDS|\w+_WORDS|\w+_VERBS|asked_device|read_sounds|take_sounds) |
-    placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
+    placeholders.blood:(mark_at|value_of|fill_in|changed_by|with_snippets) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
     settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:(settings_lines|put_bubble|note_step|first_lines|written_at|follow_file_by_hand|says_otherwise) | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES|PRODUCTS) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |

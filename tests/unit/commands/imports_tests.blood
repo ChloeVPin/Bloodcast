@@ -584,3 +584,13 @@ test "what an export holds beyond that is named, and half a character is not tex
 test "an import file above the limit is told as too large, with the limit" {
     assert export_too_large() == "The file is too large. It may be up to 256 MB"
 }
+
+test "snippets that come in under another name go on using each other" {
+    let own = Own { snippets: [OwnSnippet { file: "Address.md", text: .Some("1 Old Road") }] }
+    let p = Importing { parts: [Batch { rows: snippets(r#"[{"name":"Address","text":"2 New Street"},{"name":"Invite","text":"Meet at {snippet name=\"address\"}, not \\{snippet name=\"Address\"} or {snippet name=\"Other\"}"}]"#, own), known: known_of(.Snippets, own) }] }
+    update_import(mut p, .PickAll(.Both))
+    let files = changes_of(.Snippets, rows_now(p), own)
+    assert files[0].name == "snippets/Address 2.md" && files[1].after == "Meet at {snippet name=\"Address 2\"}, not \\{snippet name=\"Address\"} or {snippet name=\"Other\"}"
+    update_import(mut p, .PickAll(.Replace))
+    assert changes_of(.Snippets, rows_now(p), own)[1].after.starts_with("Meet at {snippet name=\"address\"}")
+}

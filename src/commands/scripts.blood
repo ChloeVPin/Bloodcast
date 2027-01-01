@@ -99,9 +99,10 @@ priv fn read_choices(list: std.json.Cursor) -> Vec<(str, str)> fails { std.json.
     let out: Vec<(str, str)> = []
     let items = list
     while items.next_elem()? is .Some(item) {
-        let value = item.str_or("value", "")?
-        let title = item.str_or("title", value)?
-        if title.trim().len() > 0u64 && !out.any(|c| c.0 == title.trim()) { out.push((title.trim(), if value.len() > 0u64 { value } else { title })) }
+        let value = item.opt_str("value")?
+        let title = item.str_or("title", value ?? "")?
+        // An empty value is one: no language chosen.
+        if title.trim().len() > 0u64 && !out.any(|c| c.0 == title.trim()) { out.push((title.trim(), value ?? title)) }
     }
     out
 }

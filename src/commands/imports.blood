@@ -771,13 +771,16 @@ pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<Chang
     end_line(mut bindings)
     let named = false
     let folder = kind.folder()
+    // They go on using each other under their new names.
+    let moved: Vec<(str, str)> = if kind is .Snippets { [(r.name.clone(), r.to.clone()) for r in rows if counts(r) && r.choice is .Both] } else { [] }
     for r in rows {
         if !counts(r) { continue }
+        let body = with_snippets(r.body, moved)
         if r.choice is .Replace {
             if r.place.len() == 0u64 { continue }
-            out.push(ChangedFile { name: "$folder/${r.place}", had: true, before: r.mine_body.clone(), after: r.body.clone() })
+            out.push(ChangedFile { name: "$folder/${r.place}", had: true, before: r.mine_body.clone(), after: body })
         } else if !(r.fate is .Same) {
-            out.push(ChangedFile { name: "$folder/${r.to}${kind.ending()}", had: false, before: "", after: r.body.clone() })
+            out.push(ChangedFile { name: "$folder/${r.to}${kind.ending()}", had: false, before: "", after: body })
         }
         if r.alias.len() == 0u64 { continue }
         let target = "snip:${r.to}"
