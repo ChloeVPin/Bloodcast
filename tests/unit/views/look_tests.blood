@@ -620,3 +620,15 @@ test "whoever finds no file is told where nobody looked" {
     answer_with(mut s, ["?\tspotlight"])
     assert empty_subtitle(s).starts_with("Spotlight knows no files right now")
 }
+
+test "a reason that is too long for a line goes on in the next, and stays in the window" {
+    let s = State { home: "/Users/you" }
+    update(mut s, .SetMode(.Files))
+    update(mut s, .SetQuery("invoice"))
+    let id = main_id().child("empty").child("empty_sub")
+    answer_with(mut s, ["?\tspotlight"])
+    let short = shown(s).rect_of(id) ?? ui.Rect.zero()
+    answer_with(mut s, ["?\t/Users/you/A folder with a long name that does not fit in one line with the rest of it"])
+    let long = shown(s).rect_of(id) ?? ui.Rect.zero()
+    assert short.h > 0.0 && long.h > 1.5 * short.h && long.x >= 24.0 && long.x + long.w <= WIN_W - 24.0
+}
