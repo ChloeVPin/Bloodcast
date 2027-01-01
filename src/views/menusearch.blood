@@ -235,11 +235,14 @@ fn poll_app_menus(mut s: State, visible: bool) needs { Native } {
     if n > 0u64 { take_menus(mut s, text_from(n) { mut out => Native.menus_found(mut out) }) }
 }
 
+/// What to say when the app shows the item `name` in grey.
+pub fn cannot_choose(s: State, name: str) -> str { s.tongue.say("“$name” can't be chosen in ${menus_owner(s)} now") }
+
 /// Choose an item, once the palette is out of the way.
 fn choose_menu(mut s: State, id: u64) needs { Native } {
     let at = s.app_menus.items.find_index(|m| m.id == id)
     let name = if at is .Some(i) { head_of(s.app_menus.items[i].title, 40u64) } else { "This item" }
-    finish(mut s, Native.menus_choose(id, "“$name” can't be chosen in ${menus_owner(s)} now") == 1u64, "“$name” is not in the menus any more")
+    finish(mut s, Native.menus_choose(id, cannot_choose(s, name)) == 1u64, "“$name” is not in the menus any more")
 }
 
 /// What an app would answer in the self-check.

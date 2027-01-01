@@ -66,6 +66,12 @@ test "Return chooses the item, and the menu of a row can copy its name" {
     assert s.action is .None && s.favorites.len() == 0u64
 }
 
+test "an item that is grey is told in the language of Bloodcast" {
+    let s = over_notes()
+    s.tongue = tongue_of("de", "0\tChoose\n0\t“\u{1}v1” can't be chosen in \u{1}v2 now", "de\t0\t0\t1\t0\nWählen\n„{1}“ geht gerade nicht. App: {2}") ?? s.tongue
+    assert cannot_choose(s, "New Note") == "„New Note“ geht gerade nicht. App: ${menus_owner(s)}"
+}
+
 test "the selection stays on its item while more menus come in" {
     let s = State { front_app: "Safari" }
     update(mut s, .SetMode(.Menus))
