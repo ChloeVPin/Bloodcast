@@ -471,7 +471,7 @@ priv fn leftovers(typed: str, to: str) -> u64 {
 
 /// What asks for an alarm that there is none of, so that no other rings in its place.
 priv const NO_ALARM: str = "alarm every other week"
-priv const EVERY_OTHER: str = "sur deux|uno no|otro no|dias alternos|doua zile"
+priv const EVERY_OTHER: str = "sur deux|uno no|otro no|dias alternos|doua zile|mai putin"
 /// By themselves they are days: wecker mo mi fr 7:30.
 priv fn day_letters(code: str) -> str {
     match code {
@@ -515,7 +515,21 @@ priv fn Speech.leaves_when(s: Speech, typed: str) -> bool {
     let words: Vec<str> = [w.clone() for w in bare_words(typed, s.code).split(" ") if w.len() > 0u64]
     if words.len() == 0u64 { return false }
     if words[0] != "alarm" && !s.role("alarm").contains(words[0]) { return false }
+    let rest: Vec<str> = [words[i].clone() for i in 1..words.len() if !is_digit(words[i].byte(0u64))]
+    if rest.len() > 1u64 && rest.all(|w| among(w, day_letters(s.code))) { return true }
     for i in 1..words.len() { if s.each_words().contains(words[i]) || (is_digit(words[i].byte(0u64)) && s.role("at").contains(words[i - 1u64])) || (!among(s.code, "de|nl") && s.is_weekday(words[i])) { return true } }
+    false
+}
+
+/// Whether an alarm or a reminder in Dutch is for every second day or week. Om de week te plannen is what it is for.
+priv fn every_second(words: Vec<str>) -> bool {
+    for i in 2..words.len() {
+        if words[i] == "de" && words[i - 1u64] == "om" && among(words[0], "wekker|alarm|herinner") { if i + 1u64 < words.len() {
+            let next = if i + 2u64 < words.len() { words[i + 2u64].clone() } else { "" }
+            if among(words[i + 1u64], "dag|week|maand") || words[i + 1u64].ends_with("dag") { return next.len() == 0u64 || is_digit(next.byte(0u64)) || among(next, "om|aan|voor") }
+            if all_digits(words[i + 1u64]) { return among(next, "dagen|weken|maanden") }
+        } }
+    }
     false
 }
 
@@ -536,6 +550,8 @@ pub fn as_asked(s: State, typed: str) -> str {
     let own = bare_code(s.tongue.code)
     let best = typed.clone()
     let least: u64 = 1000
+    // Om de dag, om de maandag
+    if s.tongue.speeches.any(|l| l.code == "nl") && every_second(words) { return NO_ALARM.clone() }
     for speech in s.tongue.speeches {
         if speech.code != own && is_english(typed, m) { return typed.clone() }
         for way in ways {
