@@ -163,7 +163,7 @@ Drag the bar anywhere on the screen. Esc folds it again, and closes it once it i
 
 ## Menu bar
 
-The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause the clipboard history, and is dimmed while it does. Hide it in Settings, General.
+The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause the clipboard history, and is dimmed while it does. Resume in Settings, Clipboard ends the pause too. Hide it in Settings, General.
 
 ## All Apps
 
