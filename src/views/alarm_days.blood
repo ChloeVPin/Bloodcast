@@ -1,0 +1,59 @@
+/// Days beside `alarm` in the languages that have the same word for it: alarm maandag 8:00, alarm varje dag 7:30.
+namespace bloodcast
+
+/// Without their marks. Those of other languages are in `Speech`, which has to be one of the user's.
+priv const ALARM_DAYS: [(str, str); 9] = [
+    ("monday", "maandag|montag|mandag|poniedzialek|pondeli|pondelok|ponedjeljak|ponedeljek|pazartesi|senin|isnin")
+    ("tuesday", "dinsdag|dienstag|tirsdag|tisdag|wtorek|utery|utorok|utorak|torek|sali|selasa")
+    ("wednesday", "woensdag|mittwoch|onsdag|sroda|srode|streda|stredu|srijeda|srijedu|sreda|sredo|carsamba|rabu")
+    ("thursday", "donderdag|donnerstag|torsdag|czwartek|ctvrtek|stvrtok|cetvrtak|cetrtek|persembe|kamis|khamis")
+    ("friday", "vrijdag|freitag|fredag|piatek|patek|piatok|petak|petek|cuma|jumat|jumaat")
+    ("saturday", "zaterdag|samstag|sonnabend|lordag|sobota|sobote|sobotu|subota|subotu|soboto|cumartesi|sabtu")
+    ("sunday", "zondag|sonntag|sondag|niedziela|niedziele|nedele|nedeli|nedela|nedelu|nedjelja|nedjelju|nedelja|nedeljo|pazar|minggu|ahad")
+    ("tomorrow", "morgen|imorgon|imorgen|jutro|zitra|zajtra|sutra|jutri|yarin|besok|esok")
+    ("weekdays", "werkdagen|doordeweeks|werktags|wochentags|vardagar|hverdager|hverdage")
+]
+priv const ALARM_EACH: str = "elke|iedere|jeden|jede|jedes|hver|varje|kazdy|kazda|kazde|kazdego|kazdou|kazdu|svaki|svake|svaku|svakog|vsak|vsako|setiap"
+/// The same before a day only, for they mean something else as well.
+priv const ALARM_EACH_BEFORE: str = "her|alle|alla"
+priv const ALARM_DAILY: str = "dagelijks|taglich|dagligen|daglig|codziennie|denne|dnevno"
+priv const A_MORNING: str = "morgen|morgon|ochtend|rano|jutro|sabah|pagi"
+/// Between two days.
+priv const DAY_TO_DAY: str = "tot|bis|til|till|do|az|ile|sampai"
+priv const DAY_AND_DAY: str = "en|und|och|og|a|i|ve|dan"
+priv const A_DAY: str = "dag|dagen|dagar|dage|dager|tag|tage|dzien|dnia|den|dan|gun|hari"
+priv const ALARM_ON: str = "op|am|pa|w|we|v|ve|u|hari|i"
+priv const ALARM_AT: str = "om|um|kl|kl.|o|ob|pukul|jam|saat|u"
+
+/// Monday for maandag, and mondays for måndagar.
+priv fn alarm_day(word: str) -> str {
+    for (english, all) in ALARM_DAYS { if among(word, all) { return english.clone() } }
+    for end in ["s", "en", "ar", "er", "e"] {
+        let bare = without_end(word, end)
+        if bare != word && (bare.ends_with("dag") || bare.ends_with("tag")) { return if alarm_day(bare).len() > 0u64 { "${alarm_day(bare)}s" } else { "" } }
+    }
+    ""
+}
+
+/// `words` with such days in English, when they ask for an alarm.
+priv fn with_english_days(words: Vec<str>) -> Vec<str> {
+    if !words.any(|w| among(w, "alarm|timer")) { return words.clone() }
+    let bare: Vec<str> = [lower_word(plain(w)).replace(",", "") for w in words]
+    let out: Vec<str> = []
+    for i in 0..words.len() {
+        let word = bare[i].clone()
+        let next = if i + 1u64 < words.len() { bare[i + 1u64].clone() } else { "" }
+        let day = alarm_day(word)
+        let to_day = alarm_day(next).len() > 0u64
+        let after_each = i > 0u64 && among(bare[i - 1u64], "$ALARM_EACH|$ALARM_EACH_BEFORE")
+        let after_day = i > 0u64 && alarm_day(bare[i - 1u64]).len() > 0u64
+        if after_each && among(word, A_DAY) { out.push("day") } else if after_each && among(word, A_MORNING) { out.push("morning") } else if day.len() > 0u64 { out.push(day) } else if among(word, ALARM_DAILY) {
+            out.push("every")
+            out.push("day")
+        } else if among(word, "$ALARM_EACH|$ALARM_EACH_BEFORE") && (to_day || among(next, "$A_DAY|$A_MORNING")) { out.push("every") } else if among(word, ALARM_EACH) {
+            // Every 2 weeks and the like are not read, and no alarm is better than one that rings once.
+            for w in ["every", "other", "week"] { out.push(w.clone()) }
+        } else if after_day && to_day && among(word, DAY_TO_DAY) { out.push("to") } else if after_day && to_day && among(word, DAY_AND_DAY) { out.push("and") } else if among(word, ALARM_AT) && next.len() > 0u64 && is_digit(next.byte(0u64)) { out.push("at") } else if !(among(word, ALARM_ON) && to_day) { out.push(words[i].clone()) }
+    }
+    out
+}

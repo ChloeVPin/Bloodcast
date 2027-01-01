@@ -24,7 +24,7 @@ priv fn asked_words(query: str) -> Vec<str> {
     if out.len() > 1u64 && among(out[0], "wake") && among(out[1], "me") { out = joined_lists(["alarm"], out, if out.len() > 2u64 && among(out[2], "up") { 3u64 } else { 2u64 }) }
     if out.len() > 1u64 { if meant_word(out) is .Some(word) { out[0] = word } }
     for i in 1..out.len() { if among(out[i - 1u64], "alarm|at") { if with_colon(out[i]) is .Some(clock) { out[i] = clock } } }
-    out
+    with_english_days(out)
 }
 
 priv fn joined_lists(first: Vec<str>, then: Vec<str>, from: u64) -> Vec<str> {

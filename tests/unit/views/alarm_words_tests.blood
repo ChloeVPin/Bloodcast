@@ -77,3 +77,8 @@ test "a range from a pair of days to one does not stand still" {
     let .Some(plural) = asked_again("alarm 7:30 between mondays and friday", m) else { return assert false }
     assert plural.len() == 1u64 && plural[0u64].days == 31i64
 }
+
+test "days beside alarm in languages with the same word for it" {
+    assert wrong_rings([("alarm maandag 8:00", "08:00 +5"), ("alarm op maandag om 8:00", "08:00 +5"), ("alarm elke dag 7:30", "07:30 *127"), ("alarm elke maandag 8:00", "08:00 *1"), ("alarm poniedziałek 8:00", "08:00 +5"), ("alarm w środę 8:00", "08:00 +7"), ("alarm codziennie 7:30", "07:30 *127"), ("alarm varje dag 7:30", "07:30 *127"), ("alarm måndagar 7:30", "07:30 *1"), ("alarm imorgon 7:30", "07:30 +1"), ("alarm i morgen 7:30", "07:30 +1"), ("alarm her gün 7:30", "07:30 *127"), ("alarm her pazartesi 7:30", "07:30 *1"), ("alarm maandag tot vrijdag 7:30", "07:30 *31"), ("alarm poniedziałek i środa 7:30", "07:30 *5"), ("alarm jeden Morgen 7:30", "07:30 *127"), ("alarm 7:30 tea", "07:30 +1 tea"), ("alarm 7:30 call her", "07:30 +1 call her")]) == ""
+    for q in ["alarm elke 2 weken 7:30", "alarm varannan vecka varje 7:30"] { assert "$q ${rings(q)}" == "$q none" }
+}
