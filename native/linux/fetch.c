@@ -332,12 +332,11 @@ static size_t head_on(char *bytes, size_t one, size_t count, void *to) {
     while (end && (bytes[end - 1] == '\r' || bytes[end - 1] == '\n' || bytes[end - 1] == ' ')) end--;
     const char *colon = memchr(bytes, ':', end);
     if (!colon || end - (size_t)(colon - bytes) > 8192) return len;
-    size_t name = (size_t)(colon - bytes);
-    if (name == 12 && !strncasecmp(bytes, "Content-Type", 12)) snprintf(passing.type, sizeof passing.type, "%.*s", (int)(end - name - 1 - strspn(colon + 1, " ")), colon + 1 + strspn(colon + 1, " "));
+    size_t name = (size_t)(colon - bytes), from = name + 1;
+    while (from < end && bytes[from] == ' ') from++;
+    if (name == 12 && !strncasecmp(bytes, "Content-Type", 12)) snprintf(passing.type, sizeof passing.type, "%.*s", (int)(end - from), bytes + from);
     for (const char *line = passing.names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
         if (strncmp(line, "header ", 7) || strcspn(line + 7, "\n") != name || strncasecmp(line + 7, bytes, name)) continue;
-        size_t from = name + 1;
-        while (from < end && bytes[from] == ' ') from++;
         if (from == end || passing.head.len + end + 2 > MOST_HEAD) continue;
         // Under the name that it was asked for by.
         bloodcast_add_bytes(&passing.head, line + 7, name);

@@ -679,11 +679,27 @@ msgstr "Skript se nepodařilo vytvořit v {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Nepodařilo se zapsat commands.tsv. Zkontrolujte ten soubor v {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Nepodařilo se změnit {1} v {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Přesunuto do Koše"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS nedovolil Bloodcastu přesun do Koše. Zkuste to ve Finderu"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Přesun do Koše se nezdařil. Zkuste to ve správci souborů"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -692,19 +708,6 @@ msgstr "Chcete-li číst text v obrázcích, nainstalujte Tesseract"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Čtení textu…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Přesunuto do Koše"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS nedovolil Bloodcastu přesun do Koše. Zkuste to ve Finderu"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Přesun do Koše se nezdařil. Zkuste to ve správci souborů"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2243,7 +2246,7 @@ msgstr "Další část"
 msgid "Folders"
 msgstr "Složky"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2920,6 +2923,11 @@ msgstr "Zpět"
 #, fuzzy
 msgid "Recent"
 msgstr "Nedávné"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Soubory, prvních {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3683,7 +3691,7 @@ msgid "Noted: {1}"
 msgstr "Poznamenáno: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3806,370 +3814,40 @@ msgstr "Něco nefunguje?"
 msgid "Bloodcast Settings"
 msgstr "Nastavení Bloodcastu"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Vysypat Koš"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Opravdu trvale vysypat Koš?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Vymazat historii schránky"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Vymazat celou historii schránky?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Pokračovat"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Restartovat"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Ukončit"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Ukončit {1} bez uložení?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Restartovat {1} bez uložení?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Připojit se k hovoru"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Zobrazit obsah"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Otevřít v terminálu"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Rychlý náhled"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Náhled"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Kopírovat text z obrázku"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Přesunout do"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Kopírovat do"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Kopírovat cesty"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Vložit jako prostý text"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Kopírovat jako prostý text"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Vložit"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Vytvořit další"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Kopírovat odkaz"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Kopírovat příkaz"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Otevřít localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Kopírovat ID procesu"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Vynutit ukončení"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Vynutit ukončení {1}?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Přidat 1 minutu"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Přidat 5 minut"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Začít znovu"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Vložit jako"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Kopírovat jako"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Otevřít odkaz"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Zapnout vkládání"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Odebrat z oblíbených"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Přidat do oblíbených"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Smazat údaje o používání"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Skrýt z hledání"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Smazat z historie"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Vymazat historii"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Upravit"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Upravit commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Doplnit"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Skrýt"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Přepnout na okno"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Otevřít v Kalendáři"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Otevřít v {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Zastavit"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Nastavit"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Spustit"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Vyhledat"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Najít"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Zvolit"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Povolit"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Připojit"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Vyzkoušet"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Získat"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Vložit do: {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Kopírovat vše"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Spustit v terminálu"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Upravit skript"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Smazáno"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Údaje smazány"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Vymazat vše kromě připnutých?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Historie vymazána"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Údaje o používání smazány"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Obrázek {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "Nepodařilo se otevřít: {1}"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "„{1}“ se nezdařilo. Zkontrolujte Nastavení systému, Soukromí a zabezpečení, Automatizace"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "„{1}“ se nezdařilo. Toto prostředí to možná neumí"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "„{1}“ se nedokončilo. Důvod zjistíte, když zkratku otevřete ve Zkratkách"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "„{1}“ skončilo s chybovým kódem {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Obrázek {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4202,6 +3880,11 @@ msgstr "Za toto zařízení nikdo neručí. Je vaše?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Chcete kontaktovat tuto adresu?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Povolit"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4258,11 +3941,26 @@ msgstr "Neuspávat: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Neuspávat do {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Ukončit"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Restartovat"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Restartovat {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Skrýt"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4436,6 +4134,11 @@ msgstr "Výstup „{1}“ je zkopírovaný"
 msgid "Force Stop"
 msgstr "Vynutit zastavení"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Zastavit"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4569,6 +4272,16 @@ msgstr "Zastavuje se {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} odsud zastavit nejde"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Zobrazit obsah"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Otevřít v terminálu"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4633,6 +4346,16 @@ msgstr "Dekódováno z Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "Hex"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Vložit jako"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Kopírovat jako"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4716,6 +4439,293 @@ msgstr "Nový e-mail"
 msgid "Web address"
 msgstr "Webová adresa"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Připojit se k hovoru"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Rychlý náhled"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Náhled"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Kopírovat text z obrázku"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Přesunout do"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Kopírovat do"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Kopírovat cesty"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Vložit jako prostý text"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Kopírovat jako prostý text"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Vložit"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Vytvořit další"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Kopírovat odkaz"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Kopírovat příkaz"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Otevřít localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Kopírovat ID procesu"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Vynutit ukončení"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Vynutit ukončení {1}?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Přidat 1 minutu"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Přidat 5 minut"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Začít znovu"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Otevřít odkaz"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Zapnout vkládání"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Odebrat z oblíbených"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Přidat do oblíbených"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Smazat údaje o používání"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Skrýt z hledání"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Smazat z historie"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Vymazat historii"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Upravit"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Upravit commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Doplnit"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Přepnout na okno"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Otevřít v Kalendáři"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Otevřít v {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Nastavit"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Spustit"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Vyhledat"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Najít"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Zvolit"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Připojit"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Vyzkoušet"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Získat"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Vložit do: {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Kopírovat vše"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Spustit v terminálu"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Upravit skript"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Vysypat Koš"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Opravdu trvale vysypat Koš?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Vymazat historii schránky"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Vymazat celou historii schránky?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Pokračovat"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Ukončit {1} bez uložení?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Restartovat {1} bez uložení?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Smazáno"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Údaje smazány"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Vymazat vše kromě připnutých?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Historie vymazána"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Údaje o používání smazány"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4758,6 +4768,19 @@ msgstr "Stiskněte klávesy"
 msgid "Record"
 msgstr "Nahrát"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "„{1}“ už patří k: {2}. Zvolte jiný alias"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Výchozí nastavení je zpět. {1} to vrátí"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Do popředí přišla jiná aplikace, takže se nic nezměnilo. Pokud tu zkratku používá, změňte ji tam a pak ji nahrajte znovu"
@@ -4773,17 +4796,6 @@ msgstr "Přidržte k tomu Ctrl, Alt nebo Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Použijte písmeno, číslici, šipku, mezerník nebo F1 až F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Výchozí nastavení je zpět. {1} to vrátí"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "„{1}“ už patří k: {2}. Zvolte jiný alias"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4967,6 +4979,11 @@ msgstr "Vypnuto, dokud to macOS nepovolí, stejně jako ovládání oken a médi
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter jen kopíruje, dokud to pracovní prostředí nepovolí"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Přesuňte Bloodcast do složky Aplikace a otevřete ho odtamtud"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5592,12 +5609,12 @@ msgstr "{1}, uživatel"
 msgid "{1}, and {2} more"
 msgstr "{1} a další ({2})"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Složku s úryvky nejde přečíst"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5711,7 +5728,7 @@ msgstr "Vypnout počítač"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "O tomto Macu"
+msgstr "Informace"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5721,7 +5738,7 @@ msgstr "Zpřístupnění"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop a Handoff"
+msgstr "AirDrop a Kontinuita"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5741,7 +5758,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Ovládací centrum"
+msgstr "Řádek nabídek"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5780,12 +5797,12 @@ msgstr "Jazyk a oblast"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Nastavení zamknuté obrazovky"
+msgstr "Zamknutá obrazovka"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Aktivace položek a rozšíření při přihlášení"
+msgstr "Přihlášení"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6562,6 +6579,10 @@ msgstr "Na žádném portu nic nenaslouchá"
 msgid "Nothing is running"
 msgstr "Nic neběží"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "„{1}“ není v žádném souboru. Texty nad 1 MB se nepřečetly až do konce"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight teď nezná žádné soubory. V Nastavení, Soubory lze hledat bez něj"
 
@@ -7185,6 +7206,10 @@ msgstr "Vybrat vše"
 msgid "Zoom"
 msgstr "Změnit velikost"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Hledat v nastavení"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7193,10 +7218,6 @@ msgstr "Alias: {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Napište ho a stiskněte Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Hledat v nastavení"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

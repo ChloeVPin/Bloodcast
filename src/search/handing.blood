@@ -295,7 +295,7 @@ priv fn asking_takers(mut out: Vec<Taker>, s: State, h: Passed, k: PassedKind) {
         add_commands(mut all, s, f)
         add_scripts(mut all, s, f)
     }
-    if s.prefs.snippets { add_snippets(mut all, s, f) }
+    if s.prefs.snippets { add_snippets(mut all, s, f, false) }
     for r in all {
         if s.hidden.contains(r.key) { continue }
         let asks = action_of(s, r)

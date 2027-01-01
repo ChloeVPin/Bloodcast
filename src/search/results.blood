@@ -273,7 +273,15 @@ priv fn fit_score(f: Search, s: State, title: str, also: str) -> i64 {
     // Then `rank` takes everything, however it fits.
     if f.q.len() == 0u64 { return 0 }
     if f.guess { return guess_score(f.q, plain(title)) }
-    std.num.max<i64>(best_ready(f.q, title, also), pinyin_score(s.pinyin, f.q, title))
+    std.num.max<i64>(best_ready(f.q, title, also), std.num.max<i64>(pinyin_score(s.pinyin, f.q, title), romaji_score(s.romaji, f.q, title)))
+}
+
+/// The same for what is ready to be found. `wanted` is `letters_needed`.
+pub fn found_score(f: Search, s: State, k: Findable, title: str, wanted: u64) -> i64 {
+    if f.q.len() == 0u64 { return 0 }
+    if (k.letters & wanted) != wanted { return -1 }
+    if f.guess { return guess_score(f.q, k.name) }
+    std.num.max<i64>(best_found(f.q, k), pinyin_score(s.pinyin, f.q, title))
 }
 
 /// The same for a text of Bloodcast's own, which has its name in the user's language and in English.
@@ -308,7 +316,7 @@ const WORDS_PENALTY: i64 = 300
 
 /// The best of an app's shown name, its file name and what it is for.
 priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
-    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), pinyin_score(s.pinyin, f.q, app.name)) }
+    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), std.num.max<i64>(pinyin_score(s.pinyin, f.q, app.name), romaji_score(s.romaji, f.q, app.name))) }
     if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
     let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_name(f.q, app.file) }
     // Whatever is called that comes first. Only whole words and how they begin count here.
@@ -317,11 +325,16 @@ priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
     if what >= 700 && what - WORDS_PENALTY > best { what - WORDS_PENALTY } else { best }
 }
 
+/// The letters that whatever fits `f` has, or 0 when something without them can fit too.
+pub fn letters_needed(f: Search) -> u64 {
+    let wanted = if f.guess || f.aliases.len() > 0u64 || f.learned.len() > 0u64 { 0u64 } else { letters_in(f.q) }
+    if wanted == ALL_LETTERS { 0u64 } else { wanted }
+}
+
 /// The apps that fit, the best of them, or with `every` all.
 fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     let typed = f.q.len() > 0u64
-    let wanted = if f.guess || f.aliases.len() > 0u64 { 0u64 } else { letters_in(f.q) }
-    if wanted == ALL_LETTERS { wanted = 0u64 }
+    let wanted = letters_needed(f)
     let fits: Vec<(i64, u64, u64)> = []
     for i in 0..s.apps.len() {
         if (s.apps[i].letters & wanted) != wanted && s.apps[i].letters != 0u64 { continue }
@@ -461,7 +474,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             action, score, key, section: "Commands"
         })
     }
-    for (row, words) in [(notes_row(s), "Bloodcast, Changelog, Release Notes, What Is New"), (update_row(s), "Bloodcast, New Version Upgrade")] {
+    for (row, words) in [(notes_row(s), "Bloodcast, Changelog, Release Notes, What Is New"), (update_row(s), "Bloodcast, New Version Upgrade"), (pasting_row(s), "Bloodcast, Paste Permission, Accessibility")] {
         let .Some(r) = row else { continue }
         let .Some(score) = rank(f, own_score(f, s, r.title, words), -10, "") else { continue }
         let item = r.clone()
@@ -470,13 +483,21 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search) {
+/// The snippets that fit, the best of them, or with `every` all.
+priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
+    let wanted = letters_needed(f)
+    let fits: Vec<(i64, u64, u64)> = []
     for i in 0..s.snippets.len() {
         let sn = s.snippets[i]
-        let key = "snip:${sn.name}"
-        let fit = fit_score(f, s, sn.name, sn.preview)
+        let fit = if sn.found.name.len() == 0u64 { fit_score(f, s, sn.name, sn.preview) } else { found_score(f, s, sn.found, sn.name, wanted) }
         if fit <= 0 && s.mode is .Snippets && !f.guess && has_words(f.q, sn.body) { fit = SCATTERED }
-        let .Some(score) = rank(f, fit, -20, key) else { continue }
+        if fit <= 0 && wanted != 0u64 { continue }
+        if rank(f, fit, -20, "snip:${sn.name}") is .Some(score) { fits.push((score, i, 0u64)) }
+    }
+    if f.q.len() > 0u64 && !every { keep_best(mut fits, MOST_FITTING) }
+    for (score, i, _) in fits {
+        let sn = s.snippets[i]
+        let key = "snip:${sn.name}"
         add(mut out, ResultItem { kind: .Snippet, title: sn.name.clone(), note: "Snippet", payload: "file-text", source: i, score, key, section: if s.mode is .Snippets && f.q.len() > 0u64 { "Results" } else { "Snippets" } })
     }
 }
@@ -707,7 +728,8 @@ priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State, f: Search) {
         if warm.len() >= MAX_SUGGESTIONS { break }
         if out[i].action is .Go(_) && out[i].section == "Commands" && warm.find_index(|w| w.0 == i) is .None { warm.push((i, 0.0)) }
     }
-    if has_news(s) { if out.find_index(|r| r.key.starts_with("news:")) is .Some(i) { warm.push((i, 0.0)) } }
+    if pasting_row(s) is .Some(p) { if out.find_index(|r| r.key == p.key) is .Some(i) { warm.push((i, 0.0)) } }
+    if has_news(s) { if out.find_index(|r| r.action is .ShowLog) is .Some(i) { warm.push((i, 0.0)) } }
     if is_new_here(s) { if out.find_index(|r| r.key == "view:examples") is .Some(i) { if !warm.any(|w| w.0 == i) { warm.push((i, 0.0)) } } }
     for n in 0..warm.len() {
         out[warm[n].0].section = "Suggestions"
@@ -740,7 +762,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
     if !every { add_own_settings(mut out, s, f) }
-    if every || s.prefs.snippets { add_snippets(mut out, s, f) }
+    if every || s.prefs.snippets { add_snippets(mut out, s, f, every) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
     if every || (f.q.len() == 0u64 && s.prefs.panes) { add_kept_places(mut out, s, f, every) }
     if every || s.prefs.system { add_system(mut out, s, f, every) }
@@ -931,7 +953,7 @@ pub fn rebuild(mut s: State) {
                     if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
-                add_pages(mut out, s, page_in(asked, false))
+                add_meant_pages(mut out, s, asked)
                 add_named_apps(mut out, s, app_in(asked))
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && out.len() == 0u64 { if begun_in_speech(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
@@ -960,7 +982,7 @@ pub fn rebuild(mut s: State) {
         .Processes => add_processes(mut out, s, f),
         .Notes => add_note_rows(mut out, s, f, whole_query(s).trim()),
         .Examples => add_examples(mut out, s, f),
-        .Snippets => add_snippets(mut out, s, f),
+        .Snippets => add_snippets(mut out, s, f, true),
         .Emoji => list_emoji(mut out, mut s, mut f, typed),
         .Apps => list_apps(mut out, s, mut f),
         .Menus => add_app_menus(mut out, s, f),

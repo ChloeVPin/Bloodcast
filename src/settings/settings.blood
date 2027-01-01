@@ -350,6 +350,55 @@ fn turn_to(mut s: State, p: Page) {
     settle_bindings(mut s)
 }
 
+/// Give `target` an alias, unless another one has it.
+priv fn set_alias(mut s: State, target: str, text: str) {
+    let alias = alias_of(text)
+    if alias_owner(s, alias, target) is .Some(i) {
+        let owner = target_name(s, s.bindings[i].target)
+        pane_note(mut s, "“$alias” already finds $owner. Choose another alias", true)
+        return
+    }
+    set_binding(mut s, target, .Alias, alias)
+    rebuild(mut s)
+}
+
+/// The opposite of `pane_back`.
+priv fn pane_forward(mut s: State) {
+    let n = s.pane.future.len()
+    if n == 0u64 { return }
+    let to = s.pane.future[n - 1u64]
+    s.pane.future.truncate(n - 1u64)
+    pane_remember(mut s.pane)
+    s.pane.page = to
+    s.pane.find = ""
+    settle_bindings(mut s)
+}
+
+/// Do what destroys something, once `sure` says that it was asked about.
+priv fn destroy(mut s: State, what: Danger, sure: Option<Danger>) {
+    if sure != .Some(what) {
+        s.pane.sure = .Some(what)
+        return
+    }
+    match what {
+        .ClearHistory => {
+            clear_copies(mut s)
+            pane_note(mut s, "History cleared", false)
+        }
+        .ResetRanking => {
+            s.habits.clear()
+            s.habits_dirty = true
+            pane_note(mut s, "Past use forgotten", false)
+        }
+        .UndoImport => s.pane.importing.want_undo = true,
+        .ResetSettings => {
+            restore_defaults(mut s)
+            pane_note(mut s, "Back to the defaults. ${s.os.press("⌘Z")} undoes it", false)
+        }
+    }
+    rebuild(mut s)
+}
+
 priv fn apply_pane(mut s: State, move msg: PaneMsg) {
     let sure = s.pane.sure
     s.pane.sure = .None
@@ -375,16 +424,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             walk_to(mut s, i)
             settle_bindings(mut s)
         }
-        .Forward => {
-            let n = s.pane.future.len()
-            if n == 0u64 { return }
-            let to = s.pane.future[n - 1u64]
-            s.pane.future.truncate(n - 1u64)
-            pane_remember(mut s.pane)
-            s.pane.page = to
-            s.pane.find = ""
-            settle_bindings(mut s)
-        }
+        .Forward => pane_forward(mut s),
         .FindSetting(text) => s.pane.find = text,
         .Close => s.pane.close = true,
         .Leave => {
@@ -452,29 +492,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         .LeaveOut(path) => put_folder(mut s, left_name(path, s.home)),
         .LookAgain(name) => put_line(mut s, "files_skip", std.text.join([n.clone() for n in s.prefs.leave_out if n != name], ":")),
         .ShowAgain(key) => bring_back(mut s, key),
-        .Dangerous(what) => {
-            if sure != .Some(what) {
-                s.pane.sure = .Some(what)
-                return
-            }
-            match what {
-                .ClearHistory => {
-                    clear_copies(mut s)
-                    pane_note(mut s, "History cleared", false)
-                }
-                .ResetRanking => {
-                    s.habits.clear()
-                    s.habits_dirty = true
-                    pane_note(mut s, "Past use forgotten", false)
-                }
-                .UndoImport => s.pane.importing.want_undo = true,
-                .ResetSettings => {
-                    restore_defaults(mut s)
-                    pane_note(mut s, "Back to the defaults. ${s.os.press("⌘Z")} undoes it", false)
-                }
-            }
-            rebuild(mut s)
-        }
+        .Dangerous(what) => destroy(mut s, what, sure),
         .Find(text) => {
             s.pane.find_target = text
             settle_bindings(mut s)
@@ -483,16 +501,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.pane.shown = n
             settle_bindings(mut s)
         }
-        .SetAlias { target, text } => {
-            let alias = alias_of(text)
-            if alias_owner(s, alias, target) is .Some(i) {
-                let owner = target_name(s, s.bindings[i].target)
-                pane_note(mut s, "“$alias” already finds $owner. Choose another alias", true)
-                return
-            }
-            set_binding(mut s, target, .Alias, alias)
-            rebuild(mut s)
-        }
+        .SetAlias { target, text } => set_alias(mut s, target, text),
         .Import(m) => {
             // What was chosen is shown on the Search page.
             if m is .Read(_) {
@@ -761,7 +770,7 @@ pub fn form(s: State) -> str {
         put(mut out, ["S", said_page(s, page_at(i).label()), page_symbol(page_at(i))])
     }
     for stop in pane_stops(s) { put(mut out, ["Y", said_stop(s, stop)]) }
-    for p in s.problems { put(mut out, ["P", s.tongue.say(p)]) }
+    for p in s.problems { put(mut out, ["P", s.tongue.say(p), p[0u64..p.find(": ") ?? 0u64].clone(), "${line_named(p)}"]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { s.tongue.say("Version ${s.pane.version}") } else { "" }, s.tongue.say("Made in Blood")]) }
     if table {
         for n in SHOWN { put(mut out, ["N", s.tongue.say(n)]) }

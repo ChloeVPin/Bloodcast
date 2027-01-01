@@ -49,7 +49,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **An address.** `example.com` or `localhost:3000`, to open it.
 - **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
-- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it, after asking, and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
+- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it, after asking, and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself. One of more than a day, such as `timer 30 hours`, becomes an alarm.
 - **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. It comes again with `every day`, `weekdays`, `weekends` or `every monday and friday`: `alarm 7:30 weekdays`. Stopping it ends all of them. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
 - **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. Give it a [shortcut](#aliases-and-shortcuts), and that does the same as Return from any app.
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
@@ -230,7 +230,7 @@ macOS needs your permission, which also covers window commands and media keys. T
 - **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose Always.
 - **Before that:** turn on Bloodcast under Accessibility.
 
-Bloodcast is signed ad hoc, so macOS forgets this after each update and you have to allow it again. To avoid that, set `BLOODCAST_SIGN_ID` to a signing identity before building.
+Bloodcast is signed ad hoc, so macOS forgets this after each update and you have to allow it again. The search offers that as Turn On Pasting. To avoid that, set `BLOODCAST_SIGN_ID` to a signing identity before building.
 
 ## On Linux
 
@@ -252,7 +252,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Sn
 | `settings.txt` | What the settings window shows, one `name = value` per line. Your comments stay |
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
-| `snippets/` | One `.md` or `.txt` file per snippet |
+| `snippets/` | One `.md` or `.txt` file per snippet, also in folders |
 | `notes/` | The same for your [quick notes](#quick-notes) |
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
@@ -343,13 +343,16 @@ On Linux, one kind of backup can't be opened. Import it on a Mac, then export it
 
 ## Updates
 
-When a newer version is out, a pill at the bottom left of the palette says so. Click it, or type `update`, for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part, Return to play the film you see and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead. On Linux, run the [install command](../README.md#linux) again.
+When a newer version is out, a pill at the bottom left of the palette says so. Click it, or type `update`, for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part, Return to play the film you see and Cmd+P for another version. Bloodcast never downloads or installs anything by itself.
+
+- **On a Mac,** quit Bloodcast, replace the copy in Applications and open it. With Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast`, which quits it, then open it again. macOS blocks each new version until you [allow it](../README.md#macos), and forgets that Bloodcast may paste: choose Turn On Pasting, which the search then offers.
+- **On Linux,** run the [install command](../README.md#linux) again.
 
 ## Removing Bloodcast
 
 Turn off Open at login in Settings, General first, and choose Nothing for Keep after quitting in Settings, Clipboard, which deletes the key for your copies. Then quit Bloodcast.
 
-- **On a Mac,** move it from Applications to the Trash. With Homebrew, run `brew uninstall --cask bloodcast`.
+- **On a Mac,** move it from Applications to the Trash. With Homebrew, run `brew uninstall --cask bloodcast`. With `--zap` it deletes your snippets, notes and settings too.
 - **On Linux,** run `bloodcast --give-back`, so that your desktop has its own shortcut back, then `sudo apt remove bloodcast` or `sudo dnf remove bloodcast`. With the `.tar.gz`, `./install.sh --remove` does both.
 
 Your snippets, notes and settings stay in `~/.bloodcast/`, on Linux in `~/.config/bloodcast/`. Delete that folder if you don't want them any more. What Bloodcast can make again is in `~/Library/Caches/io.github.chloevpin.bloodcast/` and `~/Library/Caches/Bloodcast/`, on Linux in `~/.cache/bloodcast/`.
@@ -373,6 +376,8 @@ What you copy stays in memory and is never written to disk, unless you save it a
 ## If something doesn't work
 
 - **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
+- **macOS does not open Bloodcast.** It is not notarized, so you have to [allow each version](../README.md#macos) once. If it says that Bloodcast is not supported on this Mac, you have the download for the other processor.
+- **Open at login can't be turned on.** Bloodcast still runs from Downloads. Move it to Applications and open it there. If your account may not change that folder, one called Applications in your home folder does as well.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
 - **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, move an app to the Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
 

@@ -817,3 +817,53 @@ test "a mixed number alone is no day in Romanian" {
     for q in ["3 1/2", "3½", "3 1/2 * 2"] { assert as_asked(ro, q) == q }
     assert as_asked(ro, "1½ ore în minute") == "1.5 hours in minutes"
 }
+
+test "long numbers, halves and the first of a month in words" {
+    assert misread("de", """
+timer hundertzwanzig sekunden = timer 120 seconds
+timer einhundertzwanzig minuten = timer 120 minutes
+timer 1 stunde 30 = timer 1 hours 30 minutes
+zweitausend plus fünfhundert = 2000 + 500
+zweihundertfünfzigtausend durch acht = 250000 / 8
+fünfzehnhundert plus eins = 1500 + 1
+zehn prozent von zweihundert = 10% of 200
+zwei drittel von 90 = two thirds of 90
+die quadratwurzel von 81 = square root of 81
+zwei teelöffeln in ml = 2 tsp in ml
+drei esslöffeln in ml = 3 tbsp in ml
+ein halber liter in ml = 0.5 l in ml
+ein halbes kilo in gramm = 0.5 kg in g
+eine halbe million durch zwei = 0.5 million / 2
+wecker um sieben dreißig = alarm at 7:30
+erster mai = may 1
+der einunddreißigste märz = march 31
+tage bis zum zweiten mai = days until may 2
+""") == ""
+    assert misread("fr", """
+minuteur cent vingt minutes = timer 120 minutes
+minuteur une minute trente = timer 1 minutes 30 seconds
+deux mille plus cinq cents = 2000 + 500
+deux cent quatre-vingt-dix plus un = 290 + 1
+dix pour cent de deux cents = 10% of 200
+trois cuillerées à soupe en ml = 3 tbsp in ml
+un demi-litre en ml = 0.5 l in ml
+une demi-livre en grammes = 0.5 pounds in g
+un kilo et demi en grammes = 1.5 kg in g
+un million et demi d'euros en dollars = 1.5 million eur in usd
+le premier mai = may 1
+""") == ""
+    assert misread("es", """
+temporizador ciento veinte minutos = timer 120 minutes
+dos mil más quinientos = 2000 + 500
+doscientas treinta y cinco por dos = 235 * 2
+noventa y nueve más uno = 99 + 1
+diez por ciento de doscientos = 10% of 200
+dos mil millones entre cuatro = 2000 million / 4
+medio litro en ml = 0.5 l in ml
+un kilo y medio en gramos = 1.5 kg in g
+alarma a las diecisiete treinta = alarm at 17:30
+el primero de mayo = may 1
+""") == ""
+    // Names, and numbers that stand beside each other, stay what they are.
+    for (code, all) in [("de", "jahrhundert|tausendsassa|ein halber"), ("fr", "demi|cent ans de solitude|premier"), ("es", "medio|cien años de soledad|media")] { assert taken_for(code, all.split("|")) == "" }
+}

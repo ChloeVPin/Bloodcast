@@ -35,7 +35,9 @@ test "names in other scripts are found as people type them" {
     assert score("настр", "Настройки") > 800 && score("НАСТРОЙКИ", "Настройки") == 1000 && score("зеленый", "Зелёный") == 1000
     assert score("ρυθμισεις", "Ρυθμίσεις") == 1000 && score("ΡΥΘΜΙΣΕΙΣ", "Ρυθμίσεις") == 1000
     assert score("cai dat", "Cài đặt") == 1000 && score("ÉCRAN", "Verrouiller l’écran") > 500 && score("uberall", "Überall") == 1000
-    assert score("الاعدادات", "الإعدادات") == 1000
+    assert score("الاعدادات", "الإعدادات") == 1000 && score("الرسايل", "الرسائل") == 1000 && score("العايله", "العائلة") == 1000 && score("القوايم", "القوائم") == 1000
+    assert score("फिल्में", "फ़िल्में") == 1000 && score("घडी", "घड़ी") == 1000 && score("दस्तावेज", "दस्तावेज़") == 1000
+    assert score("โนต", "โน้ต") == 1000 && score("เมาส", "เมาส์") == 1000 && score("การตังคาระบบ", "การตั้งค่าระบบ") == 1000
     assert score("设置", "系统设置") > 500 && score("定", "システム設定") > 500 && score("ค่า", "การตั้งค่า") > 500
     // First letters, but nothing out of half a letter.
     assert score("нс", "Новая Схема") == 750 && score("нк", "Настройки") == -1 && score("件文", "文件") == -1 && score("аб", "Вгде") == -1

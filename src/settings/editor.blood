@@ -451,6 +451,49 @@ pub fn Editor.spaced(mut e: Editor, cell: f32) {
     if e.wraps { e.count() } else { e.measure() }
 }
 
+/// The pointer was pressed at the byte `at`. With `more` it marks from where the caret is.
+priv fn Editor.press(mut e: Editor, at: u64, clicks: u32, more: bool, x: f32, y: f32) {
+    e.clicks = if more { 1u32 } else { (std.num.max(clicks, 1u32) - 1u32) % 3u32 + 1u32 }
+    e.coming = ""
+    e.goal = .None
+    e.close_edit()
+    e.x = x
+    e.y = y
+    e.held = true
+    let (first, last) = if more { (e.anchor, e.anchor) } else { e.taken(at) }
+    e.first = first
+    e.last = last
+    e.pull(at)
+}
+
+/// Move the caret `by` lines, as straight up or down as their letters let it.
+priv fn Editor.move_rows(mut e: Editor, by: i64, more: bool) {
+    let (lo, hi) = e.marked()
+    let at = if more { e.caret } else if by < 0 { lo } else { hi }
+    let i = e.line_of(at)
+    let (from, to) = e.line(i)
+    let x = e.goal ?? e.reach_of(e.text[from..to], std.num.min(at, to) - from)
+    let j = i.to_i64() + by
+    let last = e.lines.len().to_i64() - 1
+    // Past the first line and the last one it goes to their ends.
+    let to = if j < 0 && i == 0u64 { 0u64 } else if j > last && i.to_i64() == last { e.text.len() } else {
+        let k = std.num.min<i64>(std.num.max<i64>(j, 0), last).to_u64()
+        let (a, b) = e.line(k)
+        a + e.place_at(e.text[a..b], x)
+    }
+    e.put_caret(to, more)
+    e.goal = .Some(x)
+}
+
+/// The bar that scrolls was pressed or pulled at `at`.
+priv fn Editor.slide(mut e: Editor, across: bool, at: f32, pressed: bool) {
+    let (from, long, room) = e.bar(across)
+    if pressed { e.grip = .Some(if at >= from && at < from + long { at - from } else { long / 2.0 }) }
+    let to = (at - (e.grip ?? 0.0)) / std.num.max<f32>(room - long, 1.0)
+    if across { e.left = bounded(to * e.most_left(), e.most_left()) } else { e.top = bounded(to * e.most_top(), e.most_top()) }
+    e.soft = false
+}
+
 /// Do what the user did. `cell` is how far one letter goes.
 pub fn Editor.take(mut e: Editor, move msg: EditorMsg, cell: f32) {
     e.spaced(cell)
@@ -460,19 +503,7 @@ pub fn Editor.take(mut e: Editor, move msg: EditorMsg, cell: f32) {
         .Open(path) => {
             e = Editor { path, title: "Commands and links", help: "A name, Tab, url, shell or app, Tab, and what to open or run", cell: e.cell, errands: [.Read] }
         }
-        .Press { at, clicks, more, x, y } => {
-            e.clicks = if more { 1u32 } else { (std.num.max(clicks, 1u32) - 1u32) % 3u32 + 1u32 }
-            e.coming = ""
-            e.goal = .None
-            e.close_edit()
-            e.x = x
-            e.y = y
-            e.held = true
-            let (first, last) = if more { (e.anchor, e.anchor) } else { e.taken(at) }
-            e.first = first
-            e.last = last
-            e.pull(at)
-        }
+        .Press { at, clicks, more, x, y } => e.press(at, clicks, more, x, y),
         .Pull { at, x, y } => if e.held {
             e.x = x
             e.y = y
@@ -498,22 +529,7 @@ pub fn Editor.take(mut e: Editor, move msg: EditorMsg, cell: f32) {
             let to = if !more && lo != hi && unit is .Grapheme { if right { hi } else { lo } } else { e.step_from(e.caret, unit, right) }
             e.put_caret(to, more)
         }
-        .Rows { by, more } => {
-            let at = if more { e.caret } else if by < 0 { lo } else { hi }
-            let i = e.line_of(at)
-            let (from, to) = e.line(i)
-            let x = e.goal ?? e.reach_of(e.text[from..to], std.num.min(at, to) - from)
-            let j = i.to_i64() + by
-            let last = e.lines.len().to_i64() - 1
-            // Past the first line and the last one it goes to their ends.
-            let to = if j < 0 && i == 0u64 { 0u64 } else if j > last && i.to_i64() == last { e.text.len() } else {
-                let k = std.num.min<i64>(std.num.max<i64>(j, 0), last).to_u64()
-                let (a, b) = e.line(k)
-                a + e.place_at(e.text[a..b], x)
-            }
-            e.put_caret(to, more)
-            e.goal = .Some(x)
-        }
+        .Rows { by, more } => e.move_rows(by, more),
         .Ends { right, more } => {
             e.goal = .None
             e.put_caret(if right { e.text.len() } else { 0u64 }, more)
@@ -562,13 +578,7 @@ pub fn Editor.take(mut e: Editor, move msg: EditorMsg, cell: f32) {
             e.top = bounded(e.top + dy, e.most_top())
             e.soft = soft
         }
-        .Slide { across, at, pressed } => {
-            let (from, long, room) = e.bar(across)
-            if pressed { e.grip = .Some(if at >= from && at < from + long { at - from } else { long / 2.0 }) }
-            let to = (at - (e.grip ?? 0.0)) / std.num.max<f32>(room - long, 1.0)
-            if across { e.left = bounded(to * e.most_left(), e.most_left()) } else { e.top = bounded(to * e.most_top(), e.most_top()) }
-            e.soft = false
-        }
+        .Slide { across, at, pressed } => e.slide(across, at, pressed),
         .Save => if e.dirty && types { e.errands.push(.Save) }
         .Leave { window } => {
             if !e.open() { return }
@@ -642,15 +652,19 @@ priv fn Editor.problems(e: Editor, all: Vec<str>) -> Vec<str> {
     [p[start.len()..].clone() for p in all if p.starts_with(start)]
 }
 
+/// The number of the line that `problem` is about, or 0.
+pub fn line_named(problem: str) -> u64 {
+    let at = problem.find("line ") ?? return 0u64
+    let words: Vec<str> = problem[at + 5u64..].clone().split(" ")
+    std.num.parse_u64(words[0]) ?? 0u64
+}
+
 /// The line that the first of them is about, while what is shown is what is in the file.
 pub fn Editor.bad_line(e: Editor, all: Vec<str>) -> Option<u64> {
     if e.dirty || e.locked || !(e.asks is .Nothing) { return .None }
     let own = e.problems(all)
     if own.len() == 0u64 { return .None }
-    let at = own[0].find("line ") ?? own[0].len()
-    if at == own[0].len() { return .None }
-    let words: Vec<str> = own[0][at + 5u64..].clone().split(" ")
-    let n = std.num.parse_u64(words[0]) ?? 0u64
+    let n = line_named(own[0])
     if n > 0u64 && n <= e.lines.len() && e.line(n - 1u64).0 < e.text.len() { .Some(n - 1u64) } else { .None }
 }
 

@@ -59,14 +59,14 @@ SKIP = re.compile(r"""(?x)^(
     actions.blood:open_name | backups.blood:ask_line | exports.blood:(EXPORT_NAME|README_NAME|BOX_NAME|snippet_list|link_list|setup_text) | import_page.blood:FROM_[AB] | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
     bindings.blood:(BINDINGS_HEAD|bindings_head|is_target) | bookmarks.blood:(MOZ_MARK|FIREFOX_\w+|made_up_\w+|read_bookmarks) | events.blood:(NEXT_WORDS|CALLS|made_up_events|read_events|is_call|call_in) |
     calc.blood:(?!quick|angle_note).* | money_words.blood:\w+_MONEY | currency.blood:(RATES_\w+|\w+_MONEY|MONEY_SIGNS|rate_of|parse_rates|write_rates) |
-    dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|HOLIDAYS|DAY_LEADS) | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
+    dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|DAY_LEADS) | day_words.blood:HOLIDAYS | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
     machine.blood:(FACT_WORDS|poll_machine) | made.blood:(?!made_up|make_another).* | meaning.blood:(MEANING_ASKS|AFTERWARDS|letter_w|poll_meaning) |
     menusearch.blood:made_up_menus | windows.blood:(poll_windows|window_words) | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) | states.blood:(?!state_title).* |
     placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
     settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:(settings_lines|put_bubble|note_step|first_lines|written_at|follow_file_by_hand|says_otherwise) | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES|PRODUCTS) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
-    sources_mac.blood:(PANE_WORDS|APP_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
+    sources_mac.blood:(PANE_WORDS|APP_WORDS|FOLDER_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
     tongue.blood:.* | unit_sums.blood:(kinds|NOT_METRIC) | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
 NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | AirDrop | Game\ Center | CPU | macOS | VPN | Wi-Fi | RAYCFG | EUR | USD | JetBrains |
@@ -549,7 +549,7 @@ def pack(to):
                 e = entries.get(t.english)
                 said = e.said if e else []
                 f.write("\x1f".join(said if all(said) else []).replace("\n", "\\n") + "\n")
-    for path in [os.path.join(FOLDER, "pinyin")] + glob.glob(os.path.join(FOLDER, "emoji.*")):
+    for path in [os.path.join(FOLDER, "pinyin"), os.path.join(FOLDER, "romaji")] + glob.glob(os.path.join(FOLDER, "emoji.*")):
         shutil.copy(path, to)
     with open(os.path.join(to, "languages"), "w", encoding="utf-8", newline="") as f:
         for code in codes():

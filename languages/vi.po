@@ -653,11 +653,27 @@ msgstr "Không tạo được trong {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Không ghi được commands.tsv. Hãy kiểm tra tệp đó trong {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Không thay đổi được {1} trong {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Đã chuyển vào Thùng rác"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS không cho Bloodcast chuyển mục này vào Thùng rác. Hãy thử trong Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Không chuyển được vào Thùng rác. Hãy thử trong trình quản lý tệp"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -666,19 +682,6 @@ msgstr "Cài đặt Tesseract để đọc văn bản trong hình ảnh"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Đang đọc văn bản…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Đã chuyển vào Thùng rác"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS không cho Bloodcast chuyển mục này vào Thùng rác. Hãy thử trong Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Không chuyển được vào Thùng rác. Hãy thử trong trình quản lý tệp"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2179,7 +2182,7 @@ msgstr "Phần tiếp theo"
 msgid "Folders"
 msgstr "Thư mục"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2854,6 +2857,11 @@ msgstr "Quay lại"
 #, fuzzy
 msgid "Recent"
 msgstr "Gần đây"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Tệp, {1} mục đầu tiên"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3617,7 +3625,7 @@ msgid "Noted: {1}"
 msgstr "Đã ghi: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3740,370 +3748,40 @@ msgstr "Có gì bị lỗi?"
 msgid "Bloodcast Settings"
 msgstr "Cài đặt Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Dọn sạch Thùng rác"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Xóa vĩnh viễn mọi thứ trong Thùng rác?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Xóa lịch sử bảng nhớ tạm"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Xóa toàn bộ lịch sử bảng nhớ tạm?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Tiếp tục"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Khởi động lại"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Thoát"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Thoát {1} mà không lưu?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Khởi động lại {1} mà không lưu?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Tham gia cuộc gọi"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Xem bên trong"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Mở trong Terminal"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Xem nhanh"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Xem trước"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Sao chép văn bản trong hình ảnh"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Di chuyển vào"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Sao chép vào"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Sao chép các đường dẫn"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Dán dưới dạng văn bản thuần"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Sao chép dưới dạng văn bản thuần"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Dán"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Tạo cái khác"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Sao chép liên kết"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Sao chép lệnh"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Mở localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Sao chép ID tiến trình"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Buộc thoát"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Buộc thoát {1} ngay?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Thêm 1 phút"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Thêm 5 phút"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Bắt đầu lại"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Dán dưới dạng"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Sao chép dưới dạng"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Mở liên kết"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Bật tính năng dán"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Xóa khỏi mục ưa thích"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Thêm vào mục ưa thích"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Quên lịch sử sử dụng"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Ẩn khỏi tìm kiếm"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Xóa khỏi lịch sử"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Xóa lịch sử"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Sửa"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Sửa commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Điền vào"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Ẩn"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Chuyển đến cửa sổ"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Mở trong Lịch"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Mở trong {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Dừng"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Đặt"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Bắt đầu"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Tra"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Tìm"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Chọn"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Cho phép"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Kết nối"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Thử"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Nhận"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Dán vào {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Sao chép tất cả"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Chạy trong Terminal"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Sửa tập lệnh"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Đã xóa"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Đã quên"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Xóa tất cả trừ các mục đã ghim?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Đã xóa lịch sử"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Đã quên lịch sử sử dụng"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Hình ảnh {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "Không mở được {1}"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” không thành công. Hãy kiểm tra Cài đặt hệ thống, Quyền riêng tư & Bảo mật, Tự động hóa"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” không thành công. Có thể môi trường desktop này không hỗ trợ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” chưa chạy xong. Mở trong Phím tắt để xem lý do"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” không thành công, mã thoát {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Hình ảnh {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4136,6 +3814,11 @@ msgstr "Không ai bảo chứng cho thiết bị này. Đây có phải của b�
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Bạn có muốn liên hệ địa chỉ này không?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Cho phép"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4192,11 +3875,26 @@ msgstr "Giữ máy thức trong {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Giữ máy thức đến {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Thoát"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Khởi động lại"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Khởi động lại {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Ẩn"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4368,6 +4066,11 @@ msgstr "Đã sao chép kết quả của “{1}”"
 msgid "Force Stop"
 msgstr "Buộc dừng"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Dừng"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4499,6 +4202,16 @@ msgstr "Đang dừng {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "Không thể dừng {1} từ đây"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Xem bên trong"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Mở trong Terminal"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4563,6 +4276,16 @@ msgstr "Giải mã Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "Hex"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Dán dưới dạng"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Sao chép dưới dạng"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4646,6 +4369,293 @@ msgstr "Email mới"
 msgid "Web address"
 msgstr "Địa chỉ web"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Tham gia cuộc gọi"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Xem nhanh"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Xem trước"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Sao chép văn bản trong hình ảnh"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Di chuyển vào"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Sao chép vào"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Sao chép các đường dẫn"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Dán dưới dạng văn bản thuần"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Sao chép dưới dạng văn bản thuần"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Dán"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Tạo cái khác"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Sao chép liên kết"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Sao chép lệnh"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Mở localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Sao chép ID tiến trình"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Buộc thoát"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Buộc thoát {1} ngay?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Thêm 1 phút"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Thêm 5 phút"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Bắt đầu lại"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Mở liên kết"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Bật tính năng dán"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Xóa khỏi mục ưa thích"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Thêm vào mục ưa thích"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Quên lịch sử sử dụng"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Ẩn khỏi tìm kiếm"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Xóa khỏi lịch sử"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Xóa lịch sử"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Sửa"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Sửa commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Điền vào"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Chuyển đến cửa sổ"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Mở trong Lịch"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Mở trong {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Đặt"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Bắt đầu"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Tra"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Tìm"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Chọn"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Kết nối"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Thử"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Nhận"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Dán vào {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Sao chép tất cả"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Chạy trong Terminal"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Sửa tập lệnh"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Dọn sạch Thùng rác"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Xóa vĩnh viễn mọi thứ trong Thùng rác?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Xóa lịch sử bảng nhớ tạm"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Xóa toàn bộ lịch sử bảng nhớ tạm?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Tiếp tục"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Thoát {1} mà không lưu?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Khởi động lại {1} mà không lưu?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Đã xóa"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Đã quên"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Xóa tất cả trừ các mục đã ghim?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Đã xóa lịch sử"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Đã quên lịch sử sử dụng"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4688,6 +4698,19 @@ msgstr "Nhấn phím tắt"
 msgid "Record"
 msgstr "Ghi"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” đã dùng để tìm {2}. Hãy chọn tên tắt khác"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Đã về mặc định. {1} để hoàn tác"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Một ứng dụng khác đã hiện lên nên chưa có gì thay đổi. Nếu ứng dụng đó dùng phím tắt này, hãy đổi ở đó rồi ghi lại"
@@ -4703,17 +4726,6 @@ msgstr "Giữ kèm Ctrl, Alt hoặc Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Dùng một chữ cái, chữ số, phím mũi tên, Dấu cách hoặc F1 đến F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Đã về mặc định. {1} để hoàn tác"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” đã dùng để tìm {2}. Hãy chọn tên tắt khác"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4887,6 +4899,11 @@ msgstr "Tắt đến khi macOS cho phép, như lệnh cửa sổ và phím phư�
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter chỉ sao chép đến khi môi trường desktop cho phép"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Chuyển Bloodcast vào thư mục Ứng dụng rồi mở từ đó"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5511,12 +5528,12 @@ msgstr "{1}, Người dùng"
 msgid "{1}, and {2} more"
 msgstr "{1}, và {2} lỗi nữa"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Không đọc được thư mục văn bản mẫu"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5628,7 +5645,7 @@ msgstr "Tắt máy"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "Giới thiệu về máy Mac này"
+msgstr "Giới thiệu"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5658,7 +5675,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Trung tâm điều khiển"
+msgstr "Thanh menu"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5697,12 +5714,12 @@ msgstr "Ngôn ngữ & Vùng"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Cài đặt màn hình khóa"
+msgstr "Màn hình khóa"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Mục đăng nhập & Phần mở rộng"
+msgstr "Mục đăng nhập"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6471,6 +6488,10 @@ msgstr "Không có chương trình nào dùng cổng"
 msgid "Nothing is running"
 msgstr "Không có gì đang chạy"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Không có tệp nào chứa “{1}”. Văn bản lớn hơn 1 MB chưa được đọc đến cuối"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Hiện Spotlight không biết tệp nào. Có thể tìm mà không cần nó trong Cài đặt, Tệp"
 
@@ -7094,6 +7115,10 @@ msgstr "Chọn tất cả"
 msgid "Zoom"
 msgstr "Thu phóng"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Tìm kiếm cài đặt"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7102,10 +7127,6 @@ msgstr "Bí danh cho {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Gõ rồi nhấn Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Tìm kiếm cài đặt"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

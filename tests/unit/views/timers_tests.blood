@@ -56,6 +56,16 @@ priv fn rows_for(q: str) -> str {
     std.text.join([r.title.clone() for r in s.results if !(r.kind is .Fallback)], "|")
 }
 
+test "a timer of more than a day becomes an alarm, and one without end stays none" {
+    let now = at_afternoon().now
+    for (q, hours, name) in [("timer 30 hours", 30i64, ""), ("timer 2 days", 48i64, ""), ("timer 25h tea", 25i64, "tea"), ("2 days timer", 48i64, ""), ("timer 2 weeks sourdough", 336i64, "sourdough")] {
+        let got = asked_long(q, at_afternoon())
+        assert got.len() == 1u64 && got[0].secs == 0 && got[0].ends == now + hours * 3600 && got[0].name == name
+        assert rows_for(q).starts_with("Set Alarm for ")
+    }
+    for q in ["timer 24 hours", "timer 3 months", "timer 9000 hours", "timer 999999999", "timer", "timer 10 min"] { assert asked_long(q, at_afternoon()).len() == 0u64 }
+}
+
 test "a length alone offers a timer, below everything that is found" {
     assert rows_for("10 min") == "Start 10 Minute Timer" && rows_for("1h") == "Start 1 Hour Timer" && rows_for("90 min") == "1 hour 30 minutes|Start 1 Hour 30 Minute Timer"
     assert rows_for("12 hour") == "Start 12 Hour Timer" && rows_for("24 hour") == "24 Hour Wallpaper|1 day"

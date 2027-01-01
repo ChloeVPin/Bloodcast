@@ -212,6 +212,56 @@ test "notes are read from the folder, without what is none" {
     }
 }
 
+test "notes in folders are read too, also behind a link, and go by their name alone" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes/work/.obsidian")
+        let _ = try std.sys.Fs.make_dir_all("$dir/vault")
+        for file in ["notes/work/Ideas.md", "notes/work/.obsidian/Hidden.md", "vault/Trip.md"] { let _ = try std.sys.write_text("$dir/$file", "") }
+        let _ = try std.sys.Fs.symlink("$dir/vault", "$dir/notes/mine")
+        let all = read_notes(dir)
+        tmp.close_quiet()
+        all.sort_by { a, b => a.title.cmp(b.title) }
+        assert std.text.join(["${n.title} in ${n.file}" for n in all], ", ") == "Ideas in work/Ideas.md, Trip in mine/Trip.md"
+        let .Some(got) = added("add milk to ideas", all) else { assert false }
+        assert got.1.file == "work/Ideas.md"
+    }
+}
+
+test "a notes folder that links back to itself or to its parent shows each note once" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes/work")
+        for file in ["notes/A.md", "notes/work/B.md"] { let _ = try std.sys.write_text("$dir/$file", "hello") }
+        let _ = try std.sys.Fs.symlink("$dir/notes", "$dir/notes/loop")
+        let _ = try std.sys.Fs.symlink("$dir", "$dir/notes/up")
+        let all = read_notes(dir)
+        tmp.close_quiet()
+        all.sort_by { a, b => a.file.cmp(b.file) }
+        assert std.text.join(["${n.file}" for n in all], "|") == "A.md|work/B.md"
+    }
+}
+
+test "a long reading of notes lets the keys through, and goes on where it was" {
+    provide { std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.set_step(std.time.Duration { ns: 1000000 })
+        let dir = "/home/writer/.bloodcast"
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes")
+        for i in 0..40u64 { let _ = try std.sys.write_text("$dir/notes/Note $i.md", "note number $i") }
+        let s = State { own_dir: dir }
+        update(mut s, .SetQuery("number"))
+        let turns: u64 = 0
+        while !s.notes.read && turns < 1000u64 {
+            poll_notes(mut s, true)
+            turns += 1u64
+            assert s.notes.read || (reads_notes(s) && turn_ms(s, true) == 0u64)
+        }
+        assert turns > 1u64 && s.notes.all.len() == 40u64 && !reads_notes(s)
+    }
+}
+
 test "notes in any script can be added to and have links in their lists" {
     let all = [Note { title: name.clone(), text: name.clone(), words: name.clone(), file: "$name.md" } for name in ["покупки", "购物清单"]]
     for name in ["покупки", "购物清单"] {
@@ -317,7 +367,7 @@ test "a note that is a link to a text file is shown" {
 }
 
 test "a folder of notes that is gone or shut is not taken for one without notes" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.Clock.Test } {
         let tmp = std.r#test.TempDir.new()?
         let dir = tmp.path().clone()
         let s = State { own_dir: dir.clone() }

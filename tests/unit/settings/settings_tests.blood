@@ -230,7 +230,7 @@ test "every control on every page, in every state, means something" {
     let s = opened()
     s.problems = ["one\ttab", "two\nlines"]
     let seen: u64 = 0
-    for login in 0..4u64 {
+    for login in 0..5u64 {
         s.pane.login = login
         s.pane.rights = login % 3u64
         s.pane.asked = if login == 0u64 { Option.Some(true) } else { Option.None }
@@ -362,7 +362,7 @@ test "Edit in Settings names the file for the editor, with what is wrong in it" 
     s.pane.page = .Search
     let sent = form(s)
     assert sent.contains("\nC\tpush\tedit_commands\tEdit\t0\t/own/commands.tsv\n")
-    assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\n")
+    assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\tcommands.tsv\t2\n")
 }
 
 test "the palette layout is opt-in and saved by source ID on a Mac" {

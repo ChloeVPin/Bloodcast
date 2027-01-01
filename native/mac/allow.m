@@ -189,7 +189,7 @@ static BloodcastGuide *g_guide;
     // This window never has the keyboard, and macOS would draw a sign of the button itself as if it could not be used.
     BloodcastSign *over = [BloodcastSign imageViewWithImage:[NSImage imageWithSystemSymbolName:sign accessibilityDescription:nil]];
     over.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:12 weight:NSFontWeightSemibold];
-    over.contentTintColor = NSColor.labelColor, over.accessibilityElement = NO;
+    over.contentTintColor = NSColor.labelColor, over.accessibilityElement = over.cell.accessibilityElement = NO;
     over.frame = b.bounds, over.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [b addSubview:over];
     [_page addSubview:b];
@@ -216,7 +216,7 @@ static BloodcastGuide *g_guide;
     _icon.image = [NSWorkspace.sharedWorkspace iconForFile:NSBundle.mainBundle.bundlePath];
     _icon.imageScaling = NSImageScaleProportionallyUpOrDown, _icon.wantsLayer = YES;
     _icon.goes = !bloodcast_added_by_hand() && _what <= ALLOW_DISK;
-    _icon.accessibilityElement = NO;
+    _icon.accessibilityElement = _icon.cell.accessibilityElement = NO;
     [_page addSubview:_icon];
     _title = [self words:15 role:TYPE_LARGE color:NSColor.labelColor];
     _line = [self words:12 role:TYPE_NOTE color:NSColor.secondaryLabelColor];
@@ -255,12 +255,13 @@ static BloodcastGuide *g_guide;
 }
 
 - (void)end {
-    if (g_guide == self) g_guide = nil;
     if (_watch) dispatch_source_cancel(_watch);
     if (_mouse) [NSEvent removeMonitor:_mouse];
-    [_beat invalidate];
-    _watch = nil, _mouse = nil, _beat = nil;
+    [self rest];
+    _watch = nil, _mouse = nil;
     [_panel orderOut:nil];
+    // Last, as it may be all that still holds on to this.
+    if (g_guide == self) g_guide = nil;
 }
 
 #pragma mark What it says
@@ -358,6 +359,10 @@ static BloodcastGuide *g_guide;
         return;
     }
     _ever = true;
+    // It gets no more pictures from a screen that is gone.
+    if (_beat && now - _last > 1) [self rest], [self run];
+    // The button goes up after the last move, or without any.
+    if (_pulls && !(NSEvent.pressedMouseButtons & 1)) [self pulled];
     const bool same = !memcmp(&was.box, &_seen.box, sizeof was.box) && !memcmp(&was.over, &_seen.over, sizeof was.over);
     if (!same || !_panel.visible || !_placed) [self run];
 }
@@ -370,10 +375,14 @@ static BloodcastGuide *g_guide;
     [_beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
+- (void)rest { [_beat invalidate], _beat = nil; }
+
 - (void)step:(CADisplayLink *)l {
     const double dt = _last ? l.timestamp - _last : 1.0 / 60;
     _last = l.timestamp;
     const CGWindowID theirs = _seen.window;
+    // It waits for their window, and only leaves when it is meant to.
+    if (!theirs && !_leaves) return [self rest];
     if (theirs) {
         const void *one = (const void *)(uintptr_t)theirs;
         CFArrayRef ask = CFArrayCreate(NULL, &one, 1, NULL);
@@ -387,7 +396,7 @@ static BloodcastGuide *g_guide;
     }
     AllowBox to = allow_at(_seen.box, _seen.over, [self room]);
     to.x += _pulled.x, to.y += _pulled.y;
-    const double out = _leaves || !theirs ? 0 : 1;
+    const double out = _leaves ? 0 : 1;
     const bool held = NSEvent.pressedMouseButtons & 1, comes = !_panel.visible;
     allow_spring(&_out, out, 240, 26, dt);
     // It swims after their window, but never far behind.
@@ -406,15 +415,13 @@ static BloodcastGuide *g_guide;
         if (comes || !_placed) [_panel orderWindow:NSWindowAbove relativeTo:(NSInteger)_seen.front], _placed = true;
     }
     if (held || !allow_rests(&_out, out, 0.002) || !allow_rests(&_x, to.x, 0.2) || !allow_rests(&_y, to.y, 0.2)) return;
-    [_beat invalidate];
-    _beat = nil;
+    [self rest];
 }
 
 // The user pulls it aside. It keeps that distance to their window.
 - (void)windowWillMove:(NSNotification *)n { (void)n; _pulls = true; }
-- (void)windowDidMove:(NSNotification *)n {
-    (void)n;
-    if (_sets || !_pulls) return;
+- (void)windowDidMove:(NSNotification *)n { (void)n; if (!_sets && _pulls) [self pulled]; }
+- (void)pulled {
     const AllowBox to = allow_at(_seen.box, _seen.over, [self room]);
     const NSPoint is = _panel.frame.origin;
     _pulled = NSMakePoint(is.x - to.x, is.y - to.y);

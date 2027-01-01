@@ -666,11 +666,27 @@ msgstr "No se ha podido crear en {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "No se ha podido escribir en commands.tsv. Revisa ese archivo en {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "No se ha podido cambiar {1} en {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Movido a la papelera"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS no ha dejado que Bloodcast lo mueva a la papelera. Prueba en el Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "No se ha podido mover a la papelera. Prueba desde el gestor de archivos"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -679,19 +695,6 @@ msgstr "Instala Tesseract para leer el texto de las imágenes"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Leyendo el texto…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Movido a la papelera"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS no ha dejado que Bloodcast lo mueva a la papelera. Prueba en el Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "No se ha podido mover a la papelera. Prueba desde el gestor de archivos"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2210,7 +2213,7 @@ msgstr "Parte siguiente"
 msgid "Folders"
 msgstr "Carpetas"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2886,6 +2889,11 @@ msgstr "Volver"
 #, fuzzy
 msgid "Recent"
 msgstr "Recientes"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Archivos, los primeros {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3649,7 +3657,7 @@ msgid "Noted: {1}"
 msgstr "Anotado: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3749,7 +3757,7 @@ msgstr "Idioma"
 #. The page of System Settings
 #, fuzzy
 msgid "Appearance"
-msgstr "Apariencia"
+msgstr "Aspecto"
 
 #, fuzzy
 msgid "Search the web with"
@@ -3772,370 +3780,40 @@ msgstr "¿Algo no funciona?"
 msgid "Bloodcast Settings"
 msgstr "Ajustes de Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Vaciar papelera"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "¿Vaciar la papelera definitivamente?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Borrar historial del portapapeles"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "¿Borrar todo el historial del portapapeles?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Continuar"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Reiniciar"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Salir"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "¿Salir de {1} sin guardar?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "¿Reiniciar {1} sin guardar?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Unirse a la llamada"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Ver contenido"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Abrir en el terminal"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Vista rápida"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Vista previa"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Copiar texto de la imagen"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Mover a"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Copiar en"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Copiar rutas"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Pegar como texto sin formato"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Copiar como texto sin formato"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Pegar"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Generar otro"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Copiar enlace"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Copiar comando"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Abrir localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Copiar ID de proceso"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Forzar salida"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "¿Forzar la salida de {1} ahora?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Añadir 1 minuto"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Añadir 5 minutos"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Volver a empezar"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Pegar como"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Copiar como"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Abrir enlace"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Activar el pegado"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Quitar de Favoritos"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Añadir a Favoritos"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Olvidar uso anterior"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Ocultar de la búsqueda"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Eliminar del historial"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Borrar historial"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Editar"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Editar commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Completar"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Ocultar"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Ir a la ventana"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Abrir en Calendario"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Abrir en {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Detener"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Ajustar"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Iniciar"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Consultar"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Buscar"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Elegir"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Permitir"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Conectar"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Probar"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Obtener"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Pegar en {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Copiar todo"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Ejecutar en el terminal"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Editar script"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Eliminado"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Olvidado"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "¿Borrar todo menos las copias fijadas?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Historial borrado"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Uso anterior olvidado"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Imagen {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} no se ha abierto"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” ha fallado. Revisa Ajustes del Sistema, Privacidad y seguridad, Automatización"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” ha fallado. Puede que este escritorio no lo ofrezca"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” no ha terminado. Ábrelo en Atajos para ver por qué"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” ha fallado con el código de salida {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Imagen {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4168,6 +3846,11 @@ msgstr "Nadie responde de este dispositivo. ¿Es tuyo?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "¿Quieres contactar con esta dirección?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Permitir"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4224,11 +3907,26 @@ msgstr "Evitar el reposo durante {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Evitar el reposo hasta las {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Salir"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Reiniciar"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Reiniciar {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Ocultar"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4401,6 +4099,11 @@ msgstr "Se ha copiado el resultado de “{1}”"
 msgid "Force Stop"
 msgstr "Forzar detención"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Detener"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4533,6 +4236,16 @@ msgstr "Deteniendo {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} no se puede detener desde aquí"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Ver contenido"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Abrir en el terminal"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4597,6 +4310,16 @@ msgstr "Base64 descodificado"
 #, fuzzy
 msgid "Hex"
 msgstr "Hexadecimal"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Pegar como"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Copiar como"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4680,6 +4403,293 @@ msgstr "Nuevo correo"
 msgid "Web address"
 msgstr "Dirección web"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Unirse a la llamada"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Vista rápida"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Vista previa"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Copiar texto de la imagen"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Mover a"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Copiar en"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Copiar rutas"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Pegar como texto sin formato"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Copiar como texto sin formato"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Pegar"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Generar otro"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Copiar enlace"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Copiar comando"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Abrir localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Copiar ID de proceso"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Forzar salida"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "¿Forzar la salida de {1} ahora?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Añadir 1 minuto"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Añadir 5 minutos"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Volver a empezar"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Abrir enlace"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Activar el pegado"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Quitar de Favoritos"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Añadir a Favoritos"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Olvidar uso anterior"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Ocultar de la búsqueda"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Eliminar del historial"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Borrar historial"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Editar"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Editar commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Completar"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Ir a la ventana"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Abrir en Calendario"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Abrir en {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Ajustar"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Iniciar"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Consultar"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Buscar"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Elegir"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Conectar"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Probar"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Obtener"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Pegar en {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Copiar todo"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Ejecutar en el terminal"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Editar script"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Vaciar papelera"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "¿Vaciar la papelera definitivamente?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Borrar historial del portapapeles"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "¿Borrar todo el historial del portapapeles?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Continuar"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "¿Salir de {1} sin guardar?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "¿Reiniciar {1} sin guardar?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Eliminado"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Olvidado"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "¿Borrar todo menos las copias fijadas?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Historial borrado"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Uso anterior olvidado"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4722,6 +4732,19 @@ msgstr "Pulsa un atajo"
 msgid "Record"
 msgstr "Grabar"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” ya encuentra {2}. Elige otro alias"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Se han restablecido los valores por defecto. {1} lo deshace"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Otra app ha pasado a primer plano, así que no se ha cambiado nada. Si usa ese atajo, cámbialo en ella y vuelve a grabarlo"
@@ -4737,17 +4760,6 @@ msgstr "Mantén pulsada también Ctrl, Alt o Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Usa una letra, un número, una flecha, Espacio o una tecla de F1 a F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Se han restablecido los valores por defecto. {1} lo deshace"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” ya encuentra {2}. Elige otro alias"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4926,6 +4938,11 @@ msgstr "Desactivado hasta que macOS lo permita, como las ventanas y las teclas m
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Intro solo copia hasta que tu escritorio lo permita"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Mueve Bloodcast a la carpeta Aplicaciones y ábrelo desde allí"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5550,12 +5567,12 @@ msgstr "{1}, usuario"
 msgid "{1}, and {2} more"
 msgstr "{1} y {2} más"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "No se puede leer la carpeta de fragmentos"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5596,7 +5613,7 @@ msgstr "Escritorio"
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, as deep as `Autodesk/AutoCAD 2027`. Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
 msgid "Movies"
-msgstr "Películas"
+msgstr "Vídeos"
 
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, as deep as `Autodesk/AutoCAD 2027`. Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
@@ -5668,7 +5685,7 @@ msgstr "Apagar equipo"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "Acerca de este Mac"
+msgstr "Información"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5678,7 +5695,7 @@ msgstr "Accesibilidad"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop y Handoff"
+msgstr "AirDrop y Continuidad"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5698,7 +5715,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Centro de control"
+msgstr "Barra de menús"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5737,12 +5754,12 @@ msgstr "Idioma y región"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Ajustes de la pantalla de bloqueo"
+msgstr "Pantalla de bloqueo"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Ítems de inicio y extensiones"
+msgstr "Ítems de inicio"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6515,6 +6532,10 @@ msgstr "Nada escucha en ningún puerto"
 msgid "Nothing is running"
 msgstr "No hay nada en ejecución"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Ningún archivo contiene “{1}”. Los textos de más de 1 MB no se han leído hasta el final"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight no conoce ningún archivo ahora mismo. En Ajustes, Archivos se puede buscar sin él"
 
@@ -7138,6 +7159,10 @@ msgstr "Seleccionar todo"
 msgid "Zoom"
 msgstr "Zoom"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Buscar ajustes"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7146,10 +7171,6 @@ msgstr "Alias de {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Escríbelo y pulsa Retorno"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Buscar ajustes"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

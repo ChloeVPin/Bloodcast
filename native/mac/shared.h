@@ -35,6 +35,8 @@ NSData *bloodcast_sharp_icon(NSImage *icon, size_t side);
 // The name that macOS shows for an app, see kept.m, and the file that this process was started from.
 NSString *bloodcast_shown_name(NSString *path);
 const char *bloodcast_self_path(void);
+// Whether macOS runs the app at `bundle` from a place that will be another one the next time, see one.m.
+bool bloodcast_made_up_place(NSURL *bundle);
 NSWindow *bloodcast_palette_window(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
@@ -120,6 +122,10 @@ bool bloodcast_clipboard_lent(void);
 int64_t bloodcast_lent_stamp(void);
 // Marks what was put back on the clipboard: with the change count it got, and the stamp it had.
 extern NSPasteboardType const BloodcastPutBack;
+// Whether something that was started still goes on, went wrong untold, or is being told.
+bool bloodcast_under_way(void);
+// Takes the menu away from the icon in the menu bar.
+void bloodcast_drop_icon_menu(void);
 // Copied pictures, for the hand-over to a fresh Bloodcast.
 NSData *bloodcast_pictures_packed(void);
 void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len);

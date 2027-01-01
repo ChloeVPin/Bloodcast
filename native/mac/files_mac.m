@@ -15,7 +15,9 @@
 // Spotlight stops at this many matches on the whole Mac, and only then leaves out those outside the place that
 // is searched. So it is far above what is needed, and the newest come first.
 static const CFIndex kGather = 50000;
-static const NSUInteger kListed = 90, kShots = 3000;
+static const NSUInteger kShots = 3000;
+// One more than are shown, which tells that there are more: `MOST_FILES` in `look.blood`.
+static const NSUInteger kListed = 91;
 // A letter or two is in nearly every name, so words shorter than this have to start one.
 static const NSUInteger kShort = 3;
 
@@ -319,11 +321,12 @@ static bool spotlight_knows(NSString *place) {
 }
 
 static NSString *refused_folder(int as);
+static bool was_cut_short(void);
 
 // Hands over what was found, or why there is nothing, unless something newer than `mine` was asked for.
 static void hand_over(NSArray<NSString *> *asked, NSArray<NSString *> *lines, uint64_t mine) {
     if (!lines.count) {
-        NSString *why = [asked[3] hasSuffix:@"o"] ? refused_folder(EPERM) : spotlight_knows(NSHomeDirectory()) ? nil : @"spotlight";
+        NSString *why = [asked[3] hasSuffix:@"o"] ? refused_folder(EPERM) ?: [asked[1] isEqualToString:@"w"] && was_cut_short() ? @"long" : nil : spotlight_knows(NSHomeDirectory()) ? nil : @"spotlight";
         if (why) lines = @[[@"?\t" stringByAppendingString:why]];
     }
     NSString *all = [[@[[asked componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
@@ -357,7 +360,7 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
 }
 
 // Writes what was found, once: a line with the request, its parts separated by tabs, then for each file its path,
-// kind, time and size. When there is none, "?" and why: "spotlight" or the folder that macOS guards. Returns the length, or 0 while there is nothing new. When `out` is too small it only
+// kind, time and size. When there is none, "?" and why: "spotlight", the folder that macOS guards, or "long" when texts were not read to their end. Returns the length, or 0 while there is nothing new. When `out` is too small it only
 // returns the length.
 uint64_t bloodcast_found(uint8_t *out, size_t cap) {
     if (!g_found) return 0;
@@ -405,6 +408,8 @@ static NSArray<NSString *> *lines_in(VNImageRequestHandler *picture, BOOL correc
 }
 
 #include "own_inside.inc"
+
+static bool was_cut_short(void) { return g_cut_short; }
 
 uint64_t bloodcast_reader(void) {
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
@@ -685,16 +690,9 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
         size_t need = (size_t)lround(w * scale) * (size_t)lround(h * scale) * 4;
         if (!n || need > cap) return 2;
         memset(out, 0, need);
-        if ([n hasPrefix:@"#"]) {
-            NSData *d = g_pictures[@([n substringFromIndex:1].longLongValue)];
-            CGImageSourceRef s = d ? CGImageSourceCreateWithData((__bridge CFDataRef)d, NULL) : NULL;
-            CGImageRef i = s ? CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @(MAX(w, h) * scale)}) : NULL;
-            if (s) CFRelease(s);
-            if (!i) return 2;
-            fill_thumb(i, w, h, scale, radius, out);
-            CGImageRelease(i);
-            return 1;
-        }
+        NSNumber *copy = [n hasPrefix:@"#"] ? @([n substringFromIndex:1].longLongValue) : nil;
+        NSData *d = copy ? g_pictures[copy] : nil;
+        if (copy && !d) return 2;
         NSString *key = [NSString stringWithFormat:@"%.0f %.0f %.1f %@", w, h, scale, n];
         if (!g_thumbs) { g_thumbs = [NSMutableDictionary dictionary]; g_making = [NSMutableSet set]; }
         id done = g_thumbs[key];
@@ -706,17 +704,30 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
         }
         if ([g_making containsObject:key]) return 0;
         [g_making addObject:key];
-        QLThumbnailGenerationRequest *ask = [[QLThumbnailGenerationRequest alloc] initWithFileAtURL:[NSURL fileURLWithPath:n] size:CGSizeMake(w, h) scale:scale representationTypes:QLThumbnailGenerationRequestRepresentationTypeThumbnail];
-        [QLThumbnailGenerator.sharedGenerator generateBestRepresentationForRequest:ask completionHandler:^(QLThumbnailRepresentation *made, NSError *error) {
-            (void)error;
-            id image = made.CGImage ? (__bridge id)made.CGImage : NSNull.null;
+        void (^take)(id) = ^(id image) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [g_making removeObject:key];
                 // Those that scrolled away before they were done are nobody's any more.
                 if (g_thumbs.count > 40) [g_thumbs removeAllObjects];
-                g_thumbs[key] = image;
+                if (!copy || g_pictures[copy]) g_thumbs[key] = image ?: NSNull.null;
                 bloodcast_wake_loop();
             });
+        };
+        if (copy) {
+            // One after the other: a large one takes half a second and hundreds of megabytes.
+            static dispatch_queue_t line;
+            if (!line) line = dispatch_queue_create("copied pictures", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL, QOS_CLASS_USER_INITIATED, 0));
+            dispatch_async(line, ^{
+                CGImageSourceRef s = CGImageSourceCreateWithData((__bridge CFDataRef)d, NULL);
+                take(s ? CFBridgingRelease(CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @(MAX(w, h) * scale)})) : nil);
+                if (s) CFRelease(s);
+            });
+            return 0;
+        }
+        QLThumbnailGenerationRequest *ask = [[QLThumbnailGenerationRequest alloc] initWithFileAtURL:[NSURL fileURLWithPath:n] size:CGSizeMake(w, h) scale:scale representationTypes:QLThumbnailGenerationRequestRepresentationTypeThumbnail];
+        [QLThumbnailGenerator.sharedGenerator generateBestRepresentationForRequest:ask completionHandler:^(QLThumbnailRepresentation *made, NSError *error) {
+            (void)error;
+            take((__bridge id)made.CGImage);
         }];
         return 0;
     }

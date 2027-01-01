@@ -44,7 +44,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 
 | File | Holds |
 |---|---|
-| `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
+| `palette.blood` | `State`, `Msg` and the pure `update` function |
+| `layout.blood` | The sizes that hold in every view, where the rows are, and scrolling |
+| `choosing.blood` | What happens when a result is chosen, before anything is carried out |
+| `row_actions.blood`, `row_menu.blood` | What can be done with a result, and in which words; the menu that lists it, and the questions |
 | `modes.blood` | The views of the palette: what they are called, and how Tab goes through them |
 | `results.blood` | What matches a query, in which order |
 | `handing.blood` | “Use In”: what of a row can be handed on, who can take it, and the way back through the steps |
@@ -74,6 +77,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
 | `states.blood` | What is to be on or off, such as `wifi off` |
 | `pinyin.blood` | Chinese names by how they are read |
+| `romaji.blood` | Japanese names by how they are read |
 
 ### src/answers
 
@@ -91,7 +95,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `mixed.blood` | Mixed numbers: `3 1/2` and `3½` |
 | `paper.blood`, `ratios.blood` | Sheets of paper and pixels at the resolution of a print; the shape of a picture and how steep a slope is |
 | `money_sums.blood` | Sums of amounts whose currency is a code or a word |
-| `dates.blood`, `clock_words.blood`, `weeks.blood`, `day_counts.blood`, `ages.blood`, `easter.blood`, `feasts.blood`, `zones.blood`, `zone_words.blood`, `zone_rules.blood` | Days and times; the time of day in words; weeks by their number; how many days, weeks and Mondays there are; ages; both Easters; holidays by the moon; time zones; places and hours in more words; their rules, which `scripts/make-zones.py` writes |
+| `dates.blood`, `day_words.blood`, `moments.blood`, `clock_words.blood`, `weeks.blood`, `day_counts.blood`, `ages.blood`, `easter.blood`, `feasts.blood`, `zones.blood`, `zone_words.blood`, `zone_rules.blood` | Days and times; reading a day; the moments that a timer can mean; the time of day in words; weeks by their number; how many days, weeks and Mondays there are; ages; both Easters; holidays by the moon; time zones; places and hours in more words; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood`, `money_words.blood` | Currencies: reading a question, getting the rates once a day, keeping them; the words of amounts and exchanges |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
@@ -229,13 +233,16 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
-| `native/mac/settings_mac.m` | The settings window, in AppKit |
+| `native/mac/settings_mac.m`, `native/mac/settings_page.m` | The settings window, in AppKit; what stands on its pages |
+| `native/mac/settings_flow.m` | How the search turns into that window, and back |
 | `native/mac/settings_way.inc` | Holding the arrow for Back in it, which lists the way |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
 | `native/mac/stage.m`, `native/mac/mark.m` | The pictures in Settings, and the choices side by side; the bolt in About |
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/look.m` | The look the user chose in System Settings: color, icons and glass, and the tiles in Settings that have the color |
 | `native/mac/allow.m`, `native/mac/allow_scene.m`, `native/mac/allow_place.h` | The guide that floats at System Settings while you allow something; its moving pictures; where it goes and which step it shows |
+| `native/mac/rest.m`, `native/mac/menus.m` | Bloodcast without a window, and handing over to the one started anew; the icon and the rows in the menu bar |
+| `native/mac/one.m` | One Bloodcast at a time: a newer one, or one from Applications, takes the place of the one that runs |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `native/mac/glass.m` | The glass of the search: its controls, the edge where rows fade, its size as a bar or a window, and the list and the bubbles that melt into a bar |
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
@@ -279,7 +286,7 @@ by their numbers.
 
 ## Guides
 
-One system of lines holds in every view, and `palette.blood` and `view.blood` name them: `EDGE`, `INSET`, `ROW_PAD`, `TITLE_X`.
+One system of lines holds in every view, and `layout.blood` and `view.blood` name them: `EDGE`, `INSET`, `ROW_PAD`, `TITLE_X`.
 The guides show whether it does. They measure what is drawn: letters by their font, pictures by their pixels. Quiet lines join what
 stands at one place. What only nearly does is loud, with the distance in points.
 

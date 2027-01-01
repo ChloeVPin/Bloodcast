@@ -1,162 +1,8 @@
-/// State, the list layout and the pure update function. Everything here is UI-free: tests drive
+/// State and the pure update function. Everything here is UI-free: tests drive
 /// `update` directly, the views only draw `State`, and the main loop does what `update` asks for.
 namespace bloodcast
 
-pub const WIN_W: f32 = 760.0
-pub const WIN_H: f32 = 500.0
-pub const HEADER_H: f32 = 56.0
-/// The one margin: rows, the sheet, the menu and the controls all end on the same line.
-pub const EDGE: f32 = 10.0
-/// All that can be read begins this far from the left of the window, and ends as far from its right: icons, labels, emoji,
-/// words, and the round button. The film in `native/opening.inc` has the same.
-pub const INSET: f32 = 24.0
-/// The same within what begins or ends at the margin: a row, the sheet beside the list, a menu, a pill at the bottom.
-pub const ROW_PAD: f32 = INSET - EDGE
-/// The round button that opens the menu of a result.
-pub const MORE_D: f32 = 24.0
-/// What can be clicked for it at the end of the selected row: as tall as the row and out to its edge.
-pub const MORE_W: f32 = 5.0 + MORE_D + ROW_PAD
-pub const MENU_W: f32 = 248.0
-/// The same in a language whose words need more.
-pub const MENU_WIDER: f32 = 304.0
-pub const MENU_PAD: f32 = 6.0
-/// The title. With the edge above it, it is as tall as a row, so that no choice lies over the button.
-pub const MENU_HEAD_H: f32 = ROW_H - ROW_GAP - MENU_PAD
-pub const MENU_ROW_H: f32 = 30.0
-/// A line between two groups of a menu, with the room around it.
-pub const MENU_APART_H: f32 = 11.0
-/// The strip at the bottom while controls stand in it. No row can be chosen there.
-pub const FOOTER_H: f32 = 52.0
-/// Over how much of the top the rows fade once some are scrolled away, and how much further than the margin at the bottom
-/// while more follow.
-pub const TOP_FADE: f32 = 28.0
-pub const MORE_FADE: f32 = 18.0
-/// From one row to the next. The last `ROW_GAP` of it stays empty, so that the selected row and the
-/// one under the pointer never touch.
-pub const ROW_H: f32 = 38.0
-pub const ROW_GAP: f32 = 4.0
-/// Lines that a command printed belong together.
-pub const LINE_H: f32 = 28.0
-/// The answer stands on a card of its own.
-pub const ANSWER_H: f32 = 76.0
-/// The list column's width when a preview pane sits beside it.
-pub const NARROW_W: f32 = 320.0
-pub const FIRST_SECTION_H: f32 = 28.0
-pub const SECTION_H: f32 = 34.0
-/// The list's height: it runs on beneath the footer glass, down to the panel's edge.
-pub const LIST_H: f32 = WIN_H - HEADER_H
-/// Pictures stand three to a line. A tile holds the picture, and under it a line with its name and the key.
-pub const TILES: u64 = 3
-pub const TILE_W: f32 = 236.0
-pub const TILE_GAP: f32 = 8.0
-/// Around the picture and its line. The picture is what stands at `INSET`, and the tile reaches further out.
-pub const TILE_PAD: f32 = 6.0
-/// What can be clicked for the menu at the end of a tile's line.
-pub const TILE_MORE_W: f32 = 5.0 + MORE_D + TILE_PAD
-pub const TILE_PIC_H: f32 = 136.0
-pub const TILE_FOOT_H: f32 = 32.0
-pub const TILE_H: f32 = TILE_PAD + TILE_PIC_H + TILE_FOOT_H + ROW_GAP
-
-/// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
-pub const OVERSCAN: f32 = 380.0
 pub const HOTKEY_ID: u32 = 1u32
-
-/// What choosing a menu row does.
-@derive(Eq)
-pub enum MenuAct {
-    Close
-    Run(Action)
-    ToggleFavorite
-    /// Change places with the favorite or pinned copy before this one, or with 1 the one after it.
-    Order(i64)
-    Forget
-    LeaveOut
-    /// By what it is: the list can move while the menu is open.
-    DeleteClip { text: str, image: u64, files: bool }
-    AskClear
-    ClearClips
-    /// Show only one kind of thing, see `filters`.
-    Only(str)
-    Filters(u64)
-    /// Go to a view.
-    View(Mode)
-    /// Go back to one of `log_stops`.
-    Stop(Stop)
-    /// Ask which app to open a file with.
-    OpenWith(str)
-    Peek
-    /// List what is in the folder at this path.
-    LookInside(str)
-    /// Ask for the skin tone of emoji, and use the one with this number.
-    AskTone
-    Tone(u64)
-    /// Ask what to turn a text into, and use what it becomes.
-    AskRecast
-    Recast(Recast)
-    /// Show the boxes of a note, and tick this one or take its tick away.
-    AskTick
-    /// The box in this line of a note, and how many lines before it read the same.
-    Tick { line: str, nth: u64 }
-    /// List what can take it, see handing.blood.
-    UseIn
-    /// Make up another password, number or whatever it is.
-    Another
-    /// Give the timer with this number that many more seconds, or with 0 all of its time again.
-    MoreTime { id: i64, secs: i64 }
-    /// Copy what the stopwatch shows by then, or take it off.
-    CopyWatch
-    ResetWatch
-    /// Do not remember this command any more.
-    ForgetLine(str)
-    /// Ask `question` before this row does what it says.
-    AskFirst { question: str, act: Action }
-}
-
-pub struct MenuItem {
-    pub label: str
-    pub act: MenuAct
-    /// Its shortcut, shown at the right.
-    pub hint: str = ""
-    pub danger: bool = false
-    /// A line sets it off from the row above.
-    pub apart: bool = false
-}
-
-/// The one popover: item actions, or a confirmation.
-pub struct Menu {
-    pub open: bool = false
-    pub title: str = ""
-    pub items: Vec<MenuItem> = []
-    /// The shortcut that opens it, beside the title.
-    pub keys: str = "⌘K"
-    pub sel: u64 = 0
-    /// The result it is about. The list can move while the menu is open.
-    pub about: Option<ResultItem> = Option.None
-    /// The letters typed to find an action.
-    pub typed: str = ""
-    /// It asks a question, which letters must not answer.
-    pub asks: bool = false
-    /// It is part of the bar, see drop.blood, and so new that a click beside it is still the one that opened it.
-    pub drops: bool = false
-    pub fresh: bool = false
-    /// Its top left corner in the window, and the right click that opened it, if one did.
-    pub x: f32 = 0.0
-    pub y: f32 = 0.0
-    pub from: Option<(f32, f32)> = Option.None
-}
-
-/// What a menu grows out of, and shrinks back into: the button at the end of the row, or what else opened it. Then the
-/// menu as it was last, which is still on its way back once it closed.
-@derive(Copy)
-pub struct Root {
-    pub x: f32 = 0.0
-    pub y: f32 = 0.0
-    pub filter: bool = false
-    pub button: bool = false
-    pub menu_x: f32 = 0.0
-    pub menu_y: f32 = 0.0
-    pub menu_h: f32 = 0.0
-}
 
 /// Where the pointer was first seen since a key was last used, and whether it has left there: from then on
 /// it selects.
@@ -178,6 +24,7 @@ pub struct State {
     /// What is typed in the English that answers are read from, see `as_asked`.
     pub asked: str = ""
     pub pinyin: Pinyin = Pinyin {}
+    pub romaji: Romaji = Romaji {}
     /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
     pub composing: bool = false
     /// The cursor is before the end of the query, or some of it is marked.
@@ -591,82 +438,6 @@ pub fn stay(mut s: State) {
     s.want_paste = false
 }
 
-/// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if is_grid(s) { s.mode.grid().beyond } else { OVERSCAN }) }
-
-/// The results `first..end` that are in the viewport or at most `margin` away from it.
-pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
-    let first = s.results.len()
-    let end = first
-    let y: f32 = 0.0
-    for i in 0..s.results.len() {
-        let top = y
-        y += section_height(s, i) + item_height(s, i)
-        if y >= s.scroll - margin && first == s.results.len() { first = i }
-        if top > s.scroll + LIST_H + margin {
-            end = i
-            break
-        }
-    }
-    // A line is drawn whole.
-    if is_grid(s) && first < s.results.len() { first -= s.results[first].col }
-    (first, end)
-}
-
-/// How much room the list leaves at the bottom. Without controls there, the rows go down to the edge.
-pub fn foot_h(s: State) -> f32 { if shows_hints(s) || newer_version(s).len() > 0u64 { FOOTER_H } else { EDGE } }
-
-/// How much of the bottom belongs to controls, for clicks. A message lies over the rows for a moment, and moves none.
-pub fn strip_h(s: State) -> f32 { if s.status.len() > 0u64 || foot_h(s) == FOOTER_H { FOOTER_H } else { 0.0 } }
-
-/// Whether there is anything to scroll through, and how tall it is.
-pub fn has_list(s: State) -> bool { s.results.len() > 0u64 || (is_reading(s) && s.log.page.lines.len() > 0u64) }
-pub fn list_end(s: State) -> f32 { if is_reading(s) { s.log.page.tall } else { item_top(s, s.results.len()) } }
-
-/// Keep the selection inside the results and the scroll inside the list.
-pub fn normalize(mut s: State) {
-    let n = s.results.len()
-    skip_offers(mut s)
-    if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
-    let most = list_end(s) + foot_h(s) - LIST_H
-    if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
-}
-
-pub fn scroll_to(mut s: State, y: f32) {
-    // The list jumps under the highlight, which then stands still on screen.
-    if y != s.scroll { s.rows += 1 }
-    s.scroll = y
-    s.scroll_push = true
-}
-
-/// Scroll just enough to show the selected row, with its header, clear of the footer and of where rows fade.
-pub fn reveal_selection(mut s: State) {
-    if s.results.len() == 0u64 { return }
-    let top = item_top(s, s.sel)
-    let bottom = top + section_height(s, s.sel) + cell_height(s, s.sel)
-    let room = LIST_H - foot_h(s)
-    let under = if foot_h(s) == FOOTER_H { 0.0 } else { MORE_FADE }
-    let most = item_top(s, s.results.len()) - room
-    if top < s.scroll + TOP_FADE && s.scroll > 0.0 {
-        scroll_to(mut s, std.f32.max(0.0, top - TOP_FADE))
-    } else if bottom > s.scroll + room - under && s.scroll < most {
-        scroll_to(mut s, std.f32.min(most, bottom - room + under))
-    }
-}
-
-/// Whether any of row `i` can be seen above the footer, and so clicked.
-priv fn row_in_view(s: State, i: u64) -> bool {
-    let top = item_top(s, i) + section_height(s, i)
-    top + cell_height(s, i) - ROW_GAP > s.scroll && top < s.scroll + LIST_H - foot_h(s)
-}
-
-/// Whether the middle of the selected row can be seen above the footer.
-pub fn selection_in_view(s: State) -> bool {
-    if s.sel >= s.results.len() { return false }
-    let middle = item_top(s, s.sel) + section_height(s, s.sel) + cell_height(s, s.sel) / 2.0
-    middle >= s.scroll && middle <= s.scroll + LIST_H - foot_h(s)
-}
-
 /// Rebuild for a new query or mode, starting again from the top.
 fn restart(mut s: State) {
     s.sel = 0
@@ -720,163 +491,6 @@ fn enter(mut s: State, m: Mode) {
 /// Whether the arrow in front of the search leads anywhere.
 pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) || can_go_back(s) }
 
-fn close_menu(mut s: State) {
-    s.root.menu_x = s.menu.x
-    s.root.menu_y = s.menu.y
-    s.root.menu_h = menu_height(s.menu)
-    s.menu = Menu {}
-    s.pointer = Pointer {}
-}
-
-/// What Return does with `item`, for a question: a command that asks for more first is still run in the end.
-priv fn plain_label(s: State, item: ResultItem) -> str {
-    if asks_first(s, item) { "Run" } else { primary_label(s, item) }
-}
-
-/// Whether Return on `item` asks for something before anything happens.
-priv fn asks_first(s: State, item: ResultItem) -> bool {
-    match item.kind {
-        .Command => item.action is .Ask(_) | .AllowPaste | .Allow(_)
-        .Snippet => if s.snippets.get_view(item.source) is .Some(n) { n.asks } else { false }
-        _ => false
-    }
-}
-
-priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
-    let title = item.title.clone()
-    s.pointer = Pointer {}
-    s.menu = Menu {
-        open: true
-        asks: true
-        about: .Some(item.clone())
-        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if title == "Clear Clipboard History" { "Clear all clipboard history?" } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
-        items: [
-            MenuItem { label: "Cancel", act: .Close }
-            MenuItem { label: if item.kind is .Command | .Fallback | .Process | .Timer { if asks_first(s, item) { "Go On" } else { primary_label(s, item) } } else { title.clone() }, act: .Run(action_of(s, item)), danger: true }
-        ]
-    }
-    place_menu(mut s, from)
-}
-
-/// Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-pub fn ask_to_end(mut s: State, path: str, name: str, anew: bool) {
-    let verb = if anew { "Restart" } else { "Quit" }
-    s.pointer = Pointer {}
-    s.menu = Menu {
-        open: true, asks: true, title: "$verb $name without saving?"
-        items: [MenuItem { label: "Cancel", act: .Close }, MenuItem { label: "$verb $name", act: .Run(.EndApp { path: path.clone(), anew }), danger: true }]
-    }
-    place_menu(mut s, .None)
-    s.dirty = true
-}
-
-/// Where row `index` of a menu starts, below the menu's top edge.
-pub fn menu_row_top(m: Menu, index: u64) -> f32 {
-    let y = MENU_PAD + MENU_HEAD_H
-    for i in 0..m.items.len() {
-        if m.items[i].apart { y += MENU_APART_H }
-        if i == index { break }
-        y += MENU_ROW_H
-    }
-    y
-}
-
-/// How tall an open menu is drawn.
-pub fn menu_height(m: Menu) -> f32 {
-    let h = MENU_HEAD_H + 2.0 * MENU_PAD
-    for item in m.items { h += MENU_ROW_H + if item.apart { MENU_APART_H } else { 0.0 } }
-    h
-}
-
-/// Where the round button of the selected result is. An emoji has none, and stands for it.
-pub fn more_place(s: State) -> Root {
-    let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
-    let tall = cell_height(s, s.sel) - ROW_GAP
-    if is_grid(s) {
-        let g = s.mode.grid()
-        let left = tile_x(g, s.results[s.sel].col)
-        if !(s.mode is .Screenshots | .Extension) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
-        return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
-    }
-    let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
-    Root { x: width - INSET - MORE_D, y: top + (tall - MORE_D) / 2.0, button: true }
-}
-
-/// How wide a menu is.
-pub fn menu_w(s: State) -> f32 {
-    if s.mode is .Market && s.menu.asks { return if s.tongue.wide { 440.0 } else { 360.0 } }
-    if s.tongue.wide { MENU_WIDER } else { MENU_W }
-}
-
-/// Put the open menu at the pointer, or else at the selected row: over the button that it grows out of, above
-/// the row where there is no room below, and beside the list in a view. No choice is ever under the pointer, only the
-/// title, so that a second click by mistake chooses nothing.
-fn place_menu(mut s: State, from: Option<(f32, f32)>) {
-    s.menus += 1
-    let lowest = WIN_H - EDGE - menu_height(s.menu)
-    let x = WIN_W - EDGE - menu_w(s)
-    let y = lowest
-    if from is .Some(p) {
-        x = if p.0 + 2.0 + menu_w(s) <= WIN_W - EDGE { p.0 + 2.0 } else { p.0 - 2.0 - menu_w(s) }
-        y = p.1
-        s.root = Root { x: p.0 - MORE_D / 2.0, y: p.1 - MORE_D / 2.0 }
-    } else if s.sel < s.results.len() {
-        let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
-        let bottom = top + cell_height(s, s.sel) - ROW_GAP
-        let above = top - ROW_GAP - menu_height(s.menu)
-        // A taller row has the pointer lower than the title reaches.
-        y = if bottom - top <= ROW_H - ROW_GAP { top } else { bottom + ROW_GAP }
-        s.root = more_place(s)
-        if s.mode.has_preview() {
-            x = NARROW_W
-            y = top
-        } else if is_grid(s) {
-            // Beside the tile, so that its picture stays in sight.
-            let g = s.mode.grid()
-            let left = tile_x(g, s.results[s.sel].col)
-            x = if left + g.w + 1.0 + menu_w(s) <= WIN_W - EDGE { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
-            // A wide one fits on neither side of the tile in the middle. It ends before the button then.
-            if x < EDGE { x = left + g.w - TILE_MORE_W - 1.0 - menu_w(s) }
-            y = top
-        } else if y > lowest && above >= EDGE {
-            y = above
-        } else if y > lowest {
-            x -= MORE_W + ROW_GAP
-        }
-    }
-    if y > lowest { y = lowest }
-    s.menu.x = x
-    s.menu.y = if y < EDGE { EDGE } else { y }
-    s.menu.from = from
-}
-
-/// Letters typed while a menu is open select an action by its name and never reach the search: `text` is
-/// what the field would hold. What fits no action is ignored.
-priv fn type_in_menu(mut s: State, text: str) {
-    if s.menu.asks { return }
-    if s.menu.drops {
-        type_in_drop(mut s, text)
-        return
-    }
-    if text.len() <= s.query.len() {
-        s.menu.typed = ""
-        return
-    }
-    let same: u64 = 0
-    while same < s.query.len() && s.query.byte(same) == text.byte(same) { same += 1 }
-    let from = text.floor_char_boundary(same)
-    let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
-    for word in ["${s.menu.typed}$added", added.clone()] {
-        if find_filter(mut s, word) { return }
-        // By what it is called here, and then by its English name.
-        let at = s.menu.items.find_index(|m| has_word(plain(word), plain(s.tongue.say(m.label)))) ?? s.menu.items.find_index(|m| has_word(word, m.label)) ?? s.menu.items.len()
-        if at == s.menu.items.len() { continue }
-        s.menu.sel = at
-        s.menu.typed = word.clone()
-        return
-    }
-}
-
 /// How far the pointer goes before it selects. A palette that opens under it, or a shaky hand on the mouse
 /// while typing, changes nothing.
 priv const POINTER_SLACK: f32 = 4.0
@@ -906,256 +520,6 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
         if !s.status_bad { s.status = "" }
     }
     s.dirty = true
-}
-
-/// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
-/// missing a button would open what shows through beside it.
-pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
-    // Below a bar are none, however tall its window is just now.
-    if previewing(s) || is_bar(s) { return .None }
-    let grid = is_grid(s)
-    let g = s.mode.grid()
-    let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
-    if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - strip_h(s) { return .None }
-    let at = y - HEADER_H + s.scroll
-    let top: f32 = 0.0
-    for i in 0..s.results.len() {
-        top += section_height(s, i)
-        if at < top { return .None }
-        if grid {
-            let left = tile_x(g, s.results[i].col)
-            if at < top + g.h - ROW_GAP && x >= left && x < left + g.w { return .Some(i) }
-            top += item_height(s, i)
-            continue
-        }
-        let end = top + item_height(s, i)
-        if at < end { return if at < end - ROW_GAP { .Some(i) } else { .None } }
-        top = end
-    }
-    .None
-}
-
-/// What Cmd+Enter does with `item`: the action people want next.
-priv fn second_action(s: State, item: ResultItem) -> Action {
-    if item.kind is .File { return .Reveal(item.payload.clone()) }
-    if item.kind is .Printed { return .Copy(all_printed(s)) }
-    if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
-    if is_script(item) { return .Edit(script_path(s, item)) }
-    if note_of(s, item) is .Some(n) { return .Copy(n.text) }
-    if event_of(s, item) is .Some(e) { return if e.call.len() > 0u64 { .Open(e.call.clone()) } else { .None } }
-    let main = action_of(s, item)
-    let copy = copying(main)
-    if !(copy is .None) { return copy }
-    if item.kind is .App { return .Reveal(item.payload.clone()) }
-    if is_watch(item) { if s.watch is .Some(w) { return .Copy(watch_text(w, s.now)) } }
-    if !(item.kind is .Command | .Fallback | .Bookmark) { return .None }
-    match main {
-        .Open(what) => if is_dictionary(item) { .None } else { .Copy(what.clone()) }
-        .RunShell(sh) => if runs_shortcut(sh) { open_shortcut(sh.name) } else if sh.typed { .RunInTerminal(sh.command.clone()) } else { .Copy(sh.command.clone()) }
-        .RunInTerminal(line) => .Copy(line.clone())
-        _ => .None
-    }
-}
-
-/// Add rows to a menu, set off from the ones before.
-priv fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
-    if more.len() > 0u64 && items.len() > 0u64 { more[0u64].apart = true }
-    for m in more { items.push(m.clone()) }
-}
-
-/// What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem> {
-    if item.kind is .Market || only_tells(s, item) { return market_actions(s, item) }
-    if item.kind is .Extended { return extended_actions(s, item) }
-    let out: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
-    if pastes_with(main) || (item.kind is .Clipboard && main is .PasteFile(_)) { out.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
-    if main is .Enter(p) { add_setup(mut out, s, p) }
-    if event_of(s, item) is .Some(e) { if e.call.len() > 0u64 { out.push(MenuItem { label: "Join the Call", act: .Run(.Open(e.call.clone())), hint: "⌘↩" }) } }
-    out
-}
-
-/// Open the actions for the selected result, its main action first.
-pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
-    if extension_page(s) { page_menu(mut s, from); return }
-    if only_settings(s) { open_settings_here(mut s); return }
-    if from is .None { reveal_selection(mut s) }
-    if is_showing(s) { printed_menu(mut s, from); return }
-    let .Some(item) = s.results.get_cloned(s.sel) else { return }
-    let main = action_of(s, item)
-    let clip = item.kind is .Clipboard
-    let first = first_actions(s, item, main)
-    if first.len() == 0u64 { return }
-    if item.kind is .File {
-        let path = item.payload.clone()
-        if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
-        if is_folder(s, path) { for row in [MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }, MenuItem { label: "Open in Terminal", act: .Run(shell_in(path, "")) }] { first.push(row.clone()) } }
-        first.push(MenuItem { label: "Open With", act: .OpenWith(path.clone()) })
-        first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
-        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
-        if !(main is .CopyFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(.CopyFile(path.clone())), apart: true }) }
-        if is_picture(path) { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: 0, path: path.clone() }) }) }
-        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path.clone())) })
-        if item.key.len() == 0u64 && !holds_home(s, path) {
-            first.push(MenuItem { label: "Rename", act: .Run(ask_rename(path)), apart: true })
-            first.push(MenuItem { label: "Move to", act: .Run(ask_folder(path, false)) })
-            first.push(MenuItem { label: "Copy to", act: .Run(ask_folder(path, true)) })
-        }
-    }
-    if clip && s.clipboard[item.source].files {
-        let paths = s.clipboard[item.source].text.clone()
-        if selected_file(s).len() > 0u64 {
-            first.push(MenuItem { label: "Open", act: .Run(.Open(paths.clone())), apart: true })
-            first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
-            if is_picture(paths) { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: 0, path: paths.clone() }) }) }
-        }
-        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())) })
-        first.push(MenuItem { label: if paths.contains("\n") { "Copy Paths" } else { "Copy Path" }, act: .Run(.Copy(paths)) })
-    }
-    if clip && s.clipboard[item.source].style != 0u64 {
-        let text = s.clipboard[item.source].text.clone()
-        first.push(if s.can_paste { MenuItem { label: "Paste as Plain Text", act: .Run(.Paste(text)) } } else { MenuItem { label: "Copy as Plain Text", act: .Run(.Copy(text)) } })
-    }
-    if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
-    if item.kind is .Calculator | .Currency {
-        if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
-        if wish_of(s.asked) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
-    }
-    if item.kind is .Emoji { for m in emoji_actions(s, item) { first.push(m.clone()) } }
-    if item.kind is .App {
-        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
-        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
-    }
-    if item.kind is .Command | .Fallback | .Bookmark {
-        match main {
-            .Open(what) => if !is_dictionary(item) { first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" }) }
-            .RunShell(_) | .Ask(_) if is_script(item) => for m in script_actions(s, item) { first.push(m.clone()) }
-            .RunInTerminal(line) => for m in line_actions(line) { first.push(m.clone()) }
-            .RunShell(sh) => for m in if is_apple_shortcut(item) { shortcut_actions(item) } else { shell_actions(s, item, sh) } { first.push(m.clone()) }
-            .ShowRun(run) => if s.jobs.find_index(|j| j.run == run && !j.over) is .Some(at) { first.push(MenuItem { label: stop_label(s.jobs[at]), act: .Run(stop_of(s.jobs[at])), danger: s.jobs[at].stops > 0u64 }) }
-            .Fill(t) => if t.then is .Open | .Run { first.push(MenuItem { label: if t.then is .Run { "Copy Command" } else { "Copy Link" }, act: .Run(copying(main)), hint: "⌘↩" }) }
-            _ => {}
-        }
-    }
-    if item.kind is .Bookmark { if main is .Open(link) { first.push(MenuItem { label: "Save as Link", act: .Run(ask_link(link)) }) } }
-    if project_of(s, item) is .Some(p) { for m in project_actions(s, p) { first.push(m.clone()) } }
-    if note_of(s, item) is .Some(n) { for m in note_actions(s, n) { first.push(m.clone()) } }
-    if process_of(s, item) is .Some(p) {
-        for i in 0..p.ports.len() { if i < 3u64 { first.push(MenuItem { label: "Open localhost:${p.ports[i]}", act: .Run(.Open("http://localhost:${p.ports[i]}")) }) } }
-        first.push(MenuItem { label: "Copy Process ID", act: .Run(.Copy("${p.pid}")) })
-        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(p.path.clone())) })
-        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(if p.app.starts_with("/") { p.app.clone() } else { p.path.clone() })), hint: "⌘↩" })
-        first.push(MenuItem { label: "Force Quit", act: .AskFirst { question: "Force Quit ${told_apart(s, p)} now?", act: .Stop { pid: p.pid, path: p.path.clone(), force: true } }, danger: true, apart: true })
-    }
-    if item.kind is .Timer { if main is .StopTimer(id) {
-        first.push(MenuItem { label: "Add 1 Minute", act: .MoreTime { id, secs: 60 } })
-        first.push(MenuItem { label: "Add 5 Minutes", act: .MoreTime { id, secs: 300 } })
-        // An alarm has a time, and no length to start with again.
-        if s.timers.any(|t| t.id == id && t.secs > 0) { first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } }) }
-    } }
-    if is_watch(item) { for m in watch_actions(s) { first.push(m.clone()) } }
-    if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
-    if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As" } else { "Copy As" }, act: .AskRecast }) }
-    if clip && s.clipboard[item.source].is_words() { first.push(MenuItem { label: "Save as Snippet", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
-    if clip && s.clipboard[item.source].is_words() { first.push(MenuItem { label: "Save as Note", act: .Run(.SaveNote { text: s.clipboard[item.source].text.clone(), to: "", stay: true }) }) }
-    if clip && is_link(s.clipboard[item.source].text) {
-        first.push(MenuItem { label: "Save as Link", act: .Run(ask_link(s.clipboard[item.source].text.trim())) })
-        first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) })
-    }
-    if (clip || item.kind is .Snippet | .Emoji) && s.prefs.paste && !s.can_paste && s.front_app.len() > 0u64 { first.push(MenuItem { label: "Turn On Pasting", act: .Run(.AllowPaste) }) }
-
-    add_group(mut first, hand_rows(s))
-    let own: Vec<MenuItem> = []
-    if item.key.len() > 0u64 {
-        if can_favor(item) { own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" }) }
-        for m in order_actions(s, s.sel) { own.push(m.clone()) }
-        if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
-        if can_leave_out(s, item) { own.push(MenuItem { label: "Hide from Search", act: .LeaveOut }) }
-    }
-    if clip {
-        own.push(MenuItem { label: pin_label(s, item), act: .ToggleFavorite, hint: "⌘F" })
-        for m in order_actions(s, s.sel) { own.push(m.clone()) }
-        own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id, files: s.clipboard[item.source].files } })
-        if pin_count(s.clipboard) < s.clipboard.len() { own.push(MenuItem { label: "Clear History", act: .AskClear, danger: true }) }
-    }
-
-    let file = if item.kind is .Snippet { snippet_file(s, s.snippets[item.source]) } else { "" }
-    if file.len() > 0u64 {
-        own.push(MenuItem { label: "Edit", act: .Run(.Edit(file.clone())), apart: own.len() > 0u64 })
-        own.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(file.clone())) })
-    }
-    if item.key.starts_with("cmd:") && s.own_dir.len() > 0u64 { own.push(MenuItem { label: "Edit commands.tsv", act: .Run(.Edit(std.path.join(s.own_dir, "commands.tsv"))), apart: own.len() > 0u64 }) }
-
-    let last = app_rows(s, item)
-    if note_of(s, item) is .Some(n) { file = note_path(s, n) }
-    for m in trash_rows(s, item, file) { last.push(m.clone()) }
-
-    add_group(mut first, move own)
-    add_group(mut first, move last)
-    s.pointer = Pointer {}
-    s.menu = Menu { open: true, title: item.title.clone(), about: .Some(item.clone()), items: first }
-    place_menu(mut s, from)
-}
-
-/// What Return does with `item`. The row shows it beside the key.
-pub fn primary_label(s: State, item: ResultItem) -> str {
-    if is_asking(s) { return answer_label(s, item.action) }
-    if s.mode is .Use { return use_label(s, item) }
-    match item.kind {
-        .App | .Setting => "Open"
-        .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
-        .Calculator | .Currency | .Printed | .Meaning => "Copy"
-        .Clipboard | .Emoji => paste_label(s)
-        .Snippet => if s.snippets.get_view(item.source) is .Some(n) { if n.asks { "Fill In" } else { paste_label(s) } } else { "" }
-        .System => match item.action {
-            .QuitApp(_) => "Quit"
-            .HideApp(_) => "Hide"
-            .RestartApp(_) => "Restart"
-            .RunShell(sh) if sh.command == "/usr/bin/killall Finder" => "Restart"
-            .Carry(.Stopwatch) => watch_label(s)
-            _ => "Run"
-        }
-        .Window => "Go to Window"
-        .Market => market_label(s, item)
-        .Extended => extended_label(s, item)
-        .Bookmark => "Open"
-        .Event => s.os.pick("Open in Calendar", "Open")
-        .Note => "Edit"
-        .Project => if project_of(s, item) is .Some(p) { "Open in ${p.editor}" } else { "Open" }
-        .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
-        .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
-        .Fallback => if is_dictionary(item) { "Look Up" } else if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
-        .MenuItem => "Choose"
-        .Command => match item.action {
-            .Ask(a) => if a.what.then is .Run { "Run" } else if a.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote { "Create" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search" } else { "Open" }
-            .AllowPaste | .Allow(_) => "Allow"
-            .ShowRun(_) => "Show"
-            .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
-            .RunInTerminal(_) => "Connect"
-            .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
-            .Get(_) => "Get"
-            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ImportFile | .ShowLog => "Open"
-            .Enter(p) => if p.quiet { "Run" } else { "Open" }
-            .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
-            _ => "Run"
-        }
-    }
-}
-
-pub fn paste_label(s: State) -> str {
-    if !s.can_paste { "Copy" } else if s.front_app.len() > 0u64 { "Paste into ${s.front_app}" } else { "Paste" }
-}
-
-/// What Cmd+Enter does with `item`, in words, or `""`.
-pub fn second_label(s: State, item: ResultItem) -> str {
-    if item.kind is .Printed { return "Copy All" }
-    match second_action(s, item) {
-        .Reveal(_) => s.os.show_label()
-        .RunInTerminal(_) => "Run in Terminal"
-        .Open(_) => if item.kind is .Event { "Join the Call" } else { "Open in Shortcuts" }
-        .Edit(_) => "Edit Script"
-        .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
-        _ => ""
-    }
 }
 
 /// Whether two results, from before and after the list was rebuilt, are the same thing.
@@ -1204,38 +568,6 @@ pub fn rebuild_around(mut s: State) {
     if seen { reveal_selection(mut s) }
 }
 
-/// Close the menu of a row for a shortcut that is meant for the row. Returns false when there is nothing to do
-/// it to: another kind of menu is open, which stays, or the row is gone.
-priv fn leave_menu(mut s: State) -> bool {
-    if !s.menu.open { return true }
-    if s.menu.asks { return false }
-    let .Some(item) = s.menu.about.clone() else { return false }
-    close_menu(mut s)
-    follow(mut s, item)
-}
-
-/// Select and run the result at `index`, or ask first when it needs confirming.
-pub fn activate_at(mut s: State, index: u64) {
-    let .Some(item) = s.results.get_cloned(index) else { return }
-    s.sel = index
-    reveal_selection(mut s)
-    if item.confirm {
-        open_confirm(mut s, item, .None)
-        return
-    }
-    let act = action_of(s, item)
-    run_item(mut s, item.key, act)
-}
-
-/// Ask about `item` as if it had been searched for and chosen, so that the question stands at its row.
-pub fn ask_first(mut s: State, item: ResultItem) {
-    enter(mut s, .All)
-    s.query = item.title.clone()
-    restart(mut s)
-    let _ = follow(mut s, item)
-    open_confirm(mut s, item, .None)
-}
-
 /// Show the user's command called `name`.
 pub fn show_command(mut s: State, name: str) {
     update(mut s, .SetMode(.All))
@@ -1251,208 +583,9 @@ pub fn show_snippet(mut s: State, name: str) {
     reveal_selection(mut s)
 }
 
-/// What the user chose last did not work, and is no habit then.
-pub fn not_used(mut s: State) {
-    if s.used.len() > 0u64 { undo_use(mut s.habits, s.used, s.now) }
-    s.used = ""
-}
-
-/// Do `act`, and remember that `key` was used.
-pub fn run_item(mut s: State, key: str, act: Action) {
-    // Questions on the way to a copy do not change where it began.
-    if !is_asking(s) { s.copied = "" }
-    remember_search(mut s, true)
-    learn_words(mut s, key)
-    hand_over(mut s, act)
-    s.used = key.clone()
-    if key.len() > 0u64 && !key.starts_with(OFFER_KEY) {
-        note_use(mut s.habits, key, s.now)
-        s.habits_dirty = true
-    }
-    if act is .Go(m) {
-        // The word that found the view is not what to look for in it.
-        s.query = ""
-        enter(mut s, m)
-        restart(mut s)
-        return
-    }
-    if act is .Market { index, step } { return choose_offer(mut s, index, step) }
-    if act is .Get(id) { return get_offer(mut s, id) }
-    if goes_on_extending(mut s, act) { return }
-    if act is .ShowLog {
-        read_log(mut s, "")
-        return
-    }
-    if act is .Look { mode, text } {
-        let from: Option<Tried> = if s.mode is .Examples { .Some(Tried { query: s.query.clone(), typed: text.clone() }) } else { .None }
-        update(mut s, .SetMode(mode))
-        update(mut s, .SetQuery(text.clone()))
-        s.tried = from
-        return
-    }
-    if act is .Ask(a) {
-        s.query = a.start.clone()
-        enter(mut s, .All)
-        s.views += 1
-        s.asking = a.clone()
-        restart(mut s)
-        return
-    }
-    if act is .Answer(answer) {
-        s.query = ""
-        s.views += 1
-        if take_answer(mut s, answer) is .Some(said) { restart_at(mut s, said) } else { restart(mut s) }
-        return
-    }
-    if shell_line(s.query) is .Some(_) { if act is .RunShell(sh) { remember_line(mut s, sh.command) } else if act is .RunInTerminal(line) { remember_line(mut s, line) } }
-    s.action = act.clone()
-}
-
-/// Whether `act` copies, and does nothing else.
-priv fn only_copies(act: Action) -> bool {
-    match act {
-        .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyKept(_) | .CopyFile(_) | .CopyWords { .. } => true
-        .Fill(t) => t.then is .Copy
-        _ => false
-    }
-}
-
-/// Do what the menu's row `index` says. A copy leaves the palette open: there may be more to do here.
-fn pick(mut s: State, index: u64) {
-    let .Some(choice) = s.menu.items.get_cloned(index) else { return close_menu(mut s) }
-    let asked = is_asking(s)
-    choose_row(mut s, index)
-    let copies = only_copies(s.action) || (!asked && is_asking(s) && s.asking.what.then is .Copy)
-    s.copied = if copies { copied_note(choice.label) } else { "" }
-}
-
-priv fn choose_row(mut s: State, index: u64) {
-    let .Some(choice) = s.menu.items.get_cloned(index) else { return }
-    // It acts on what it was opened for, wherever that is by now.
-    let item = s.menu.about.clone()
-    // What it asks next stands where it stood.
-    let from = s.menu.from
-    close_menu(mut s)
-    if item is .Some(it) { let _ = follow(mut s, it) }
-    match choice.act {
-        .Close => {}
-        .ToggleFavorite => if item is .Some(it) { toggle_favorite(mut s, it) },
-        .Order(delta) => move_in_order(mut s, delta),
-        .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
-        .View(m) => update(mut s, .SetMode(m)),
-        .Stop(to) => go_to_stop(mut s, to),
-        .Only(kind) => choose_filter(mut s, kind)
-        .Filters(at) => show_filters(mut s, at)
-        .OpenWith(path) => s.look.open_with = path.clone(),
-        .Peek => if item is .Some(it) { s.look.peek = selected_file(s) == it.payload },
-        .DeleteClip { text, image, files } => {
-            s.clipboard.retain(|c| c.image.id != image || c.files != files || c.text != text)
-            settle_pins(mut s.clipboard)
-            rebuild(mut s)
-            say(mut s, "Deleted")
-        }
-        .AskTone => if item is .Some(it) {
-            s.menu = tone_menu(s, it)
-            place_menu(mut s, from)
-        }
-        .Tone(n) => {
-            set_tone(mut s, n)
-            if item is .Some(it) { let _ = follow(mut s, it) }
-        }
-        .AskRecast => if item is .Some(it) {
-            s.menu = recast_menu(s, it)
-            place_menu(mut s, from)
-        }
-        .Recast(r) => if item is .Some(it) {
-            if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
-        }
-        .AskTick => if item is .Some(it) {
-            s.menu = tick_menu(s, it)
-            place_menu(mut s, from)
-        }
-        .Tick { line, nth } => if ticked_in(mut s, item, line, nth) { place_menu(mut s, from) }
-        .LookInside(path) => {
-            // Projects are no place to walk through folders in.
-            if s.mode is .Projects { enter(mut s, .All) }
-            s.only = ""
-            s.query = search_inside(s, path)
-            s.views += 1
-            restart(mut s)
-        }
-        .UseIn => use_in(mut s),
-        .Another => make_another(mut s),
-        .ForgetLine(line) => {
-            forget_line(mut s, line)
-            rebuild(mut s)
-            say(mut s, "Forgotten")
-        }
-        .MoreTime { id, secs } => if item is .Some(it) {
-            more_time(mut s, id, secs)
-            let _ = follow(mut s, it)
-        }
-        .CopyWatch => if s.watch is .Some(w) { run_item(mut s, "", .Copy(watch_text(w, s.now))) }
-        .ResetWatch => reset_watch(mut s),
-        .AskFirst { question, act } => {
-            s.menu = Menu {
-                open: true, asks: true, about: item.clone(), title: question.clone()
-                items: [MenuItem { label: "Cancel", act: .Close }, MenuItem { label: choice.label.clone(), act: .Run(act.clone()), danger: true }]
-            }
-            place_menu(mut s, from)
-        }
-        .AskClear => {
-            s.menu = Menu {
-                open: true
-                asks: true
-                title: if pin_count(s.clipboard) > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }
-                items: [
-                    MenuItem { label: "Cancel", act: .Close }
-                    MenuItem { label: "Clear History", act: .ClearClips, danger: true }
-                ]
-            }
-            place_menu(mut s, from)
-        }
-        .ClearClips => {
-            clear_copies(mut s)
-            restart(mut s)
-            say(mut s, "History cleared")
-        }
-        .Forget => if item is .Some(it) {
-            s.habits.retain(|h| h.key != it.key && !h.key.ends_with(">${it.key}"))
-            s.learned.known.retain(|m| m.key != it.key)
-            s.habits_dirty = true
-            rebuild(mut s)
-            let _ = follow(mut s, it)
-            say(mut s, "Past use forgotten")
-        }
-        .Run(act) => {
-            // The menu of apps that open a file is not about a row.
-            let .Some(it) = item else {
-                run_item(mut s, "", act)
-                return
-            }
-            // The menu's first row on something that needs confirming still has to ask.
-            if it.confirm && index == 0u64 && !choice.danger {
-                open_confirm(mut s, it, from)
-            } else {
-                run_item(mut s, if index == 0u64 || choice.danger && it.confirm { it.key.clone() } else { "" }, act)
-            }
-        }
-    }
-}
-
 /// One row up or down, stopping at the ends, so that a held key never jumps to the other end.
 priv fn one_row(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { 0u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { sel } else { sel + 1u64 }
-}
-
-/// Stay open after a copy from a menu, on the row it was made of, and say what was copied.
-pub fn stay_copied(mut s: State, row: Option<ResultItem>, note: str) {
-    stay(mut s)
-    // The last question was answered.
-    if is_asking(s) { update(mut s, .SetMode(.All)) }
-    if row is .Some(it) { let _ = follow(mut s, it) }
-    say(mut s, note)
-    s.dirty = true
 }
 
 /// The last row up or down that is no further from the selected one than the list is high.
@@ -1467,19 +600,182 @@ priv fn page_away(s: State, delta: i64) -> u64 {
     }
 }
 
-/// The same in a menu, which is short and goes round.
-priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
-    if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
+/// Up or down by one row, in the open menu, the notes about a version or the list.
+priv fn move_by(mut s: State, delta: i64) {
+    let menu = s.menu.open
+    s.pointer = Pointer {}
+    if menu {
+        s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
+        s.menu.typed = ""
+        return
+    }
+    if is_reading(s) {
+        log_move(mut s, log_step(delta))
+        return
+    }
+    if delta < 0 && recall(mut s) { return }
+    if s.results.len() == 0u64 { return }
+    s.went = true
+    s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+    s.status = ""
+    reveal_selection(mut s)
 }
 
-/// Return with no menu open.
-priv fn press_return(mut s: State) {
-    if extension_page(s) { press_page(mut s); return }
-    if press_empty(mut s) { return }
-    if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {
-        // Scrolled away from it: show what Enter would do first.
-        reveal_selection(mut s)
+/// Up or down by what the list shows at once.
+priv fn page_by(mut s: State, delta: i64) {
+    if s.menu.open { update(mut s, .Jump(delta)); return }
+    if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
+    if s.results.len() == 0u64 { return }
+    s.pointer = Pointer {}
+    s.went = true
+    s.sel = page_away(s, delta)
+    s.status = ""
+    reveal_selection(mut s)
+}
+
+/// To the first or the last row.
+priv fn jump(mut s: State, delta: i64) {
+    let menu = s.menu.open
+    if is_reading(s) && !menu { log_go(mut s, if delta < 0 { 0.0 } else { list_end(s) }) }
+    let n = if menu { s.menu.items.len() } else { s.results.len() }
+    if n == 0u64 { return }
+    let end = if delta < 0 { 0u64 } else { n - 1u64 }
+    s.pointer = Pointer {}
+    if menu {
+        s.menu.sel = end
+        s.menu.typed = ""
+        return
     }
+    s.went = true
+    s.sel = end
+    s.status = ""
+    reveal_selection(mut s)
+}
+
+/// Cmd+Return.
+priv fn press_second(mut s: State) {
+    if !leave_menu(mut s) || hands_over(mut s) { return }
+    if is_reading(s) {
+        if extension_page(s) { return }
+        s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
+        return
+    }
+    if !selection_in_view(s) {
+        reveal_selection(mut s)
+        return
+    }
+    if s.results.get_cloned(s.sel) is .Some(item) {
+        let act = second_action(s, item)
+        let used = item.kind is .Snippet | .Calculator | .Currency | .Emoji
+        if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
+    }
+}
+
+/// Open the menu of the row at (`x`, `y`), in place of one that is open elsewhere.
+priv fn right_click(mut s: State, x: f32, y: f32) {
+    if s.menu.open {
+        let m = s.menu
+        if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
+        close_menu(mut s)
+    }
+    if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
+    if row_at(s, x, y) is .Some(i) {
+        s.sel = i
+        open_actions(mut s, .Some((x, y)))
+    }
+}
+
+/// Tab, or with `back` Shift and Tab.
+priv fn press_tab(mut s: State, back: bool) {
+    if s.menu.open {
+        // Tab goes through a menu as it does through the buttons of a question elsewhere.
+        update(mut s, .Move(if back { -1 } else { 1 }))
+        return
+    }
+    if tab_stays(mut s, back) { return }
+    if is_typing_line(s) {
+        // As in a shell, Tab fills in and leads nowhere else.
+        if completed_line(s) is .Some(line) {
+            s.query = "> $line"
+            s.views += 1
+            restart(mut s)
+        }
+        return
+    }
+    if is_walking(s) || walked_to(s, back) is .Some(_) {
+        if walked_to(s, back) is .Some(path) {
+            s.query = path
+            s.views += 1
+            restart(mut s)
+        } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
+        return
+    }
+    enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
+    restart(mut s)
+}
+
+/// Leave a view for the one before, or for the search over everything.
+priv fn go_back(mut s: State) {
+    if s.menu.open {
+        // Backspace, with an empty search behind the menu: it takes back the letters typed for a row.
+        s.menu.typed = ""
+        return
+    }
+    // A command goes back to where it was typed, to be changed.
+    let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else { "" }
+    s.query = ""
+    if stepped_back(mut s) { return }
+    enter(mut s, .All)
+    if typed.len() > 0u64 {
+        s.query = typed
+        s.views += 1
+    }
+    restart(mut s)
+}
+
+/// One step back at a time: the menu, the text, the view, the palette.
+priv fn step_out(mut s: State) {
+    let menu = s.menu.open
+    // Quick Look shows nothing while the selection is on something else than a file.
+    let looking = s.look.peek && selected_file(s).len() > 0u64
+    if menu {
+        close_menu(mut s)
+        return
+    }
+    s.look.peek = false
+    if looking { return }
+    let tried = s.tried.clone()
+    if tried is .Some(t) {
+        // It was one example of many.
+        enter(mut s, .Examples)
+        s.query = t.query.clone()
+        restart_at(mut s, t.typed)
+        return
+    }
+    remember_search(mut s, false)
+    if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
+        update(mut s, .Back)
+        // Out of here, not back to change something.
+        if is_asking(s) { update(mut s, .SetQuery("")) }
+    }
+}
+
+/// Say what went wrong with what was started as `run`.
+priv fn tell_failure(mut s: State, run: u64, code: u64) {
+    let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
+    let name = s.runs[at].name.clone()
+    let text = match s.runs[at].doing {
+        .Opening => "$name did not open"
+        .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
+        // It ends that way too when the user cancels it. What went wrong is only told in that app.
+        .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
+        .Reading => NOT_READ.clone()
+        .Filing => "Could not finish with “$name”"
+        .Users | .Showing | .Copying | .Telling | .Lining => "“$name” failed with exit code $code"
+    }
+    s.runs.retain(|r| r.run != run)
+    complain(mut s, text)
+    s.notice = text
 }
 
 /// Apply one message to the palette state. This is pure: side effects are recorded in
@@ -1502,50 +798,9 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Mark { field, text, how } => mark(mut s.marked, field, text, how)
         .Long { msg: what, cell } => take_long(mut s, what, cell)
-        .Move(delta) => {
-            s.pointer = Pointer {}
-            if menu {
-                s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
-                s.menu.typed = ""
-                return
-            }
-            if is_reading(s) {
-                log_move(mut s, log_step(delta))
-                return
-            }
-            if delta < 0 && recall(mut s) { return }
-            if s.results.len() == 0u64 { return }
-            s.went = true
-            s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
-            s.status = ""
-            reveal_selection(mut s)
-        }
-        .Page(delta) => {
-            if menu { update(mut s, .Jump(delta)); return }
-            if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
-            if s.results.len() == 0u64 { return }
-            s.pointer = Pointer {}
-            s.went = true
-            s.sel = page_away(s, delta)
-            s.status = ""
-            reveal_selection(mut s)
-        }
-        .Jump(delta) => {
-            if is_reading(s) && !menu { log_go(mut s, if delta < 0 { 0.0 } else { list_end(s) }) }
-            let n = if menu { s.menu.items.len() } else { s.results.len() }
-            if n == 0u64 { return }
-            let end = if delta < 0 { 0u64 } else { n - 1u64 }
-            s.pointer = Pointer {}
-            if menu {
-                s.menu.sel = end
-                s.menu.typed = ""
-                return
-            }
-            s.went = true
-            s.sel = end
-            s.status = ""
-            reveal_selection(mut s)
-        }
+        .Move(delta) => move_by(mut s, delta),
+        .Page(delta) => page_by(mut s, delta),
+        .Jump(delta) => jump(mut s, delta),
         .Side(delta) => {
             if menu || s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
@@ -1575,37 +830,10 @@ pub fn update(mut s: State, move msg: Msg) {
             let at = s.menu.sel
             if menu { pick(mut s, at) } else if !holds_return(mut s) { press_return(mut s) }
         }
-        .SecondAction => {
-            if !leave_menu(mut s) || hands_over(mut s) { return }
-            if is_reading(s) {
-                if extension_page(s) { return }
-                s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
-                return
-            }
-            if !selection_in_view(s) {
-                reveal_selection(mut s)
-                return
-            }
-            if s.results.get_cloned(s.sel) is .Some(item) {
-                let act = second_action(s, item)
-                let used = item.kind is .Snippet | .Calculator | .Currency | .Emoji
-                if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
-            }
-        }
+        .SecondAction => press_second(mut s),
         .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s, .None) },
         .UseIn => if leave_menu(mut s) { use_in(mut s) },
-        .RightClick { x, y } => {
-            if menu {
-                let m = s.menu
-                if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
-                close_menu(mut s)
-            }
-            if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
-            if row_at(s, x, y) is .Some(i) {
-                s.sel = i
-                open_actions(mut s, .Some((x, y)))
-            }
-        }
+        .RightClick { x, y } => right_click(mut s, x, y),
         .Miss => {},
         .GetUpdate => s.action = .Open(RELEASES_URL),
         .Visit(to) => s.action = .Open(to.clone()),
@@ -1623,50 +851,8 @@ pub fn update(mut s: State, move msg: Msg) {
             enter(mut s, m)
             restart(mut s)
         }
-        .CycleMode(back) => {
-            if menu {
-                // Tab goes through a menu as it does through the buttons of a question elsewhere.
-                update(mut s, .Move(if back { -1 } else { 1 }))
-                return
-            }
-            if tab_stays(mut s, back) { return }
-            if is_typing_line(s) {
-                // As in a shell, Tab fills in and leads nowhere else.
-                if completed_line(s) is .Some(line) {
-                    s.query = "> $line"
-                    s.views += 1
-                    restart(mut s)
-                }
-                return
-            }
-            if is_walking(s) || walked_to(s, back) is .Some(_) {
-                if walked_to(s, back) is .Some(path) {
-                    s.query = path
-                    s.views += 1
-                    restart(mut s)
-                } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
-                return
-            }
-            enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
-            restart(mut s)
-        }
-        .Back => {
-            if menu {
-                // Backspace, with an empty search behind the menu: it takes back the letters typed for a row.
-                s.menu.typed = ""
-                return
-            }
-            // A command goes back to where it was typed, to be changed.
-            let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else { "" }
-            s.query = ""
-            if stepped_back(mut s) { return }
-            enter(mut s, .All)
-            if typed.len() > 0u64 {
-                s.query = typed
-                s.views += 1
-            }
-            restart(mut s)
-        }
+        .CycleMode(back) => press_tab(mut s, back),
+        .Back => go_back(mut s),
         .StopShown => {
             if menu { close_menu(mut s) }
             stop_shown(mut s)
@@ -1683,31 +869,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Setup(m) => update_setup(mut s, move m)
         .Toggle => s.toggle = true,
-        // One step back at a time: the menu, the text, the view, the palette.
-        .Hide => {
-            // Quick Look shows nothing while the selection is on something else than a file.
-            let looking = s.look.peek && selected_file(s).len() > 0u64
-            if menu {
-                close_menu(mut s)
-                return
-            }
-            s.look.peek = false
-            if looking { return }
-            let tried = s.tried.clone()
-            if tried is .Some(t) {
-                // It was one example of many.
-                enter(mut s, .Examples)
-                s.query = t.query.clone()
-                restart_at(mut s, t.typed)
-                return
-            }
-            remember_search(mut s, false)
-            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
-                update(mut s, .Back)
-                // Out of here, not back to change something.
-                if is_asking(s) { update(mut s, .SetQuery("")) }
-            }
-        }
+        .Hide => step_out(mut s),
         .Quit => s.want_quit = true,
         .Reload => {
             close_menu(mut s)
@@ -1718,22 +880,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .PictureCaptured { image, from } => keep_clip(mut s, Clip { text: "Image ${image.w} × ${image.h}", from, image }),
         .FilesCaptured { paths, from } => keep_clip(mut s, Clip { text: paths, files: true, from }),
         .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
-        .CommandFailed { run, code } => {
-            let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
-            let name = s.runs[at].name.clone()
-            let text = match s.runs[at].doing {
-                .Opening => "$name did not open"
-                .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
-                // It ends that way too when the user cancels it. What went wrong is only told in that app.
-                .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
-                .Reading => NOT_READ.clone()
-                .Filing => "Could not finish with “$name”"
-                .Users | .Showing | .Copying | .Telling | .Lining => "“$name” failed with exit code $code"
-            }
-            s.runs.retain(|r| r.run != run)
-            complain(mut s, text)
-            s.notice = text
-        }
+        .CommandFailed { run, code } => tell_failure(mut s, run, code),
     }
 }
 
@@ -1764,7 +911,7 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     }
     if same { return }
     s.apps = move apps
-    if !s.pinyin.is_known() && needs_pinyin(s) { s.want_tongue = true }
+    if (!s.pinyin.is_known() && needs_pinyin(s)) || (!s.romaji.is_known() && needs_romaji(s)) { s.want_tongue = true }
     rebuild_around(mut s)
     s.dirty = true
 }

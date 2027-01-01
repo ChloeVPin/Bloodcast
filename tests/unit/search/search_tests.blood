@@ -101,6 +101,7 @@ test "the best place in a name counts, not the first one" {
 test "marks that nobody sees do not matter" {
     assert score("whatsapp", "\u{200E}WhatsApp") == 1000 && score("\u{2764}", "\u{2764}\u{FE0F}") == 1000
     assert score("what's new", "What’s New") == 1000 && score("a b", "A\u{A0}B") == 1000
+    assert score("wi-fi", "Wi\u{2011}Fi") == 1000 && score("wi\u{2011}fi", "Wi-Fi") == 1000 && plain("Wi\u{2011}Fi") == "Wi-Fi"
     // The sign that stretches an Arabic word.
     assert plain("\u{643}\u{640}\u{62A}\u{627}\u{628}") == "\u{643}\u{62A}\u{627}\u{628}"
 }
@@ -262,8 +263,78 @@ test "a query that is ready scores as one that was made ready, also for names wi
 }
 
 test "a name is the same in one piece and in parts" {
-    for c in [("й", "и\u{306}"), ("ї", "і\u{308}"), ("が", "か\u{3099}"), ("パ", "ハ\u{309A}"), ("ヴ", "ウ\u{3099}"), ("한글", "\u{1112}\u{1161}\u{11AB}\u{1100}\u{1173}\u{11AF}"), ("가", "\u{1100}\u{1161}"), ("é", "e\u{301}")] { assert plain(c.0) == plain(c.1) }
+    for c in [("й", "и\u{306}"), ("ї", "і\u{308}"), ("が", "か\u{3099}"), ("パ", "ハ\u{309A}"), ("ヴ", "ウ\u{3099}"), ("한글", "\u{1112}\u{1161}\u{11AB}\u{1100}\u{1173}\u{11AF}"), ("가", "\u{1100}\u{1161}"), ("é", "e\u{301}"), ("फ़", "फ\u{93C}"), ("ड़", "ड\u{93C}")] { assert plain(c.0) == plain(c.1) }
     // The same as in tests/native/folded.inc.
     for c in [("Œuvre cœur", "oeuvre coeur"), ("Nǐ hǎo", "Ni hao"), ("Ơn Ước Việt", "on uoc Viet"), ("Ĳs Ẓ Ṣ ṣ", "ijs Z S s"), ("Ґанок Ѐ", "ґанок е"), ("ҚАЗАҚ", "қазақ"), ("ΎΔΩΡ", "υδωρ"), ("أحمد مَدرسة", "احمد مدرسه"), ("か a\u{3099}", "か a\u{3099}")] { assert plain(c.0) == c.1 }
     assert plain("Straße Æon œuvre") == "Strasse aeon oeuvre" && plain("か") != plain("が") && plain("\u{3099}a") == "\u{3099}a"
+}
+
+/// What the rows of `s` say, and how well they fit.
+priv fn told_rows(s: State) -> Vec<str> { ["${r.kind}|${r.title}|${r.note}|${r.score}|${r.key}|${r.section}|${r.source}" for r in s.results] }
+
+/// Whether `quick`, which knows the letters of what it has, finds for `queries` what `slow` finds.
+priv fn finds_the_same(mut slow: State, mut quick: State, queries: Vec<str>) -> str {
+    for q in queries {
+        update(mut slow, .SetQuery(q.clone()))
+        update(mut quick, .SetQuery(q.clone()))
+        if told_rows(slow) != told_rows(quick) { return "$q: ${slow.results.len()} rows, and ${quick.results.len()}" }
+    }
+    ""
+}
+
+test "snippets and bookmarks are passed over by their letters without losing one" {
+    let names: Vec<str> = ["Reply thanks", "Café Zürich", "微信 地址", "Заметки дом", "Straße 12", "Signature", "Order 4711", "Invoice draft"]
+    let bodies: Vec<str> = ["Kind regards, You", "Grüße aus Köln", "call me at 0800 12", "https://example.org/a?b=c", "ответ завтра", "a longer text, which the preview cuts off somewhere before its end"]
+    let queries: Vec<str> = ["r", "re", "reply", "thanks reply", "cafe", "café", "微信", "замет", "strasse", "12", "regards", "reply kind", "koln", "example", "ответ", "signatrue", "invoce", "xqzt", "sg", "nt", "order 47", "example invoice", "longer", "…", "text longer", "bar koln"]
+    let slow = State {}
+    for i in 0..60u64 {
+        let body = bodies[i % 6u64].clone()
+        slow.snippets.push(SnippetEntry { name: "${names[i % 8u64]} $i", preview: preview_of(body), body })
+    }
+    slow.bindings = [Binding { target: "snip:Signature 5", alias: "xq" }]
+    settle_snippets(mut slow.snippets)
+    let quick = slow.clone()
+    for x in mut slow.snippets { x.found = Findable {} }
+    assert quick.snippets[0].found.letters != 0u64
+    for mode in [Mode.All, .Snippets] {
+        update(mut slow, .SetMode(mode))
+        update(mut quick, .SetMode(mode))
+        assert finds_the_same(mut slow, mut quick, queries) == ""
+    }
+    let marks: Vec<Bookmark> = [Bookmark { name: "${names[i % 8u64]} $i", link: "https://www.site$i.example.org/page", place: "Bar › Köln", browser: "Chrome" } for i in 0..60u64]
+    update(mut slow, .SetMode(.Bookmarks))
+    update(mut quick, .SetMode(.Bookmarks))
+    take_bookmarks(mut slow, marks.clone())
+    take_bookmarks(mut quick, marks)
+    for b in mut slow.bookmarks.all { b.found.letters = ALL_LETTERS }
+    assert finds_the_same(mut slow, mut quick, queries) == ""
+}
+
+test "of thousands of snippets and bookmarks only the best are rows" {
+    let s = State {}
+    for i in 0..600u64 { s.snippets.push(SnippetEntry { name: "An old note $i", preview: "x", body: "x" }) }
+    s.snippets.push(SnippetEntry { name: "Note", preview: "x", body: "x" })
+    settle_snippets(mut s.snippets)
+    update(mut s, .SetQuery("note"))
+    assert s.results[0].title == "Note"
+    let found: u64 = 0
+    for r in s.results { if r.kind is .Snippet { found += 1u64 } }
+    assert found == 100u64
+    update(mut s, .SetMode(.Snippets))
+    update(mut s, .SetQuery("note"))
+    assert s.results.len() == 601u64
+    update(mut s, .SetMode(.Bookmarks))
+    let marks: Vec<Bookmark> = [Bookmark { name: "An old page $i", link: "https://example.org/$i", place: "Bar", browser: "Chrome" } for i in 0..900u64]
+    marks.push(Bookmark { name: "Page", link: "https://example.org/", place: "Bar", browser: "Chrome" })
+    take_bookmarks(mut s, marks)
+    update(mut s, .SetQuery(""))
+    assert s.results.len() == 901u64
+    update(mut s, .SetQuery("page"))
+    assert s.results.len() == 500u64 && s.results[0].title == "Page"
+}
+
+test "signs that are no letters leave the letters of a text known" {
+    assert letters_in("one › two…") == letters_in("one two")
+    assert letters_in("“a” – b") == letters_in("ab")
+    for other in ["5\u{212A}", "œ", "дом", "微", "a\u{2192}b"] { assert letters_in(other) == ALL_LETTERS }
 }

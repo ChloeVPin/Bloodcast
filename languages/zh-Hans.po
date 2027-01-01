@@ -661,11 +661,27 @@ msgstr "无法在 {1}/scripts 中创建"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "无法写入 commands.tsv，请检查 {1} 中的该文件"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "无法更改 {2}/notes 中的 {1}"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "已移到废纸篓"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS 不允许 Bloodcast 将其移到废纸篓，请在访达中操作"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "无法移到废纸篓，请在文件管理器中操作"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -674,19 +690,6 @@ msgstr "安装 Tesseract 后即可识别图片中的文字"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "正在识别文字…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "已移到废纸篓"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS 不允许 Bloodcast 将其移到废纸篓，请在访达中操作"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "无法移到废纸篓，请在文件管理器中操作"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2200,7 +2203,7 @@ msgstr "下一部分"
 msgid "Folders"
 msgstr "文件夹"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2875,6 +2878,11 @@ msgstr "返回"
 #, fuzzy
 msgid "Recent"
 msgstr "最近"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "文件，前 {1} 个"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3638,7 +3646,7 @@ msgid "Noted: {1}"
 msgstr "已记下：{1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3761,370 +3769,40 @@ msgstr "遇到问题？"
 msgid "Bloodcast Settings"
 msgstr "Bloodcast 设置"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "清倒废纸篓"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "要永久删除废纸篓中的内容吗？"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "清除剪贴板历史"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "要清除全部剪贴板历史吗？"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "继续"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "重启"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "退出"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "不保存就退出 {1}？"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "不保存就重启 {1}？"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "加入通话"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "查看内容"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "在终端中打开"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "快速查看"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "预览"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "复制图片中的文字"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "移动到"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "复制到"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "复制路径"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "粘贴为纯文本"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "复制为纯文本"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "粘贴"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "换一个"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "复制链接"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "复制命令"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "打开 localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "复制进程 ID"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "强制退出"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "立即强制退出 {1}？"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "增加 1 分钟"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "增加 5 分钟"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "重新开始"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "粘贴为"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "复制为"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "打开链接"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "开启粘贴"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "取消收藏"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "加入收藏"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "清除使用记录"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "在搜索中隐藏"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "从历史中删除"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "清除历史"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "编辑"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "编辑 commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "填入"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "隐藏"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "前往窗口"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "在“日历”中打开"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "在 {1} 中打开"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "停止"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "设置"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "开始"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "查询"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "查找"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "选择"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "允许"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "连接"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "试试"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "获取"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "粘贴到 {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "全部复制"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "在终端中运行"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "编辑脚本"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "已删除"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "已清除记录"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "要清除置顶以外的所有内容吗？"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "历史已清除"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "使用记录已清除"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "图片 {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} 未能打开"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}”失败，请检查“系统设置 > 隐私与安全性 > 自动化”"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}”失败，此桌面环境可能不支持"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}”没有完成。在“快捷指令”中打开它可查看原因"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}”失败，退出代码 {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "图片 {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4157,6 +3835,11 @@ msgstr "没有人为此设备担保。这是你的设备吗？"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "要访问此地址吗？"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "允许"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4213,11 +3896,26 @@ msgstr "保持唤醒 {1}"
 msgid "Keep Awake Until {1}"
 msgstr "保持唤醒至{1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "退出"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "重启"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "重启 {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "隐藏"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4389,6 +4087,11 @@ msgstr "已复制“{1}”的输出"
 msgid "Force Stop"
 msgstr "强制停止"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "停止"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4520,6 +4223,16 @@ msgstr "正在停止 {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "无法在此处停止 {1}"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "查看内容"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "在终端中打开"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4584,6 +4297,16 @@ msgstr "Base64 解码"
 #, fuzzy
 msgid "Hex"
 msgstr "十六进制"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "粘贴为"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "复制为"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4667,6 +4390,293 @@ msgstr "新建电子邮件"
 msgid "Web address"
 msgstr "网址"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "加入通话"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "快速查看"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "预览"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "复制图片中的文字"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "移动到"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "复制到"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "复制路径"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "粘贴为纯文本"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "复制为纯文本"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "粘贴"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "换一个"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "复制链接"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "复制命令"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "打开 localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "复制进程 ID"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "强制退出"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "立即强制退出 {1}？"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "增加 1 分钟"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "增加 5 分钟"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "重新开始"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "打开链接"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "开启粘贴"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "取消收藏"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "加入收藏"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "清除使用记录"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "在搜索中隐藏"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "从历史中删除"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "清除历史"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "编辑"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "编辑 commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "填入"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "前往窗口"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "在“日历”中打开"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "在 {1} 中打开"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "设置"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "开始"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "查询"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "查找"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "选择"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "连接"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "试试"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "获取"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "粘贴到 {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "全部复制"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "在终端中运行"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "编辑脚本"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "清倒废纸篓"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "要永久删除废纸篓中的内容吗？"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "清除剪贴板历史"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "要清除全部剪贴板历史吗？"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "继续"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "不保存就退出 {1}？"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "不保存就重启 {1}？"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "已删除"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "已清除记录"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "要清除置顶以外的所有内容吗？"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "历史已清除"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "使用记录已清除"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4709,6 +4719,19 @@ msgstr "按下快捷键"
 msgid "Record"
 msgstr "录制"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}”已用于查找 {2}。请选择其他别名"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "已恢复默认设置。按 {1} 可撤销"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "有其他应用切换到了前台，因此没有更改。如果它用了这个快捷键，请先在那里改掉，再重新录制"
@@ -4724,17 +4747,6 @@ msgstr "请同时按住 Ctrl、Alt 或 Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "请使用字母、数字、方向键、空格键或 F1 至 F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "已恢复默认设置。按 {1} 可撤销"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}”已用于查找 {2}。请选择其他别名"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4908,6 +4920,11 @@ msgstr "需先获得 macOS 允许，窗口命令和媒体键也是如此"
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "在桌面环境允许之前，按 Enter 仅复制"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "请将 Bloodcast 移到“应用程序”文件夹，再从那里打开"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5531,12 +5548,12 @@ msgstr "{1}，用户"
 msgid "{1}, and {2} more"
 msgstr "{1}，另有 {2} 个问题"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "无法读取文本片段文件夹"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5653,17 +5670,17 @@ msgstr "关于本机"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Accessibility"
-msgstr "辅助功能"
+msgstr "无障碍"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "隔空投送与接力"
+msgstr "隔空投送与连续互通"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Apple Account"
-msgstr "Apple 账户"
+msgstr "Apple账户"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5678,7 +5695,7 @@ msgstr "蓝牙"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "控制中心"
+msgstr "菜单栏"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5717,12 +5734,12 @@ msgstr "语言与地区"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "锁屏设置"
+msgstr "锁屏"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "登录项与扩展"
+msgstr "登录项"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5747,7 +5764,7 @@ msgstr "打印机与扫描仪"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Privacy & Security"
-msgstr "隐私与安全性"
+msgstr "隐私与安全"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5767,7 +5784,7 @@ msgstr "软件更新"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Sound"
-msgstr "声音"
+msgstr "声效"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5787,7 +5804,7 @@ msgstr "时间机器"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Touch ID & Password"
-msgstr "触控 ID 与密码"
+msgstr "触控ID与密码"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6491,6 +6508,10 @@ msgstr "没有程序在监听端口"
 msgid "Nothing is running"
 msgstr "没有运行中的进程"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "没有文件包含“{1}”。超过 1 MB 的文本没有读到最后"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "“聚焦”目前没有任何文件的信息。可在“设置 > 文件”中改为不用它查找"
 
@@ -6727,7 +6748,7 @@ msgstr "只有隐藏文件"
 #. {3} is a name or a text of the user’s, left as it is: n + left_out
 #, fuzzy
 msgid "{1}, {2} of {3}"
-msgstr "{1}，第 {2} 项，共 {3} 项"
+msgstr "{1}，{2} 项，共 {3} 项"
 
 #. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
@@ -7114,6 +7135,10 @@ msgstr "全选"
 msgid "Zoom"
 msgstr "缩放"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "搜索设置"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7122,10 +7147,6 @@ msgstr "{1} 的别名"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "输入后按 Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "搜索设置"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

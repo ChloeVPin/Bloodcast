@@ -46,21 +46,23 @@ static const char *const k_shared =
     "const number = w => parseInt(String(w.internalId).replace(/[^0-9a-f]/gi, '').slice(0, 12), 16);\n"
     "const find = id => all.find(w => number(w) === id);\n"
     "const frame = w => { const g = w.frameGeometry; return [g.x, g.y, g.width, g.height].map(Math.round).join('\\t'); };\n"
-    "const say = text => callDBus(ME, '/bloodcast', 'bloodcast.Answer', 'say', String(text));\n"
+    "const say = text => callDBus(ME, '/bloodcast', 'bloodcast.Answer', ANSWER, String(text));\n"
     "const line = text => String(text || '').replace(/[\\x00-\\x1f]/g, ' ');\n";
 
 // Runs a script and returns what it said, to be freed, or NULL.
 static char *run(const char *script) {
     static unsigned count;
     if (!bus()) return NULL;
-    char path[300], name[60];
+    char path[300], name[60], answer[20];
     const char *dir = getenv("XDG_RUNTIME_DIR"), *p = path, *n = name, *me = dbus_bus_get_unique_name(bus());
     snprintf(path, sizeof path, "%s/bloodcast-XXXXXX", dir && *dir ? dir : "/tmp");
     snprintf(name, sizeof name, "bloodcast-%d-%u", (int)getpid(), ++count);
+    // Each has its own, or one that came too late would be taken for that of the next script.
+    snprintf(answer, sizeof answer, "say%u", count);
     int fd = mkstemp(path);
     FILE *f = fd >= 0 ? fdopen(fd, "w") : NULL;
     if (!f) return NULL;
-    fprintf(f, "const ME = '%s';\n%s%s", me, k_shared, script);
+    fprintf(f, "const ME = '%s', ANSWER = '%s';\n%s%s", me, answer, k_shared, script);
     char *out = NULL;
     dbus_int32_t id = -1;
     DBusMessage *r = !fclose(f) ? ask("/Scripting", "org.kde.kwin.Scripting", "loadScript", DBUS_TYPE_STRING, &p, DBUS_TYPE_STRING, &n, DBUS_TYPE_INVALID) : NULL;
@@ -82,7 +84,7 @@ static char *run(const char *script) {
             DBusMessage *m = dbus_connection_pop_message(bus());
             if (!m) { if (!dbus_connection_read_write(bus(), 50)) break; continue; }
             const char *said = NULL;
-            if (dbus_message_is_method_call(m, "bloodcast.Answer", "say") && dbus_message_get_args(m, NULL, DBUS_TYPE_STRING, &said, DBUS_TYPE_INVALID)) {
+            if (dbus_message_is_method_call(m, "bloodcast.Answer", answer) && dbus_message_get_args(m, NULL, DBUS_TYPE_STRING, &said, DBUS_TYPE_INVALID)) {
                 out = strdup(said);
                 DBusMessage *thanks = dbus_message_new_method_return(m);
                 if (thanks) { dbus_connection_send(bus(), thanks, NULL); dbus_message_unref(thanks); }

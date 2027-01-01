@@ -236,6 +236,26 @@ test "quicklinks join commands.tsv, whose other lines stay as they are" {
 }
 
 @tag("mac")
+test "a snippet in a folder is replaced where it is, and comes back there" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        std.sys.Fs.make_dir_all("${tester()}/snippets/work")?
+        std.sys.Fs.rename("${tester()}/snippets/Address.md", "${tester()}/snippets/work/Address.md")?
+        let p = previewed(SNIPPETS)
+        assert rows_now(p)[1].fate is .Clash && rows_now(p)[1].place == "work/Address.md"
+        update_import(mut p, .Pick { row: 1u64, choice: .Replace })
+        run_import(mut p)
+        assert file_now("snippets/work/Address.md") != "1 Example Street\n" && file_now("snippets/Address.md") == "(none)"
+        assert [o.key.clone() for o in taken_from(read_files()).snippets if o.name == "Address"].len() == 1u64
+        // The record is taken for ours, and the folder is made again.
+        std.sys.Fs.remove_tree("${tester()}/snippets/work")?
+        run_undo(mut p)
+        assert file_now("snippets/work/Address.md") == "1 Example Street\n"
+    }
+}
+
+@tag("mac")
 test "undoing leaves what was changed since, and loses nothing it had replaced" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")

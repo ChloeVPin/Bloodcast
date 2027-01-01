@@ -673,11 +673,27 @@ msgstr "{1}/scripts मध्ये तयार करता आले ना�
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "commands.tsv मध्ये लिहिता आले नाही. {1} मधील ती फाइल तपासा"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "{2}/notes मधील {1} बदलता आली नाही"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "ट्रॅशमध्ये हलवले"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS ने Bloodcast ला हे ट्रॅशमध्ये हलवू दिले नाही. Finder मध्ये करून पहा"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "ट्रॅशमध्ये हलवता आले नाही. फाइल मॅनेजरमधून करून पहा"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -686,19 +702,6 @@ msgstr "इमेजमधील मजकूर वाचण्यासाठ�
 #, fuzzy
 msgid "Reading the text…"
 msgstr "मजकूर वाचत आहे…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "ट्रॅशमध्ये हलवले"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS ने Bloodcast ला हे ट्रॅशमध्ये हलवू दिले नाही. Finder मध्ये करून पहा"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "ट्रॅशमध्ये हलवता आले नाही. फाइल मॅनेजरमधून करून पहा"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2217,7 +2220,7 @@ msgstr "पुढचा भाग"
 msgid "Folders"
 msgstr "फोल्डर"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2893,6 +2896,11 @@ msgstr "मागे जा"
 #, fuzzy
 msgid "Recent"
 msgstr "अलीकडील"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "फाइल, पहिल्या {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3656,7 +3664,7 @@ msgid "Noted: {1}"
 msgstr "नोंदवले: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3779,370 +3787,40 @@ msgstr "काही चालत नाही का?"
 msgid "Bloodcast Settings"
 msgstr "Bloodcast सेटिंग्ज"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "ट्रॅश रिकामा करा"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "ट्रॅश कायमचा रिकामा करायचा?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "क्लिपबोर्ड इतिहास साफ करा"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "सर्व क्लिपबोर्ड इतिहास साफ करायचा?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "पुढे जा"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "रीस्टार्ट करा"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "बंद करा"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "सेव्ह न करता {1} बंद करायचे?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "सेव्ह न करता {1} रीस्टार्ट करायचे?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "कॉलमध्ये सामील व्हा"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "आत पहा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "टर्मिनलमध्ये उघडा"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "क्विक लुक"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "प्रिव्ह्यू"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "इमेजमधील मजकूर कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "इथे हलवा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "इथे कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "पाथ कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "साधा मजकूर म्हणून पेस्ट करा"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "साधा मजकूर म्हणून कॉपी करा"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "पेस्ट करा"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "आणखी एक तयार करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "लिंक कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "कमांड कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "localhost:{1} उघडा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "प्रोसेस आयडी कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "सक्तीने बंद करा"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "{1} आत्ता सक्तीने बंद करायचे?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "1 मिनिट वाढवा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "5 मिनिटे वाढवा"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "पहिल्यापासून सुरू करा"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "या रूपात पेस्ट करा"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "या रूपात कॉपी करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "लिंक उघडा"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "पेस्ट करणे चालू करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "आवडत्यांमधून काढून टाका"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "आवडत्यांमध्ये जोडा"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "आधीचा वापर विसरा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "शोधातून लपवा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "इतिहासातून हटवा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "इतिहास साफ करा"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "संपादित करा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "commands.tsv संपादित करा"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "भरा"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "लपवा"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "विंडोवर जा"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "कॅलेंडरमध्ये उघडा"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "{1} मध्ये उघडा"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "थांबवा"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "सेट करा"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "सुरू करा"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "पहा"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "शोधा"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "निवडा"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "परवानगी द्या"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "कनेक्ट करा"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "करून पहा"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "मिळवा"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "{1} मध्ये पेस्ट करा"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "सर्व कॉपी करा"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "टर्मिनलमध्ये चालवा"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "स्क्रिप्ट संपादित करा"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "हटवले"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "विसरले"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "पिन केलेल्या सोडून सर्व कॉपी साफ करायच्या?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "इतिहास साफ केला"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "आधीचा वापर विसरला"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "इमेज {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} उघडले नाही"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” अयशस्वी. System Settings, Privacy & Security, Automation तपासा"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” अयशस्वी. या डेस्कटॉपवर ही सोय नसेल"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” पूर्ण झाले नाही. कारण पाहण्यासाठी ते Shortcuts ॲपमध्ये उघडा"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” अयशस्वी, एक्झिट कोड {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "इमेज {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4175,6 +3853,11 @@ msgstr "या डिव्हाइसची हमी कोणी देत �
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "या पत्त्याशी संपर्क करायचा आहे का?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "परवानगी द्या"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4231,11 +3914,26 @@ msgstr "स्लीप रोखा: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "{1} पर्यंत स्लीप रोखा"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "बंद करा"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "रीस्टार्ट करा"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "{1} रीस्टार्ट करा"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "लपवा"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4408,6 +4106,11 @@ msgstr "“{1}” चे आउटपुट कॉपी केले"
 msgid "Force Stop"
 msgstr "सक्तीने थांबवा"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "थांबवा"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4540,6 +4243,16 @@ msgstr "{1} थांबवत आहे…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} इथून थांबवता येत नाही"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "आत पहा"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "टर्मिनलमध्ये उघडा"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4604,6 +4317,16 @@ msgstr "डीकोड केलेले Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "हेक्स"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "या रूपात पेस्ट करा"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "या रूपात कॉपी करा"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4687,6 +4410,293 @@ msgstr "नवीन ईमेल"
 msgid "Web address"
 msgstr "वेब ॲड्रेस"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "कॉलमध्ये सामील व्हा"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "क्विक लुक"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "प्रिव्ह्यू"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "इमेजमधील मजकूर कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "इथे हलवा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "इथे कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "पाथ कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "साधा मजकूर म्हणून पेस्ट करा"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "साधा मजकूर म्हणून कॉपी करा"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "पेस्ट करा"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "आणखी एक तयार करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "लिंक कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "कमांड कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "localhost:{1} उघडा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "प्रोसेस आयडी कॉपी करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "सक्तीने बंद करा"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "{1} आत्ता सक्तीने बंद करायचे?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "1 मिनिट वाढवा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "5 मिनिटे वाढवा"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "पहिल्यापासून सुरू करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "लिंक उघडा"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "पेस्ट करणे चालू करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "आवडत्यांमधून काढून टाका"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "आवडत्यांमध्ये जोडा"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "आधीचा वापर विसरा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "शोधातून लपवा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "इतिहासातून हटवा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "इतिहास साफ करा"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "संपादित करा"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "commands.tsv संपादित करा"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "भरा"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "विंडोवर जा"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "कॅलेंडरमध्ये उघडा"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "{1} मध्ये उघडा"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "सेट करा"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "सुरू करा"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "पहा"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "शोधा"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "निवडा"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "कनेक्ट करा"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "करून पहा"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "मिळवा"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "{1} मध्ये पेस्ट करा"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "सर्व कॉपी करा"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "टर्मिनलमध्ये चालवा"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "स्क्रिप्ट संपादित करा"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "ट्रॅश रिकामा करा"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "ट्रॅश कायमचा रिकामा करायचा?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "क्लिपबोर्ड इतिहास साफ करा"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "सर्व क्लिपबोर्ड इतिहास साफ करायचा?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "पुढे जा"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "सेव्ह न करता {1} बंद करायचे?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "सेव्ह न करता {1} रीस्टार्ट करायचे?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "हटवले"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "विसरले"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "पिन केलेल्या सोडून सर्व कॉपी साफ करायच्या?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "इतिहास साफ केला"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "आधीचा वापर विसरला"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4729,6 +4739,19 @@ msgstr "शॉर्टकट दाबा"
 msgid "Record"
 msgstr "रेकॉर्ड करा"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” ने आधीच {2} सापडते. दुसरे नाव निवडा"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "डीफॉल्ट सेटिंग्ज परत आल्या. {1} दाबल्यास पूर्ववत होईल"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "दुसरे ॲप पुढे आले, म्हणून काहीही बदलले नाही. ते ॲप हाच शॉर्टकट वापरत असल्यास, तिथे तो बदला आणि मग पुन्हा रेकॉर्ड करा"
@@ -4744,17 +4767,6 @@ msgstr "त्यासोबत Ctrl, Alt किंवा Super दाबून
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "अक्षर, अंक, ॲरो, स्पेस किंवा F1 ते F12 वापरा"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "डीफॉल्ट सेटिंग्ज परत आल्या. {1} दाबल्यास पूर्ववत होईल"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” ने आधीच {2} सापडते. दुसरे नाव निवडा"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4933,6 +4945,11 @@ msgstr "macOS परवानगी देईपर्यंत बंद, व�
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "डेस्कटॉप परवानगी देईपर्यंत एंटर फक्त कॉपी करते"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Bloodcast ला Applications फोल्डरमध्ये हलवा, नंतर तिथून उघडा"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5557,12 +5574,12 @@ msgstr "{1}, यूझर"
 msgid "{1}, and {2} more"
 msgstr "{1}, आणि आणखी {2}"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "स्निपेट फोल्डर वाचता येत नाही"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -6524,6 +6541,10 @@ msgstr "कोणताही पोर्ट वापरात नाही"
 msgid "Nothing is running"
 msgstr "काहीही सुरू नाही"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "कोणत्याही फाइलमध्ये “{1}” नाही. 1 MB पेक्षा मोठे मजकूर शेवटपर्यंत वाचलेले नाहीत"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight ला सध्या कोणतीही फाइल माहीत नाही. सेटिंग्ज, फाइल इथे त्याशिवाय शोधता येते"
 
@@ -7147,6 +7168,10 @@ msgstr "सर्व निवडा"
 msgid "Zoom"
 msgstr "झूम"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "सेटिंग्ज शोधा"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7155,10 +7180,6 @@ msgstr "{1} साठी टोपणनाव"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "टाइप करा, मग रिटर्न दाबा"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "सेटिंग्ज शोधा"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

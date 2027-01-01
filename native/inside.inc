@@ -28,6 +28,16 @@ static bool says(const char *text, const Words *w) {
     return true;
 }
 
+// A text that may say it was met since this was last false, but it is longer than what is looked at.
+static _Atomic bool g_cut_short;
+
+// The same for what is kept of a document.
+static bool document_says(const char *text, const Words *w) {
+    if (says(text, w)) return true;
+    if (strlen(text) + 16 > INSIDE_MOST) g_cut_short = true;
+    return false;
+}
+
 // 'l' and 'b' for UTF-16 with the little or the big end first, which often says so and otherwise has every other byte empty. 0 for any other text.
 static char wide_text(const uint8_t *c, size_t len) {
     if (len >= 2 && c[0] + c[1] == 0xFF + 0xFE && c[0] != c[1]) return c[0] == 0xFF ? 'l' : 'b';
@@ -54,7 +64,12 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
     if (fd < 0) return false;
     size_t len = 0;
     char wide = 0;
-    if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
+    bool there = fstat(fd, st) == 0 && S_ISREG(st->st_mode);
+    if (there && st->st_size > INSIDE_MOST && !g_cut_short) {
+        ssize_t n = read(fd, raw, 4096);
+        if (n > 0 && (!memchr(raw, 0, (size_t)n) || wide_text((uint8_t *)raw, (size_t)n))) g_cut_short = true;
+    }
+    if (there && st->st_size <= INSIDE_MOST) {
         while (len < INSIDE_MOST) {
             ssize_t n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096);
             if (n < 0 && errno == EINTR) continue;

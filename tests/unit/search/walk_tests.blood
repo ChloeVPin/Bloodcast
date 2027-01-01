@@ -29,7 +29,7 @@ priv fn walk_state() -> State {
     ], asked: true }
     s.events = Events { all: made_up_events(s.now), may: .Allowed, read: true, at: 1 }
     s.projects = Projects { all: made_up_projects(s.now), read: true }
-    s.bookmarks = Bookmarks { all: made_up_bookmarks(), read: true }
+    take_bookmarks(mut s, made_up_bookmarks())
     s.notes = Notes { all: made_up_notes(s.now), read: true }
     s.timers = [Timer { id: 1, secs: 300, ends: s.now + 300, name: "tea" }]
     s.watch = .Some(Watch { since: s.now - 10, had: 0 })

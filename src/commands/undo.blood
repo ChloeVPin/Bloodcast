@@ -315,19 +315,25 @@ fn read_folder(kind: ExportKind, mut problem: str) -> Vec<OwnSnippet> needs { st
     let out: Vec<OwnSnippet> = []
     let dir = own_path(kind.folder())
     if !(std.sys.Fs.exists(dir) ?? true) { return out }
-    let listing: Option<Vec<std.sys.DirEntry>> = (try std.sys.Fs.list(dir)).ok()
-    let .Some(entries) = listing else {
+    let shut = false
+    let files: Vec<str> = if kind is .Scripts {
+        let listed = (try std.sys.Fs.list(dir)).ok()
+        shut = listed is .None
+        let entries: Vec<std.sys.DirEntry> = listed ?? []
+        [e.name.clone() for e in entries]
+    } else { texts_below(dir, mut shut) }
+    if shut {
         problem = "${kind.folder()} can’t be read, so nothing is imported"
         return out
     }
-    for e in entries {
-        let name = kind.called(e.name)
+    for file in files {
+        let name = kind.called(file)
         if name.len() == 0u64 { continue }
-        let path = std.path.join(dir, e.name)
+        let path = std.path.join(dir, file)
         let real: str = std.sys.Fs.resolve(path) ?? path
         let stat = try std.sys.Fs.stat(real)
         let small = stat is .Ok(s) && s.kind is .File && s.len <= 1000000u64
-        out.push(OwnSnippet { file: e.name.clone(), text: if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }, key: disk_key(name) })
+        out.push(OwnSnippet { file: file.clone(), text: if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }, key: disk_key(name) })
     }
     out
 }
@@ -417,7 +423,7 @@ pub enum Past {
 /// Whether an import can have written all of `r`: the record is a file that anything could have changed.
 priv fn is_ours(r: ImportRecord) -> bool {
     for f in r.files {
-        let filed = filed_as(f.name) is .Some((k, inside)) && k.called(inside).len() > 0u64 && !inside.contains("/")
+        let filed = filed_as(f.name) is .Some((k, inside)) && k.called(inside).len() > 0u64 && (if k is .Scripts { !inside.contains("/") } else { inside.split("/").all(|p| p.len() > 0u64 && !p.starts_with(".")) })
         if f.name != "commands.tsv" && f.name != BINDINGS_FILE && !filed { return false }
     }
     r.files.len() > 0u64
@@ -607,8 +613,8 @@ pub fn undo_import(past: Vec<ImportRecord>) -> Undone needs { std.sys.Fs, std.sy
     let r = past[past.len() - 1u64]
     let brought = brought_by(past)
     // Without its folder, a file that was replaced could not come back.
-    for k in FILED {
-        if r.files.any(|f| f.had && f.name.starts_with("${k.folder()}/")) && (try std.sys.Fs.make_dir_all(own_path(k.folder()))) is .Err {
+    for f in r.files {
+        if f.had && filed_as(f.name) is .Some(_) && (try std.sys.Fs.make_dir_all(parent_of(own_path(f.name)))) is .Err {
             out.rest = [f.clone() for f in r.files]
             return out
         }

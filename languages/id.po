@@ -653,11 +653,27 @@ msgstr "Tidak bisa membuatnya di {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Tidak bisa menulis commands.tsv. Periksa file itu di {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Tidak bisa mengubah {1} di {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Dipindahkan ke Tong Sampah"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS tidak mengizinkan Bloodcast memindahkannya ke Tong Sampah. Coba di Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Tidak bisa dipindahkan ke Tong Sampah. Coba lewat manajer file"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -666,19 +682,6 @@ msgstr "Instal Tesseract untuk membaca teks dalam gambar"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Membaca teks…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Dipindahkan ke Tong Sampah"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS tidak mengizinkan Bloodcast memindahkannya ke Tong Sampah. Coba di Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Tidak bisa dipindahkan ke Tong Sampah. Coba lewat manajer file"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2178,7 +2181,7 @@ msgstr "Bagian Berikutnya"
 msgid "Folders"
 msgstr "Folder"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2853,6 +2856,11 @@ msgstr "Kembali"
 #, fuzzy
 msgid "Recent"
 msgstr "Terbaru"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "File, {1} pertama"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3616,7 +3624,7 @@ msgid "Noted: {1}"
 msgstr "Dicatat: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3739,370 +3747,40 @@ msgstr "Ada yang tidak berfungsi?"
 msgid "Bloodcast Settings"
 msgstr "Pengaturan Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Kosongkan Tong Sampah"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Kosongkan Tong Sampah secara permanen?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Hapus Riwayat Papan Klip"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Hapus semua riwayat papan klip?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Lanjutkan"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Mulai Ulang"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Tutup"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Tutup {1} tanpa menyimpan?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Mulai ulang {1} tanpa menyimpan?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Gabung ke Panggilan"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Lihat Isinya"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Buka di Terminal"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Lihat Cepat"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Pratinjau"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Salin Teks dalam Gambar"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Pindahkan ke"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Salin ke"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Salin Jalur"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Tempel sebagai teks biasa"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Salin sebagai teks biasa"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Tempel"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Buat Lagi"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Salin Tautan"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Salin Perintah"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Buka localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Salin ID Proses"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Tutup Paksa"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Tutup paksa {1} sekarang?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Tambah 1 Menit"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Tambah 5 Menit"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Mulai dari Awal"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Tempel sebagai"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Salin sebagai"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Buka Tautan"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Aktifkan Penempelan"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Hapus dari Favorit"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Tambahkan ke Favorit"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Lupakan Riwayat Penggunaan"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Sembunyikan dari Pencarian"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Hapus dari Riwayat"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Hapus Riwayat"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Edit"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Edit commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Isikan"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Sembunyikan"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Buka Jendela"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Buka di Kalender"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Buka di {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Hentikan"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Atur"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Mulai"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Cari"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Cari"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Pilih"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Izinkan"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Hubungkan"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Coba"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Dapatkan"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Tempel ke {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Salin Semua"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Jalankan di Terminal"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Edit Skrip"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Dihapus"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Dilupakan"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Hapus semua salinan kecuali yang disematkan?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Riwayat dihapus"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Riwayat penggunaan dilupakan"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Gambar {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} gagal dibuka"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” gagal. Periksa Pengaturan Sistem, Privasi & Keamanan, Automasi"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” gagal. Desktop ini mungkin tidak menyediakannya"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” tidak selesai. Buka di Pintasan untuk melihat sebabnya"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” gagal dengan kode keluar {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Gambar {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4135,6 +3813,11 @@ msgstr "Tidak ada yang menjamin perangkat ini. Apakah ini milik Anda?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Ingin menghubungi alamat ini?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Izinkan"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4191,11 +3874,26 @@ msgstr "Cegah Tidur Selama {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Cegah Tidur Sampai {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Tutup"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Mulai Ulang"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Mulai Ulang {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Sembunyikan"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4367,6 +4065,11 @@ msgstr "Keluaran “{1}” disalin"
 msgid "Force Stop"
 msgstr "Hentikan Paksa"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Hentikan"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4498,6 +4201,16 @@ msgstr "Menghentikan {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} tidak bisa dihentikan dari sini"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Lihat Isinya"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Buka di Terminal"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4562,6 +4275,16 @@ msgstr "Base64 Didekode"
 #, fuzzy
 msgid "Hex"
 msgstr "Heksadesimal"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Tempel sebagai"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Salin sebagai"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4645,6 +4368,293 @@ msgstr "Email baru"
 msgid "Web address"
 msgstr "Alamat web"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Gabung ke Panggilan"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Lihat Cepat"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Pratinjau"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Salin Teks dalam Gambar"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Pindahkan ke"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Salin ke"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Salin Jalur"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Tempel sebagai teks biasa"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Salin sebagai teks biasa"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Tempel"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Buat Lagi"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Salin Tautan"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Salin Perintah"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Buka localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Salin ID Proses"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Tutup Paksa"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Tutup paksa {1} sekarang?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Tambah 1 Menit"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Tambah 5 Menit"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Mulai dari Awal"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Buka Tautan"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Aktifkan Penempelan"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Hapus dari Favorit"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Tambahkan ke Favorit"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Lupakan Riwayat Penggunaan"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Sembunyikan dari Pencarian"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Hapus dari Riwayat"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Hapus Riwayat"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Edit"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Edit commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Isikan"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Buka Jendela"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Buka di Kalender"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Buka di {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Atur"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Mulai"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Cari"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Cari"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Pilih"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Hubungkan"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Coba"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Dapatkan"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Tempel ke {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Salin Semua"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Jalankan di Terminal"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Edit Skrip"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Kosongkan Tong Sampah"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Kosongkan Tong Sampah secara permanen?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Hapus Riwayat Papan Klip"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Hapus semua riwayat papan klip?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Lanjutkan"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Tutup {1} tanpa menyimpan?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Mulai ulang {1} tanpa menyimpan?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Dihapus"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Dilupakan"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Hapus semua salinan kecuali yang disematkan?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Riwayat dihapus"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Riwayat penggunaan dilupakan"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4687,6 +4697,19 @@ msgstr "Ketik Pintasan"
 msgid "Record"
 msgstr "Rekam"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” sudah dipakai untuk {2}. Pilih alias lain"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Kembali ke bawaan. {1} untuk mengurungkan"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "App lain muncul di depan, jadi tidak ada yang berubah. Jika app itu memakai pintasan tersebut, ubah di sana, lalu rekam lagi"
@@ -4702,17 +4725,6 @@ msgstr "Tekan bersama Ctrl, Alt, atau Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Gunakan huruf, angka, panah, Spasi, atau F1 sampai F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Kembali ke bawaan. {1} untuk mengurungkan"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” sudah dipakai untuk {2}. Pilih alias lain"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4886,6 +4898,11 @@ msgstr "Mati sampai macOS mengizinkan, seperti perintah jendela dan tombol media
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter hanya menyalin sampai desktop Anda mengizinkan"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Pindahkan Bloodcast ke folder Aplikasi, lalu buka dari sana"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5509,12 +5526,12 @@ msgstr "{1}, Pengguna"
 msgid "{1}, and {2} more"
 msgstr "{1}, dan {2} lagi"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Folder snippet tidak bisa dibaca"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5626,7 +5643,7 @@ msgstr "Matikan"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "Mengenai Mac Ini"
+msgstr "Mengenai"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5636,7 +5653,7 @@ msgstr "Aksesibilitas"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop & Handoff"
+msgstr "AirDrop & Kontinuitas"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5656,7 +5673,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Pusat Kontrol"
+msgstr "Bar Menu"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5695,17 +5712,17 @@ msgstr "Bahasa & Wilayah"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Pengaturan Layar Terkunci"
+msgstr "Layar Terkunci"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Item Masuk & Ekstensi"
+msgstr "Item Masuk"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Mouse"
-msgstr "Mouse"
+msgstr "Tetikus"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6469,6 +6486,10 @@ msgstr "Tidak ada port yang dipakai"
 msgid "Nothing is running"
 msgstr "Tidak ada yang berjalan"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Tidak ada file yang berisi “{1}”. Teks yang lebih dari 1 MB tidak dibaca sampai akhir"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight tidak mengenal file apa pun saat ini. Di Pengaturan, File pencarian bisa tanpa Spotlight"
 
@@ -7092,6 +7113,10 @@ msgstr "Pilih Semua"
 msgid "Zoom"
 msgstr "Zoom"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Cari pengaturan"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7100,10 +7125,6 @@ msgstr "Alias untuk {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Ketik, lalu Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Cari pengaturan"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

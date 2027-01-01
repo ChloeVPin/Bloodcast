@@ -198,7 +198,7 @@ static Said look_into(const char *path, const Words *w, const KeptTexts *kept, c
     // What is only in iCloud stays there.
     if (lstat(path, st) || !S_ISREG(st->st_mode) || st->st_size > DOCUMENT_MOST || st->st_flags & SF_DATALESS || access(path, R_OK)) return SAYS_NO;
     const char *text = kept_text(kept, path, st->st_mtime);
-    return !text ? is_given_up(path, st->st_mtime) ? SAYS_NO : UNREAD : says(text, w) ? SAYS_SO : SAYS_NO;
+    return !text ? is_given_up(path, st->st_mtime) ? SAYS_NO : UNREAD : document_says(text, w) ? SAYS_SO : SAYS_NO;
 }
 
 static NSArray<NSString *> *lines_of(NSDictionary<NSNumber *, NSString *> *found) {
@@ -214,6 +214,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, N
     Words words;
     split_words(&words, query.precomposedStringWithCanonicalMapping.UTF8String ?: "");
     if (!words.count) return @[];
+    g_cut_short = false;
     bool *unwanted = unwanted_folders(l, places, scope_for(places[0]));
     size_t count, each = 32, at = 0;
     ListedFile *files = readable_files(l, unwanted, &count);
@@ -270,7 +271,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, N
         time_t changed = unread_as[i][1].longValue;
         long long size = unread_as[i][2].longLongValue;
         if (!text) return give_up(path.fileSystemRepresentation, changed);
-        bool fits = says(text, w);
+        bool fits = document_says(text, w);
         @synchronized (found) {
             keep_text(kept_in.fileSystemRepresentation, changed, path.fileSystemRepresentation, text);
             if (fits) found[unread_as[i][0]] = line_for(path, kind_listed(path, false, size), [NSDate dateWithTimeIntervalSince1970:changed], size);

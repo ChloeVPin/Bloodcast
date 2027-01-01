@@ -10,7 +10,7 @@ A small launcher for macOS and Linux, written in [Blood](https://github.com/anom
 
 ### macOS
 
-Download the zip for your Mac from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. `apple-silicon` is for a Mac with an M1 or later, `intel` for one with an Intel processor: About This Mac, in the Apple menu, says which you have. It runs on macOS 15 and later. The Liquid Glass is Apple's own, which macOS has since version 26; before that the window looks plainer.
+Download the zip for your Mac from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications before you start it. `apple-silicon` is for a Mac with an M1 or later, `intel` for one with an Intel processor: About This Mac, in the Apple menu, says which you have. It runs on macOS 15 and later. The Liquid Glass is Apple's own, which macOS has since version 26; before that the window looks plainer.
 
 Or use [Homebrew](https://brew.sh), which picks the right one:
 
@@ -19,7 +19,12 @@ brew install --cask chloevpin/tap/bloodcast
 ```
 
 > [!WARNING]
-> **Bloodcast is not notarized, which means Apple has not checked it. macOS blocks each version you download until you allow it.** Try to open it once, then choose Open Anyway in System Settings, Privacy & Security. Notarizing needs a paid Apple Developer membership, which Bloodcast doesn't have.
+> **Bloodcast is not notarized, which means Apple has not checked it. macOS blocks each version you download until you allow it:**
+>
+> 1. Open Bloodcast once. macOS says that it was not opened. Choose Done, not Move to Trash.
+> 2. In System Settings, Privacy & Security, scroll down and choose Open Anyway. It is there for about an hour. macOS asks for an administrator's password.
+>
+> Notarizing needs a paid Apple Developer membership, which Bloodcast doesn't have.
 >
 > **Why a zip and not a dmg?** A dmg would be blocked in the same way. Both only carry the app, and the zip has `Bloodcast.app` directly inside.
 >

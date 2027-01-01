@@ -679,11 +679,27 @@ msgstr "Nepavyko sukurti aplanke {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Nepavyko įrašyti commands.tsv. Patikrinkite šį failą aplanke {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Nepavyko pakeisti {1} aplanke {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Perkelta į šiukšlinę"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "„macOS“ neleido „Bloodcast“ perkelti to į šiukšlinę. Pabandykite „Finder“"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Nepavyko perkelti į šiukšlinę. Pabandykite failų tvarkytuvėje"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -692,19 +708,6 @@ msgstr "Kad galėtumėte nuskaityti tekstą iš paveikslėlių, įdiekite „Tes
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Nuskaitomas tekstas…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Perkelta į šiukšlinę"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "„macOS“ neleido „Bloodcast“ perkelti to į šiukšlinę. Pabandykite „Finder“"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Nepavyko perkelti į šiukšlinę. Pabandykite failų tvarkytuvėje"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2242,7 +2245,7 @@ msgstr "Kita dalis"
 msgid "Folders"
 msgstr "Aplankai"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2919,6 +2922,11 @@ msgstr "Grįžti"
 #, fuzzy
 msgid "Recent"
 msgstr "Naujausi"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Failai, pirmieji {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3682,7 +3690,7 @@ msgid "Noted: {1}"
 msgstr "Užsirašyta: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3805,370 +3813,40 @@ msgstr "Kas nors neveikia?"
 msgid "Bloodcast Settings"
 msgstr "„Bloodcast“ nustatymai"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Išvalyti šiukšlinę"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Negrįžtamai išvalyti šiukšlinę?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Išvalyti iškarpinės istoriją"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Išvalyti visą iškarpinės istoriją?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Tęsti"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Paleisti iš naujo"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Uždaryti"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Uždaryti „{1}“ neįrašius?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Paleisti „{1}“ iš naujo neįrašius?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Prisijungti prie skambučio"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Žiūrėti turinį"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Atidaryti terminale"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Quick Look"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Peržiūra"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Kopijuoti tekstą iš paveikslėlio"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Perkelti į"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Kopijuoti į"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Kopijuoti kelius"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Įklijuoti kaip paprastą tekstą"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Kopijuoti kaip paprastą tekstą"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Įklijuoti"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Sukurti kitą"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Kopijuoti nuorodą"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Kopijuoti komandą"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Atidaryti localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Kopijuoti proceso ID"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Priverstinai uždaryti"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Priverstinai uždaryti „{1}“?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Pridėti 1 minutę"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Pridėti 5 minutes"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Pradėti iš naujo"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Įklijuoti kaip"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Kopijuoti kaip"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Atidaryti nuorodą"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Įjungti įklijavimą"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Pašalinti iš mėgstamų"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Pridėti prie mėgstamų"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Pamiršti naudojimą"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Slėpti paieškoje"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Ištrinti iš istorijos"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Išvalyti istoriją"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Redaguoti"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Redaguoti commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Įterpti"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Slėpti"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Pereiti į langą"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Atidaryti kalendoriuje"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Atidaryti naudojant „{1}“"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Stabdyti"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Nustatyti"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Paleisti"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Ieškoti"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Rasti"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Pasirinkti"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Leisti"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Prisijungti"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Išbandyti"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Gauti"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Įklijuoti į „{1}“"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Kopijuoti viską"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Vykdyti terminale"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Redaguoti scenarijų"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Ištrinta"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Pamiršta"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Išvalyti viską, išskyrus prisegtas kopijas?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Istorija išvalyta"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Naudojimas pamirštas"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Paveikslėlis {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "„{1}“ neatsidarė"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "„{1}“ nepavyko. Patikrinkite „System Settings“, „Privacy & Security“, „Automation“"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "„{1}“ nepavyko. Galbūt ši darbalaukio aplinka to nesiūlo"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "„{1}“ nebaigė darbo. Kad sužinotumėte kodėl, atidarykite naudodami „Shortcuts“"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "„{1}“ nepavyko, išėjimo kodas {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Paveikslėlis {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4201,6 +3879,11 @@ msgstr "Už šį įrenginį niekas nelaiduoja. Ar jis jūsų?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Ar norite susisiekti su šiuo adresu?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Leisti"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4257,11 +3940,26 @@ msgstr "Neleisti užmigti: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Neleisti užmigti iki {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Uždaryti"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Paleisti iš naujo"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Paleisti „{1}“ iš naujo"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Slėpti"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4435,6 +4133,11 @@ msgstr "„{1}“ išvestis nukopijuota"
 msgid "Force Stop"
 msgstr "Priverstinai stabdyti"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Stabdyti"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4568,6 +4271,16 @@ msgstr "Stabdoma „{1}“…"
 msgid "{1} can’t be stopped from here"
 msgstr "„{1}“ iš čia sustabdyti negalima"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Žiūrėti turinį"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Atidaryti terminale"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4632,6 +4345,16 @@ msgstr "Iškoduotas Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "Šešioliktainis"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Įklijuoti kaip"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Kopijuoti kaip"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4715,6 +4438,293 @@ msgstr "Naujas el. laiškas"
 msgid "Web address"
 msgstr "Interneto adresas"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Prisijungti prie skambučio"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Quick Look"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Peržiūra"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Kopijuoti tekstą iš paveikslėlio"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Perkelti į"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Kopijuoti į"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Kopijuoti kelius"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Įklijuoti kaip paprastą tekstą"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Kopijuoti kaip paprastą tekstą"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Įklijuoti"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Sukurti kitą"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Kopijuoti nuorodą"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Kopijuoti komandą"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Atidaryti localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Kopijuoti proceso ID"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Priverstinai uždaryti"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Priverstinai uždaryti „{1}“?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Pridėti 1 minutę"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Pridėti 5 minutes"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Pradėti iš naujo"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Atidaryti nuorodą"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Įjungti įklijavimą"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Pašalinti iš mėgstamų"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Pridėti prie mėgstamų"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Pamiršti naudojimą"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Slėpti paieškoje"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Ištrinti iš istorijos"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Išvalyti istoriją"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Redaguoti"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Redaguoti commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Įterpti"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Pereiti į langą"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Atidaryti kalendoriuje"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Atidaryti naudojant „{1}“"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Nustatyti"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Paleisti"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Ieškoti"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Rasti"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Pasirinkti"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Prisijungti"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Išbandyti"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Gauti"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Įklijuoti į „{1}“"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Kopijuoti viską"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Vykdyti terminale"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Redaguoti scenarijų"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Išvalyti šiukšlinę"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Negrįžtamai išvalyti šiukšlinę?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Išvalyti iškarpinės istoriją"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Išvalyti visą iškarpinės istoriją?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Tęsti"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Uždaryti „{1}“ neįrašius?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Paleisti „{1}“ iš naujo neįrašius?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Ištrinta"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Pamiršta"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Išvalyti viską, išskyrus prisegtas kopijas?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Istorija išvalyta"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Naudojimas pamirštas"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4757,6 +4767,19 @@ msgstr "Spauskite klavišus"
 msgid "Record"
 msgstr "Priskirti"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "„{1}“ jau priskirta: {2}. Pasirinkite kitą pseudonimą"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Grąžinti numatytieji nustatymai. {1} tai atšaukia"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Suaktyvėjo kita programa, todėl niekas nepakeista. Jei ji naudoja šiuos klavišus, pakeiskite juos ten ir nurodykite iš naujo"
@@ -4772,17 +4795,6 @@ msgstr "Kartu laikykite nuspaudę Ctrl, Alt arba Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Naudokite raidę, skaitmenį, rodyklę, tarpą arba F1–F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Grąžinti numatytieji nustatymai. {1} tai atšaukia"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "„{1}“ jau priskirta: {2}. Pasirinkite kitą pseudonimą"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4966,6 +4978,11 @@ msgstr "Išjungta, kol neleis „macOS“, kaip ir langų komandos bei medijos k
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Kol darbalaukio aplinka neleidžia, Enter tik nukopijuoja"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Perkelkite „Bloodcast“ į aplanką „Applications“ ir atidarykite ją iš ten"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5591,12 +5608,12 @@ msgstr "{1}, naudotojas"
 msgid "{1}, and {2} more"
 msgstr "{1} ir dar {2}"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Nepavyksta perskaityti fragmentų aplanko"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -6563,6 +6580,10 @@ msgstr "Niekas nesiklauso jokio prievado"
 msgid "Nothing is running"
 msgstr "Niekas neveikia"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Nė viename faile nėra „{1}“. Didesni nei 1 MB tekstai neperskaityti iki galo"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "„Spotlight“ dabar nežino jokių failų. Ieškoti be jos galima čia: Nustatymai, Failai"
 
@@ -7186,6 +7207,10 @@ msgstr "Žymėti viską"
 msgid "Zoom"
 msgstr "Keisti dydį"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Ieškoti nustatymuose"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7194,10 +7219,6 @@ msgstr "Pseudonimas: {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Įveskite ir spauskite Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Ieškoti nustatymuose"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

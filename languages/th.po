@@ -655,11 +655,27 @@ msgstr "สร้างใน {1}/scripts ไม่ได้"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "เขียน commands.tsv ไม่ได้ ตรวจสอบไฟล์นี้ใน {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "แก้ไข {1} ใน {2}/notes ไม่ได้"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "ย้ายไปที่ถังขยะแล้ว"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS ไม่ให้ Bloodcast ย้ายไปที่ถังขยะ ลองย้ายใน Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "ย้ายไปที่ถังขยะไม่ได้ ลองย้ายในตัวจัดการไฟล์"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -668,19 +684,6 @@ msgstr "ติดตั้ง Tesseract เพื่ออ่านข้อค�
 #, fuzzy
 msgid "Reading the text…"
 msgstr "กำลังอ่านข้อความ…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "ย้ายไปที่ถังขยะแล้ว"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS ไม่ให้ Bloodcast ย้ายไปที่ถังขยะ ลองย้ายใน Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "ย้ายไปที่ถังขยะไม่ได้ ลองย้ายในตัวจัดการไฟล์"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2091,7 +2094,7 @@ msgstr "เปิดที่อยู่เว็บ"
 #. Whether this computer can do what `typed` asks for.
 #, fuzzy
 msgid "Downloads"
-msgstr "ดาวน์โหลด"
+msgstr "รายการดาวน์โหลด"
 
 #. Beside the example: quit. hide and restart are typed in English: leave them
 #, fuzzy
@@ -2186,7 +2189,7 @@ msgstr "ส่วนถัดไป"
 msgid "Folders"
 msgstr "โฟลเดอร์"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2861,6 +2864,11 @@ msgstr "ย้อนกลับ"
 #, fuzzy
 msgid "Recent"
 msgstr "ล่าสุด"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "ไฟล์ {1} รายการแรก"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3624,7 +3632,7 @@ msgid "Noted: {1}"
 msgstr "จดแล้ว: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3747,370 +3755,40 @@ msgstr "มีอะไรใช้งานไม่ได้ใช่ไหม
 msgid "Bloodcast Settings"
 msgstr "การตั้งค่า Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "ล้างถังขยะ"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "ล้างถังขยะอย่างถาวรหรือไม่?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "ล้างประวัติคลิปบอร์ด"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "ล้างประวัติคลิปบอร์ดทั้งหมดหรือไม่?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "ดำเนินการต่อ"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "รีสตาร์ท"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "ออก"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "ออกจาก {1} โดยไม่บันทึกหรือไม่?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "รีสตาร์ท {1} โดยไม่บันทึกหรือไม่?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "เข้าร่วมสาย"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "ดูข้างใน"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "เปิดในเทอร์มินัล"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "ดูแบบรวดเร็ว"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "ดูตัวอย่าง"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "คัดลอกข้อความในรูปภาพ"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "ย้ายไปที่"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "คัดลอกไปที่"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "คัดลอกพาธ"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "วางเป็นข้อความธรรมดา"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "คัดลอกเป็นข้อความธรรมดา"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "วาง"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "สุ่มใหม่"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "คัดลอกลิงก์"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "คัดลอกคำสั่ง"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "เปิด localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "คัดลอก ID โปรเซส"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "บังคับออก"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "บังคับออกจาก {1} ตอนนี้หรือไม่?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "เพิ่ม 1 นาที"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "เพิ่ม 5 นาที"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "เริ่มใหม่"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "วางเป็น"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "คัดลอกเป็น"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "เปิดลิงก์"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "เปิดใช้การวาง"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "เอาออกจากรายการโปรด"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "เพิ่มในรายการโปรด"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "ลืมประวัติการใช้"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "ซ่อนจากการค้นหา"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "ลบออกจากประวัติ"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "ล้างประวัติ"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "แก้ไข"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "แก้ไข commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "ใส่ในช่องค้นหา"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "ซ่อน"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "ไปที่หน้าต่าง"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "เปิดในปฏิทิน"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "เปิดใน {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "หยุด"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "ตั้งค่า"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "เริ่ม"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "ค้นหา"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "ค้นหา"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "เลือก"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "อนุญาต"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "เชื่อมต่อ"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "ลอง"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "รับ"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "วางใน {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "คัดลอกทั้งหมด"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "เรียกใช้ในเทอร์มินัล"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "แก้ไขสคริปต์"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "ลบแล้ว"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "ลืมแล้ว"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "ล้างทุกรายการยกเว้นที่ปักหมุดหรือไม่?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "ล้างประวัติแล้ว"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "ลืมประวัติการใช้แล้ว"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "รูปภาพ {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "เปิด {1} ไม่ได้"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” ไม่สำเร็จ ตรวจสอบที่การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การทำงานอัตโนมัติ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” ไม่สำเร็จ ระบบเดสก์ท็อปนี้อาจไม่รองรับ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” ทำงานไม่เสร็จ เปิดในแอปคำสั่งลัดเพื่อดูสาเหตุ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” ไม่สำเร็จ รหัสออก {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "รูปภาพ {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4143,6 +3821,11 @@ msgstr "ไม่มีใครรับรองอุปกรณ์นี้
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "คุณต้องการติดต่อที่อยู่นี้หรือไม่"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "อนุญาต"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4199,11 +3882,26 @@ msgstr "ไม่ให้พักเครื่อง {1}"
 msgid "Keep Awake Until {1}"
 msgstr "ไม่ให้พักเครื่องจนถึง {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "ออก"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "รีสตาร์ท"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "รีสตาร์ท {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "ซ่อน"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4375,6 +4073,11 @@ msgstr "คัดลอกผลลัพธ์ของ “{1}” แล้ว"
 msgid "Force Stop"
 msgstr "บังคับหยุด"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "หยุด"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4506,6 +4209,16 @@ msgstr "กำลังหยุด {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "หยุด {1} จากที่นี่ไม่ได้"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "ดูข้างใน"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "เปิดในเทอร์มินัล"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4570,6 +4283,16 @@ msgstr "ถอดรหัส Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "ฐานสิบหก"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "วางเป็น"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "คัดลอกเป็น"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4653,6 +4376,293 @@ msgstr "อีเมลใหม่"
 msgid "Web address"
 msgstr "ที่อยู่เว็บ"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "เข้าร่วมสาย"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "ดูแบบรวดเร็ว"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "ดูตัวอย่าง"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "คัดลอกข้อความในรูปภาพ"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "ย้ายไปที่"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "คัดลอกไปที่"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "คัดลอกพาธ"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "วางเป็นข้อความธรรมดา"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "คัดลอกเป็นข้อความธรรมดา"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "วาง"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "สุ่มใหม่"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "คัดลอกลิงก์"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "คัดลอกคำสั่ง"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "เปิด localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "คัดลอก ID โปรเซส"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "บังคับออก"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "บังคับออกจาก {1} ตอนนี้หรือไม่?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "เพิ่ม 1 นาที"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "เพิ่ม 5 นาที"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "เริ่มใหม่"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "เปิดลิงก์"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "เปิดใช้การวาง"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "เอาออกจากรายการโปรด"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "เพิ่มในรายการโปรด"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "ลืมประวัติการใช้"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "ซ่อนจากการค้นหา"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "ลบออกจากประวัติ"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "ล้างประวัติ"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "แก้ไข"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "แก้ไข commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "ใส่ในช่องค้นหา"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "ไปที่หน้าต่าง"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "เปิดในปฏิทิน"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "เปิดใน {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "ตั้งค่า"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "เริ่ม"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "ค้นหา"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "ค้นหา"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "เลือก"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "เชื่อมต่อ"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "ลอง"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "รับ"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "วางใน {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "คัดลอกทั้งหมด"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "เรียกใช้ในเทอร์มินัล"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "แก้ไขสคริปต์"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "ล้างถังขยะ"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "ล้างถังขยะอย่างถาวรหรือไม่?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "ล้างประวัติคลิปบอร์ด"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "ล้างประวัติคลิปบอร์ดทั้งหมดหรือไม่?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "ดำเนินการต่อ"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "ออกจาก {1} โดยไม่บันทึกหรือไม่?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "รีสตาร์ท {1} โดยไม่บันทึกหรือไม่?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "ลบแล้ว"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "ลืมแล้ว"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "ล้างทุกรายการยกเว้นที่ปักหมุดหรือไม่?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "ล้างประวัติแล้ว"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "ลืมประวัติการใช้แล้ว"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4695,6 +4705,19 @@ msgstr "กดปุ่มลัด"
 msgid "Record"
 msgstr "ตั้งปุ่ม"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” เป็นชื่อย่อของ {2} อยู่แล้ว เลือกชื่อย่ออื่น"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "กลับเป็นค่าเริ่มต้นแล้ว {1} เพื่อเลิกทำ"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "มีแอปอื่นขึ้นมาด้านหน้า จึงยังไม่ได้เปลี่ยนอะไร ถ้าแอปนั้นใช้ปุ่มลัดนี้ ให้เปลี่ยนในแอปนั้นก่อน แล้วตั้งปุ่มใหม่"
@@ -4710,17 +4733,6 @@ msgstr "กด Ctrl, Alt หรือ Super ค้างไว้ด้วย"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "ใช้ตัวอักษร ตัวเลข ลูกศร ปุ่มเว้นวรรค หรือ F1 ถึง F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "กลับเป็นค่าเริ่มต้นแล้ว {1} เพื่อเลิกทำ"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” เป็นชื่อย่อของ {2} อยู่แล้ว เลือกชื่อย่ออื่น"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4894,6 +4906,11 @@ msgstr "ปิดอยู่จนกว่า macOS จะอนุญาต �
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter จะคัดลอกอย่างเดียวจนกว่าระบบเดสก์ท็อปจะอนุญาต"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "ย้าย Bloodcast ไปที่โฟลเดอร์แอปพลิเคชัน แล้วเปิดจากที่นั่น"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5517,12 +5534,12 @@ msgstr "{1}, ผู้ใช้"
 msgid "{1}, and {2} more"
 msgstr "{1} และอีก {2} รายการ"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "อ่านโฟลเดอร์ snippets ไม่ได้"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5634,7 +5651,7 @@ msgstr "ปิดเครื่อง"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "เกี่ยวกับ Mac เครื่องนี้"
+msgstr "เกี่ยวกับ"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5644,7 +5661,7 @@ msgstr "การช่วยการเข้าถึง"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop และ Handoff"
+msgstr "AirDrop และความต่อเนื่อง"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5664,7 +5681,7 @@ msgstr "บลูทูธ"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "ศูนย์ควบคุม"
+msgstr "แถบเมนู"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5703,12 +5720,12 @@ msgstr "ภาษาและภูมิภาค"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "การตั้งค่าหน้าจอล็อค"
+msgstr "หน้าจอล็อค"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "รายการเข้าสู่ระบบและส่วนขยาย"
+msgstr "รายการเข้าสู่ระบบ"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5728,7 +5745,7 @@ msgstr "การแจ้งเตือน"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Printers & Scanners"
-msgstr "เครื่องพิมพ์และสแกนเนอร์"
+msgstr "เครื่องพิมพ์และเครื่องสแกน"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6477,6 +6494,10 @@ msgstr "ไม่มีโปรแกรมที่ใช้พอร์ต"
 msgid "Nothing is running"
 msgstr "ไม่มีอะไรทำงานอยู่"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "ไม่มีไฟล์ที่มี “{1}” ข้อความที่ใหญ่กว่า 1 MB ไม่ได้ถูกอ่านจนจบ"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "ตอนนี้ Spotlight ไม่รู้จักไฟล์ใดเลย ค้นหาโดยไม่ใช้ Spotlight ได้ที่การตั้งค่า > ไฟล์"
 
@@ -6713,7 +6734,7 @@ msgstr "มีเฉพาะไฟล์ที่ซ่อนอยู่"
 #. {3} is a name or a text of the user’s, left as it is: n + left_out
 #, fuzzy
 msgid "{1}, {2} of {3}"
-msgstr "{1} ข้อ {2} จาก {3}"
+msgstr "{1} {2} จาก {3}"
 
 #. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
@@ -7100,6 +7121,10 @@ msgstr "เลือกทั้งหมด"
 msgid "Zoom"
 msgstr "ซูม"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "ค้นหาการตั้งค่า"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7108,10 +7133,6 @@ msgstr "ชื่อย่อของ {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "พิมพ์ แล้วกด Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "ค้นหาการตั้งค่า"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

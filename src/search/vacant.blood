@@ -109,7 +109,7 @@ pub fn empty_subtitle(s: State) -> str {
     if is_extending(s) { return extension_empty(s).1 }
     if s.mode is .Notes && s.notes.shut { return in_home("${s.own_dir}/notes", s.home) }
     if s.mode is .Files | .Screenshots && s.look.why.len() > 0u64 && !still_reading(s) && !(looks_inside(s) && s.query.trim().len() < 2u64) {
-        return if s.look.why == "spotlight" { "Spotlight knows no files right now. Settings, Files can look without it" } else { "macOS keeps Bloodcast out of ${in_home(s.look.why, s.home)}. Allow it in System Settings, Privacy & Security" }
+        return if s.look.why == "long" { "No file has “${head_of(s.query.trim(), 30u64)}” in it. Texts of more than 1 MB were not read to the end" } else if s.look.why == "spotlight" { "Spotlight knows no files right now. Settings, Files can look without it" } else { "macOS keeps Bloodcast out of ${in_home(s.look.why, s.home)}. Allow it in System Settings, Privacy & Security" }
     }
     if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }

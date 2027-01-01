@@ -679,11 +679,27 @@ msgstr "Nu s-a putut crea în {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Nu s-a putut scrie commands.tsv. Verificați fișierul în {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Nu s-a putut modifica {1} în {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Mutat în Coș"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "macOS nu a lăsat Bloodcast să îl mute în Coș. Încercați în Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Nu s-a putut muta în Coș. Încercați din managerul de fișiere"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -692,19 +708,6 @@ msgstr "Instalați Tesseract pentru a citi textul din imagini"
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Se citește textul…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Mutat în Coș"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "macOS nu a lăsat Bloodcast să îl mute în Coș. Încercați în Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Nu s-a putut muta în Coș. Încercați din managerul de fișiere"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2242,7 +2245,7 @@ msgstr "Partea următoare"
 msgid "Folders"
 msgstr "Dosare"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2919,6 +2922,11 @@ msgstr "Înapoi"
 #, fuzzy
 msgid "Recent"
 msgstr "Recente"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Fișiere, primele {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3682,7 +3690,7 @@ msgid "Noted: {1}"
 msgstr "Notat: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3805,370 +3813,40 @@ msgstr "Nu merge ceva?"
 msgid "Bloodcast Settings"
 msgstr "Configurări Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Golește Coșul"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Goliți definitiv Coșul?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Șterge istoricul clipboardului"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Ștergeți tot istoricul clipboardului?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Continuă"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Repornește"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Termină"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Terminați {1} fără salvare?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Reporniți {1} fără salvare?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Intră în apel"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Vezi conținutul"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Deschide în terminal"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Privire rapidă"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Previzualizare"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Copiază textul din imagine"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Mută în"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Copiază în"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Copiază căile"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Lipește ca text simplu"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Copiază ca text simplu"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Lipește"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Generează altul"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Copiază linkul"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Copiază comanda"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Deschide localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Copiază ID-ul procesului"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Termină forțat"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Terminați forțat {1} acum?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Adaugă 1 minut"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Adaugă 5 minute"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Ia de la capăt"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Lipește ca"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Copiază ca"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Deschide linkul"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Activează lipirea"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Elimină din Favorite"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Adaugă la Favorite"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Uită utilizarea anterioară"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Ascunde din căutare"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Șterge din istoric"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Șterge istoricul"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Editează"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Editează commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Completează"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Ascunde"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Mergi la fereastră"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Deschide în Calendar"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Deschide în {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Oprește"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Setează"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Pornește"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Caută"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Găsește"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Alege"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Permite"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Conectează"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Încearcă"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Obține"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Lipește în {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Copiază tot"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Execută în terminal"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Editează scriptul"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Șters"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Uitat"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Ștergeți tot, în afară de copiile fixate?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Istoric șters"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Utilizare anterioară uitată"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Imagine {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} nu s-a deschis"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "„{1}” a eșuat. Verificați Configurări sistem, Intimitate și securitate, Automatizare"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "„{1}” a eșuat. Poate că acest mediu desktop nu oferă așa ceva"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "„{1}” nu s-a încheiat. Deschideți scurtătura în Scurtături ca să vedeți de ce"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "„{1}” a eșuat cu codul de ieșire {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Imagine {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4201,6 +3879,11 @@ msgstr "Nimeni nu garantează pentru acest dispozitiv. Este al tău?"
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Vrei să contactezi această adresă?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Permite"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4257,11 +3940,26 @@ msgstr "Împiedică adormirea: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Împiedică adormirea până la {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Termină"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Repornește"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Repornește {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Ascunde"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4435,6 +4133,11 @@ msgstr "Ce a afișat „{1}” este copiat"
 msgid "Force Stop"
 msgstr "Oprește forțat"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Oprește"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4568,6 +4271,16 @@ msgstr "Se oprește {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} nu poate fi oprit de aici"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Vezi conținutul"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Deschide în terminal"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4632,6 +4345,16 @@ msgstr "Base64 decodificat"
 #, fuzzy
 msgid "Hex"
 msgstr "Hexazecimal"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Lipește ca"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Copiază ca"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4715,6 +4438,293 @@ msgstr "E-mail nou"
 msgid "Web address"
 msgstr "Adresă web"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Intră în apel"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Privire rapidă"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Previzualizare"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Copiază textul din imagine"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Mută în"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Copiază în"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Copiază căile"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Lipește ca text simplu"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Copiază ca text simplu"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Lipește"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Generează altul"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Copiază linkul"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Copiază comanda"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Deschide localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Copiază ID-ul procesului"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Termină forțat"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Terminați forțat {1} acum?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Adaugă 1 minut"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Adaugă 5 minute"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Ia de la capăt"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Deschide linkul"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Activează lipirea"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Elimină din Favorite"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Adaugă la Favorite"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Uită utilizarea anterioară"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Ascunde din căutare"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Șterge din istoric"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Șterge istoricul"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Editează"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Editează commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Completează"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Mergi la fereastră"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Deschide în Calendar"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Deschide în {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Setează"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Pornește"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Caută"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Găsește"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Alege"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Conectează"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Încearcă"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Obține"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Lipește în {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Copiază tot"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Execută în terminal"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Editează scriptul"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Golește Coșul"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Goliți definitiv Coșul?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Șterge istoricul clipboardului"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Ștergeți tot istoricul clipboardului?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Continuă"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Terminați {1} fără salvare?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Reporniți {1} fără salvare?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Șters"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Uitat"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Ștergeți tot, în afară de copiile fixate?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Istoric șters"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Utilizare anterioară uitată"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4757,6 +4767,19 @@ msgstr "Apăsați tastele"
 msgid "Record"
 msgstr "Înregistrează"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "„{1}” găsește deja {2}. Alegeți alt alias"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "S-a revenit la configurările implicite. {1} anulează"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "A trecut în față altă aplicație, așa că nu s-a schimbat nimic. Dacă aceasta folosește scurtătura, schimbați-o acolo, apoi înregistrați din nou"
@@ -4772,17 +4795,6 @@ msgstr "Țineți apăsat și Ctrl, Alt sau Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Folosiți o literă, o cifră, o săgeată, Spațiu sau F1–F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "S-a revenit la configurările implicite. {1} anulează"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "„{1}” găsește deja {2}. Alegeți alt alias"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4966,6 +4978,11 @@ msgstr "Oprit până când macOS permite, la fel ca aranjarea ferestrelor și ta
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter doar copiază până când mediul desktop permite lipirea"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Mutați Bloodcast în dosarul Aplicații, apoi deschideți-l de acolo"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5591,12 +5608,12 @@ msgstr "{1}, Utilizator"
 msgid "{1}, and {2} more"
 msgstr "{1}, și încă {2}"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Dosarul de fragmente nu poate fi citit"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5653,7 +5670,7 @@ msgstr "Melodii"
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, as deep as `Autodesk/AutoCAD 2027`. Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
 msgid "Pictures"
-msgstr "Poze"
+msgstr "Imagini"
 
 #, fuzzy
 msgid "Lock Screen"
@@ -5710,7 +5727,7 @@ msgstr "Oprește computerul"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "Despre acest Mac"
+msgstr "Detalii"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5720,7 +5737,7 @@ msgstr "Accesibilitate"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop și Handoff"
+msgstr "AirDrop și Continuitate"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5740,7 +5757,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Centru de control"
+msgstr "Bară de meniu"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5779,12 +5796,12 @@ msgstr "Limbă și regiune"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Configurări ecran de blocare"
+msgstr "Ecran de blocare"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Articole de login și extensii"
+msgstr "Lansare la login"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6561,6 +6578,10 @@ msgstr "Nimic nu ascultă pe un port"
 msgid "Nothing is running"
 msgstr "Nu rulează nimic"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Niciun fișier nu conține „{1}”. Textele de peste 1 MB nu au fost citite până la capăt"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight nu cunoaște niciun fișier acum. Din Configurări, Fișiere se poate căuta fără el"
 
@@ -7184,6 +7205,10 @@ msgstr "Selectează tot"
 msgid "Zoom"
 msgstr "Redimensionează"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Caută în configurări"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7192,10 +7217,6 @@ msgstr "Alias pentru {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Scrieți, apoi Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Caută în configurări"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

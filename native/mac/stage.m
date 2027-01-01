@@ -106,7 +106,7 @@ static CGImageRef sunset(size_t w, size_t h) CF_RETURNS_RETAINED {
 
 #pragma mark The picture
 
-// As in the search, in its points: see palette.blood, drop.blood and bubbles.blood.
+// As in the search, in its points: see layout.blood, drop.blood and bubbles.blood.
 #define WIDE 760.0
 #define HEAD 56.0
 // The whole search with all of its views, down to its lower edge. It is less high than the real one, which has room for more.

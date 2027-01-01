@@ -78,7 +78,7 @@ pub fn clip_score(q: str, text: str, from: str) -> i64 {
     // Only how a word of the name begins, for which there are 700 or more, and below whatever says it itself.
     if text_score(q, app) >= 700 { return 400 }
     if !q.contains(" ") { return -1 }
-    if text_score(q, "$app $words") > 0 { 300 } else { -1 }
+    if words_score(q, words, app) > 0 { 300 } else { -1 }
 }
 
 /// A number that most likely no other text has.

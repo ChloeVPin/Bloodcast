@@ -231,6 +231,7 @@ pub fn add_awake(mut out: Vec<ResultItem>, s: State, typed: str) {
     let from = if n > lead + 1u64 && (until || among(words[lead], "for")) { lead + 1u64 } else { lead }
     let rest = timer_words_in(joined_words(words, from, n))
     let secs = if until { 0 } else { timer_span(rest, 0u64, rest.len(), false) ?? 0 }
+    if secs > LONGEST_TIMER { secs = 0 }
     let title = "Keep Awake for ${with_capitals(length_text(secs / 60 * 60), true)}"
     if secs < 60 {
         let at = times_meant(joined_words(rest, 0u64, rest.len()), moment_of(s), until)

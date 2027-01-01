@@ -21,3 +21,18 @@ test "words in any order never stop the search" (seed: u64) {
         }
     }
 }
+
+test "letters beyond English after any key never stop the search" {
+    let s = with_rates()
+    for key in 32u32..127u32 {
+        for start in ["", "1", "P1", "a ", "1 "] {
+            for rest in ["á", "日本", "🙂", "١٢", "e\u{301}"] {
+                let q = start.clone()
+                std.text.push_scalar(mut q, key)
+                q.push(rest)
+                update(mut s, .SetQuery(q.clone()))
+                assert s.query == q
+            }
+        }
+    }
+}

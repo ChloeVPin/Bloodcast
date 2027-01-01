@@ -109,11 +109,13 @@ pub fn ask_base(query: str) -> Option<Answer> {
             return base_answer(if is_amount(number) { number.replace(",", "") } else { number }, base)
         }
     }
-    // 255 hex, roman 2024
+    // 255 hex, roman 2024, hex -16
     let words = q.split(" ")
     if words.len() != 2u64 { return .None }
     for (number, name) in [(words[0].clone(), words[1].clone()), (words[1].clone(), words[0].clone())] {
-        if !all_digits(number) || !among(name, "hex|hexadecimal|binary|octal|roman") { continue }
+        // roman MMXXVI, but not roman mix
+        if eq_ci(name, "roman") && number == std.text.ascii_upper_str(number) { if from_roman(number) is .Some(n) { return .Some(Answer { text: "$n" }) } }
+        if !all_digits(std.text.strip_prefix(number, "-") ?? number) || !among(name, "hex|hexadecimal|binary|octal|roman") { continue }
         // 1010 binary is one already.
         if eq_ci(name, "binary") && digits_in(number, 2u32) is .Some(_) { return .None }
         return base_answer(number, base_named(name)?)

@@ -295,7 +295,7 @@ fn save_snippet(mut s: State, wanted: str, text: str) needs { Native, std.sys.Fs
     let name = wanted.clone()
     let n: u64 = 2
     // A file without a text is no snippet yet, and one that can't be read is not listed.
-    while n < 100u64 && !(load_own("snippets/$name.md") is .Missing) && !is_blank_file("snippets/$name.md") {
+    while n < 100u64 && (s.snippets.any(|o| eq_ci(o.name, name)) || (!(load_own("snippets/$name.md") is .Missing) && !is_blank_file("snippets/$name.md"))) {
         name = "$wanted $n"
         n += 1
     }
@@ -368,6 +368,36 @@ priv fn shows_run(mut s: State, cmd: Shell, run: u64) needs { std.sys.Clock } {
     s.dirty = true
 }
 
+/// Tick a box of a note in its file, or take its tick away.
+priv fn tick_note(mut s: State, file: str, line: str, nth: u64) needs { std.sys.Fs, std.sys.Env } {
+    let kept = match load_exact("notes/$file") {
+        .Ready(text) => {
+            let mark = if text.starts_with("\u{FEFF}") { "\u{FEFF}" } else { "" }
+            if ticked(without_mark(text), line, nth) is .Some(now) { write_own("notes/$file", "$mark$now") } else { false }
+        }
+        _ => false
+    }
+    if !kept { complain(mut s, unsaved(s.home, own_path("notes"), "Could not change $file in ${own_folder(s)}/notes")) }
+}
+
+/// Move a file, an app or a folder to the Trash, and take it off the list.
+priv fn move_to_trash(mut s: State, path: str) needs { Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
+    if trash_chosen(s, path) {
+        s.look.found.retain(|f| f.path != path)
+        left_folder(mut s, path)
+        market_removed(mut s, path)
+        let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
+        s.snippets.retain(|n| !gone.contains(n.file))
+        let dropped: Vec<str> = [n.file.clone() for n in s.notes.all if note_path(s, n) == path]
+        s.notes.all.retain(|n| !dropped.contains(n.file))
+        rebuild(mut s)
+        say(mut s, "Moved to the Trash")
+    } else {
+        complain(mut s, s.os.pick("macOS did not let Bloodcast move it to the Trash. Try it in Finder", "It could not be moved to the Trash. Try it in your file manager"))
+    }
+    s.dirty = true
+}
+
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     if for_extension(mut s, act) { return }
     match move act {
@@ -378,16 +408,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
         .SaveNote { text, to, stay } => save_note(mut s, text, to, stay),
         .File { deal, from, to } => do_filing(mut s, deal, from, to),
-        .TickNote { file, line, nth } => {
-            let kept = match load_exact("notes/$file") {
-                .Ready(text) => {
-                    let mark = if text.starts_with("\u{FEFF}") { "\u{FEFF}" } else { "" }
-                    if ticked(without_mark(text), line, nth) is .Some(now) { write_own("notes/$file", "$mark$now") } else { false }
-                }
-                _ => false
-            }
-            if !kept { complain(mut s, unsaved(s.home, own_path("notes"), "Could not change $file in ${own_folder(s)}/notes")) }
-        }
+        .TickNote { file, line, nth } => tick_note(mut s, file, line, nth),
         .SaveLink { name, link } => {
             let to = own_address(link)
             save_command(mut s, CommandEntry { name, kind: to.kind, value: to.value })
@@ -424,22 +445,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             }
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(if path.starts_with("/") { path } else { app })),
-        .Trash(path) => {
-            if trash_chosen(s, path) {
-                s.look.found.retain(|f| f.path != path)
-                left_folder(mut s, path)
-                market_removed(mut s, path)
-                let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
-                s.snippets.retain(|n| !gone.contains(n.file))
-                let dropped: Vec<str> = [n.file.clone() for n in s.notes.all if note_path(s, n) == path]
-                s.notes.all.retain(|n| !dropped.contains(n.file))
-                rebuild(mut s)
-                say(mut s, "Moved to the Trash")
-            } else {
-                complain(mut s, s.os.pick("macOS did not let Bloodcast move it to the Trash. Try it in Finder", "It could not be moved to the Trash. Try it in your file manager"))
-            }
-            s.dirty = true
-        }
+        .Trash(path) => move_to_trash(mut s, path),
         .AllowPaste => want_rights(mut s)
         .Allow(what) => if !s.sandbox { if what == ALLOW_CALENDAR { Native.events_ask() } else { Native.allow(what) } }
         .Open(what) => {

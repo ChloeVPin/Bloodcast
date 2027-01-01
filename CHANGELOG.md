@@ -7,11 +7,16 @@
 - Inside files, a word in curly quotation marks is found, and Chinese, Japanese and Thai words anywhere in a sentence
 - **One window at a time.** The search turns into Settings, Settings into What’s New, and Back leads the same way home. Hold the back arrow, or right-click it, to see the whole way and go straight to any place on it
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents: timers, alarms and reminders, days and times, sums, units and money, and what your computer is to do. The examples are in your language too
+- German, French and Spanish take numbers over a hundred, halves and the first of a month in words, such as `minuteur cent vingt minutes` and `ein halber Liter`
+- Everyday orders in Italian, Portuguese, Dutch and Japanese too, such as `svuota il cestino`, `modo escuro` and `画面をロック`
+- On a Mac in another language, the pages of System Settings and the folders have the names that macOS gives them, and Japanese names are found in Latin letters, such as `tokei`
+- Names and files in Arabic, Hindi and Thai are found without their marks, such as `الرسايل`
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
 - **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
 - Every page of System Settings is found with the word settings, such as `wifi settings`
+- `change language` and `change theme` offer the setting of Bloodcast and the page of the system
 - `google docs`, `open youtube` and `cats youtube` go to the website, and `translate to german hello` knows what is the language and what is the text, in 12 more languages
 - **Passwords stay out.** Copies from Passwords and Keychain Access are left out in every language of macOS, also when you leave the app right after copying
 - Pasting and window commands go to the app you came from, even with a message of macOS in the way. When Bloodcast can't paste, it says so, and which keys do
@@ -24,9 +29,14 @@
 - `kind:pdf` and `folder taxes` look for files of that kind only, and code, films and archives are told apart
 - Apps are found wherever they are: on the desktop, on another disk, deep in a folder
 - When Bloodcast was updated while it ran, it says so, and that it wants to be opened again
+- Open a new version and it takes the place of the one that still runs. When macOS forgot after an update that Bloodcast may paste, the search offers to turn it on again
+- Opened from Downloads, Bloodcast says to move it to Applications before it can open at login
 - What you type as a password for an extension is kept from other apps, as in every password field
 - VoiceOver says the short messages at the bottom of the screen
+- VoiceOver says when a shortcut is being recorded and which one it is then, the place in a menu in your language, and no longer stops at signs that say nothing
+- Typing stays quick with thousands of bookmarks, snippets and notes, and copying a large picture no longer holds the search up
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
+- `timer 30 hours`, or any longer than a day, becomes an alarm
 - `remind me to pay rent on the 1st` rings on the next 1st, and `remind me at 5 gym` is a reminder for the gym
 - Days between two weekdays are counted right, and working days say that both ends count
 - `2 weeks before 1 july` means the next July
@@ -41,11 +51,14 @@
 - A timer or favorite that can't be saved is tried again, and Bloodcast tells you
 - Some sums with units, ranges and mixed numbers gave a wrong answer
 - A mistake in `settings.txt` never deletes kept copies. Lines that do nothing are told, folders can stand with commas between them, and `language = RO` works
+- The editor in Settings tells and marks a faulty line in every language
 - Default Settings leaves alone which copies are kept, and for how long
 - Shortcuts and aliases for commands of extensions stay, and the shortcut opens Bloodcast there. So does that of a snippet that asks something
 - When an extension could not be installed while Bloodcast was hidden, you are told
 - **Long texts are used whole.** `count words`, `uppercase`, `base64` and saving as a note or snippet take everything you paste, line breaks included, up to 20,000 letters, and Bloodcast tells you when it was more
 - `new snippet Greeting`, `create link Wiki` and `make a script` start one with that name
+- Notes and snippets may be in folders, as scripts may
+- Files says when it shows only the first 90, and when long texts were not read to the end
 - Snippets are found by any word in them, and a snippet, note or script you make never writes over another one of that name
 - Notes show lists with `-`, `*` and `+`, take several lines at once, and open however long they are. Of two boxes with the same text, the one you click is ticked
 - `ssh root@example.com:2222` and `ssh me@host -p 2222 -i ~/.ssh/key` connect
@@ -107,6 +120,9 @@
 - `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
 - Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
 - The guide says how to remove Bloodcast
+- Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
+- That guide no longer stands still after you moved it, or after its display was unplugged
+- Turning off kept copies no longer freezes Bloodcast while the keyring asks for its password
 - **It says why.** When something can't be saved: the disk is full, the folder is gone, or Bloodcast may not write there. When no file is found: Spotlight knows none, macOS keeps Bloodcast out of a folder, or it looks only in some places
 - A notes folder that can't be read is no longer shown as empty, and Screenshots shows up to 3000 instead of 300
 - `{clipboard}` in a snippet fills in long copies too, and no longer an older one in their place
@@ -115,6 +131,8 @@
 - On GNOME, Bloodcast names the app that a copy is pasted into, never GNOME Shell, and its glass follows the wallpaper when the desktop turns dark or light
 - On XFCE, Bloodcast is as large as everything else at twice the size, and on Sway it opens on the display in use
 - On KDE, apps have their icons when no icon theme was chosen, and on GNOME and XFCE the icon in the bar is a light bolt on a dark bar
+- On KDE, window commands and the app in front stay right after the desktop was slow to answer once
+- On Linux, Control held in a window that closes no longer counts as held, and on GNOME an app that was updated while it ran is still known
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 

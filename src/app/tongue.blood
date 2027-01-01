@@ -523,10 +523,14 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
     s.tongue.also = also_spoken(told[at + 1u64..].clone())
     s.tongue.speeches = []
     if !s.pinyin.is_known() && needs_pinyin(s) { s.pinyin = pinyin_of(load_text(std.path.join(folder, "pinyin"))) }
+    if !s.romaji.is_known() && needs_romaji(s) { s.romaji = romaji_of(load_text(std.path.join(folder, "romaji"))) }
 }
 
 /// Whether there are Chinese names to find by how they are read. In Japanese the same characters are read differently.
 pub fn needs_pinyin(s: State) -> bool { s.tongue.code.starts_with("zh") || (s.tongue.code != "ja" && s.apps.any(|a| has_chinese(a.name))) }
+
+/// Whether there are Japanese names to find by how they are read in Latin letters.
+pub fn needs_romaji(s: State) -> bool { s.tongue.code == "ja" || s.apps.any(|a| has_kana(a.name)) }
 
 priv fn load_text(path: str) -> str needs { std.sys.Fs } {
     let got: Option<str> = try std.sys.Fs.read_text(path)

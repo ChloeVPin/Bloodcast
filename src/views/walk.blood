@@ -124,14 +124,22 @@ fn walked_entries(s: State, files: bool) -> Option<Vec<(str, bool, str)>> {
     let q = plain(w.rest).trim().clone()
     let out: Vec<(str, bool, str)> = []
     let later: Vec<(str, bool, str)> = []
+    let section = in_home(w.folder, s.home)
     if !files && q.len() == 0u64 && s.look.folder.read && !s.look.folder.shut { out.push((w.folder.clone(), true, "This folder")) }
+    let first = out.len()
+    let all: u64 = 0
     for e in s.look.folder.inside {
-        if (!files && !e.folder) || e.name.starts_with(".") != q.starts_with(".") || out.len() >= MOST_INSIDE { continue }
+        if (!files && !e.folder) || e.name.starts_with(".") != q.starts_with(".") { continue }
         let .Some(at) = find_ci(q, e.plain, 0u64) else { continue }
-        let row = (path_in(w.folder, e.name), e.folder, in_home(w.folder, s.home))
+        all += 1u64
+        let into = if at == 0u64 { out.len() } else { later.len() }
+        if into >= MOST_INSIDE { continue }
+        let row = (path_in(w.folder, e.name), e.folder, section.clone())
         if at == 0u64 { out.push(row) } else { later.push(row) }
     }
     for r in later { if out.len() < MOST_INSIDE { out.push(r.clone()) } }
+    let n = out.len() - first
+    if n < all { for i in first..out.len() { out[i].2 = "$section, $n of $all" } }
     .Some(out)
 }
 

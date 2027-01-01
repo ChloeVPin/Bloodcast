@@ -1,6 +1,9 @@
 // Checks the Settings window: that all of it is in a new language at once, and that no menu is larger than it may be. It takes
 // the folder that `scripts/texts.py pack` wrote, and shows no window. With a second folder it leaves pictures there.
 #include "../../native/mac/settings_mac.m"
+uint64_t bloodcast_flow_state(void);
+void bloodcast_flow_back(void);
+void bloodcast_flow_reset(void);
 uint64_t bloodcast_less_motion(void) { return 0; }
 uint64_t bloodcast_more_contrast(void) { return 0; }
 #import <objc/runtime.h>
@@ -31,6 +34,7 @@ static void speak(NSString *code) {
             if (key.count == 2 && [said[i + 1] length]) [words appendFormat:@"%@\t%@\n", key[1], said[i + 1]];
         }
     }
+    [words replaceOccurrencesOfString:@"\\x01.([0-9])" withString:@"{$1}" options:NSRegularExpressionSearch range:NSMakeRange(0, words.length)];
     NSData *all = [words dataUsingEncoding:NSUTF8StringEncoding];
     bloodcast_words(all.bytes, all.length, [@[@"ar", @"he", @"fa", @"ur"] containsObject:code], (const uint8_t *)code.UTF8String, strlen(code.UTF8String));
 }
@@ -247,6 +251,43 @@ static void key_light(BloodcastMenu *m) {
     [m see:key(NSHomeFunctionKey)];
 }
 
+// What VoiceOver was told last.
+static NSString *g_heard;
+void NSAccessibilityPostNotificationWithUserInfo(id of, NSAccessibilityNotificationName name, NSDictionary *info) { (void)of; if ([name isEqual:NSAccessibilityAnnouncementRequestedNotification]) g_heard = info[NSAccessibilityAnnouncementKey]; }
+
+static void add_heard(NSMutableArray<NSString *> *all, id of) {
+    for (id x in NSAccessibilityUnignoredChildren([of accessibilityChildren] ?: @[])) { [all addObject:[x accessibilityRole] ?: @""]; add_heard(all, x); }
+}
+static void signs_are_not_read(void) {
+    NSMutableArray<NSString *> *all = [NSMutableArray new];
+    add_heard(all, [BloodcastWell search:[NSTextField textFieldWithString:@""]]);
+    check([all containsObject:NSAccessibilityTextFieldRole] && ![all containsObject:NSAccessibilityImageRole], [@"a field to search in is read without its glass: " stringByAppendingString:[all componentsJoinedByString:@" "]]);
+    [all removeAllObjects];
+    BloodcastBind *row = [[BloodcastBind alloc] initWithFrame:NSMakeRect(0, 0, 500, 40)];
+    [row.keys show:@"" recording:NO name:@"Notes"];
+    add_heard(all, row);
+    check([all.firstObject isEqual:NSAccessibilityStaticTextRole] && [all containsObject:NSAccessibilityButtonRole] && ![all containsObject:NSAccessibilityImageRole], [@"a shortcut is read after its name, without the picture: " stringByAppendingString:[all componentsJoinedByString:@" "]]);
+}
+
+static void recording_is_said(void) {
+    BloodcastKeys *k = [[BloodcastKeys alloc] initWithTarget:@"app:Notes"], *own = [[BloodcastKeys alloc] initWithTarget:@""];
+    for (NSView *v in @[k, own]) [g_settings.window.contentView addSubview:v];
+    [k show:@"" recording:NO name:@"Notes"];
+    g_heard = nil;
+    [k show:@"" recording:YES name:@"Notes"];
+    check([g_heard isEqual:W(@"Recording, type a shortcut")], @"that a shortcut is being recorded is said");
+    [k show:@"\u2325 N" recording:NO name:@"Notes"];
+    check([g_heard isEqual:@"\u2325 N"], @"and which one it is then");
+    g_heard = nil;
+    [k show:@"\u2325 N" recording:NO name:@"Notes"];
+    check(!g_heard, @"once");
+    [own show:@"" recording:YES name:@"Bloodcast"];
+    g_heard = nil;
+    [own show:@"\u2325 Space" recording:NO name:@"Bloodcast"];
+    check(!g_heard, @"the one of Bloodcast has a message of its own");
+    for (NSView *v in @[k, own]) [v removeFromSuperview];
+}
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
@@ -264,6 +305,12 @@ static void picker(NSString *code) {
     check(in_sight(now) && m.sel == now, @"and starts at the language there is");
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu.png", code]);
     check(b.accessibilityChildren.count == 2 && b.accessibilityChildren[0] == b.cell && b.accessibilityChildren[1] == m.sheet && m.sheet.accessibilityParent == b && m.sheet.accessibilityChildren.count >= (NSUInteger)n, @"and is read as part of its button");
+    NSMutableArray<NSString *> *read = [NSMutableArray new];
+    add_heard(read, m.panel.contentView);
+    check([read containsObject:NSAccessibilityMenuItemRole] && ![read containsObject:NSAccessibilityImageRole] && ![read containsObject:NSAccessibilityStaticTextRole], @"each line once, without its signs");
+    [m see:key(NSEndFunctionKey)];
+    NSString *place = [[W(@"{1} of {2}") stringByReplacingOccurrencesOfString:@"{1}" withString:@(n).stringValue] stringByReplacingOccurrencesOfString:@"{2}" withString:@(n).stringValue];
+    check([g_heard hasSuffix:[@", " stringByAppendingString:place]], [@"where it is in the list is said in the user's language: " stringByAppendingString:g_heard ?: @""]);
     [m see:key(NSHomeFunctionKey)];
     check(in_sight(0) && m.sel == 0 && m.above == 0 && [m.lines[0].accessibilityLabel isEqual:W(@"Same as the system")], [@"Home leads to the first: " stringByAppendingString:m.lines[0].accessibilityLabel]);
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu-top.png", code]);
@@ -367,6 +414,26 @@ static void draft_trouble(void) {
     check([g_editor.foot.stringValue isEqual:W(@"Could not be saved. What you typed is still here")] && [g_editor.foot.textColor isEqual:NSColor.systemRedColor], @"a draft that cannot be written is told while what was typed is still there");
     [g_editor end];
     [NSFileManager.defaultManager removeItemAtPath:draft error:nil];
+    [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+}
+
+// What is wrong in the file is told and its line marked in any language, whatever colon that has.
+static void wrong_line(void) {
+    NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-wrong-%d.tsv", getpid()]], *name = file.lastPathComponent;
+    [@"a\turl\tb\nc\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    for (NSArray<NSString *> *l in @[@[@"en", @": line 2 is short"], @[@"fr", @"\u00A0: la ligne 2 est courte"], @[@"zh-Hans", @"：第 2 行太短"], @[@"he", @": שורה 2 קצרה"]]) {
+        speak([l[0] isEqual:@"en"] ? @"" : l[0]);
+        show_text([form(NO, l[0]) stringByAppendingFormat:@"P\t%@%@%@\t%@\t2\nP\tother.tsv: line 1\tother.tsv\t1\n", [l[0] isEqual:@"he"] ? @"\u200F" : @"", name, l[1], name]);
+        g_editor = [BloodcastEditor new];
+        [g_editor open:(NSButton *)g_settings.controls[@"choose:language"] path:file title:@"File" help:@""];
+        [g_editor found:g_settings.problems];
+        NSLayoutManager *m = g_editor.text.layoutManager;
+        check([g_editor.foot.stringValue hasSuffix:[l[1] substringFromIndex:l[1].length - 5]] && ![g_editor.foot.stringValue containsString:name] && ![g_editor.foot.stringValue hasPrefix:@":"]
+            && [m temporaryAttribute:NSBackgroundColorAttributeName atCharacterIndex:9 effectiveRange:NULL] && ![m temporaryAttribute:NSBackgroundColorAttributeName atCharacterIndex:0 effectiveRange:NULL],
+            [@"a faulty line is told and marked: " stringByAppendingString:g_editor.foot.stringValue]);
+        [g_editor end];
+    }
+    speak(@"");
     [NSFileManager.defaultManager removeItemAtPath:file error:nil];
 }
 
@@ -692,11 +759,14 @@ int main(int argc, char **argv) {
         menus();
         first_beat();
         held_keys();
+        recording_is_said();
+        signs_are_not_read();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();
         turned();
         draft_trouble();
+        wrong_line();
         editor_wide();
     lists_the_way();
         // Another name for a page that has the same rows.

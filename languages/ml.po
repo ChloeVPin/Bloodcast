@@ -673,11 +673,27 @@ msgstr "{1}/scripts-ൽ സൃഷ്ടിക്കാനായില്ല"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "commands.tsv-ൽ എഴുതാനായില്ല. {1}-ലെ ആ ഫയൽ പരിശോധിക്കുക"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "{2}/notes-ലെ {1} മാറ്റാനായില്ല"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "ട്രാഷിലേക്ക് നീക്കി"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "ഇത് ട്രാഷിലേക്ക് നീക്കാൻ macOS Bloodcast-നെ അനുവദിച്ചില്ല. Finder-ൽ ശ്രമിക്കുക"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "ട്രാഷിലേക്ക് നീക്കാനായില്ല. നിങ്ങളുടെ ഫയൽ മാനേജറിൽ ശ്രമിക്കുക"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -686,19 +702,6 @@ msgstr "ചിത്രങ്ങളിലെ ടെക്സ്റ്റ് വ�
 #, fuzzy
 msgid "Reading the text…"
 msgstr "ടെക്സ്റ്റ് വായിക്കുന്നു…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "ട്രാഷിലേക്ക് നീക്കി"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "ഇത് ട്രാഷിലേക്ക് നീക്കാൻ macOS Bloodcast-നെ അനുവദിച്ചില്ല. Finder-ൽ ശ്രമിക്കുക"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "ട്രാഷിലേക്ക് നീക്കാനായില്ല. നിങ്ങളുടെ ഫയൽ മാനേജറിൽ ശ്രമിക്കുക"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2217,7 +2220,7 @@ msgstr "അടുത്ത ഭാഗം"
 msgid "Folders"
 msgstr "ഫോൾഡറുകൾ"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2893,6 +2896,11 @@ msgstr "പിന്നോട്ട് പോകുക"
 #, fuzzy
 msgid "Recent"
 msgstr "അടുത്തിടെയുള്ളവ"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "ഫയലുകൾ, ആദ്യത്തെ {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3656,7 +3664,7 @@ msgid "Noted: {1}"
 msgstr "കുറിച്ചുവെച്ചു: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3779,370 +3787,40 @@ msgstr "എന്തെങ്കിലും പ്രവർത്തിക്�
 msgid "Bloodcast Settings"
 msgstr "Bloodcast ക്രമീകരണങ്ങൾ"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "ട്രാഷ് ശൂന്യമാക്കുക"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "ട്രാഷ് എന്നെന്നേക്കുമായി ശൂന്യമാക്കണോ?"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "ക്ലിപ്പ്ബോർഡ് ചരിത്രം മായ്ക്കുക"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "ക്ലിപ്പ്ബോർഡ് ചരിത്രം മുഴുവൻ മായ്ക്കണോ?"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "തുടരുക"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "റീസ്റ്റാർട്ട് ചെയ്യുക"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "ക്വിറ്റ് ചെയ്യുക"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "സേവ് ചെയ്യാതെ {1} ക്വിറ്റ് ചെയ്യണോ?"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "സേവ് ചെയ്യാതെ {1} റീസ്റ്റാർട്ട് ചെയ്യണോ?"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "കോളിൽ ചേരുക"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "ഉള്ളിൽ നോക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "ടെർമിനലിൽ തുറക്കുക"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Quick Look"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "പ്രിവ്യൂ"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "ചിത്രത്തിലെ ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "ഇതിലേക്ക് നീക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "ഇതിലേക്ക് കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "പാത്തുകൾ കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "വെറും എഴുത്തായി പേസ്റ്റ് ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "വെറും എഴുത്തായി കോപ്പി ചെയ്യുക"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "പേസ്റ്റ് ചെയ്യുക"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "മറ്റൊന്ന് സൃഷ്ടിക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "ലിങ്ക് കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "കമാൻഡ് കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "localhost:{1} തുറക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "പ്രോസസ് ID കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "ബലമായി ക്വിറ്റ് ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "{1} ഇപ്പോൾ ബലമായി ക്വിറ്റ് ചെയ്യണോ?"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "1 മിനിറ്റ് ചേർക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "5 മിനിറ്റ് ചേർക്കുക"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "ആദ്യം മുതൽ തുടങ്ങുക"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "ഇങ്ങനെ പേസ്റ്റ് ചെയ്യുക"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "ഇങ്ങനെ കോപ്പി ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "ലിങ്ക് തുറക്കുക"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "പേസ്റ്റ് ചെയ്യൽ ഓണാക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "പ്രിയപ്പെട്ടവയിൽ നിന്ന് നീക്കം ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "പ്രിയപ്പെട്ടവയിൽ ചേർക്കുക"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "മുമ്പത്തെ ഉപയോഗം മറക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "തിരയലിൽ നിന്ന് മറയ്ക്കുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "ചരിത്രത്തിൽ നിന്ന് ഡിലീറ്റ് ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "ചരിത്രം മായ്ക്കുക"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "എഡിറ്റ് ചെയ്യുക"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "commands.tsv എഡിറ്റ് ചെയ്യുക"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "പൂരിപ്പിക്കുക"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "മറയ്ക്കുക"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "വിൻഡോയിലേക്ക് പോകുക"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "കലണ്ടറിൽ തുറക്കുക"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "{1}-ൽ തുറക്കുക"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "നിർത്തുക"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "സജ്ജമാക്കുക"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "തുടങ്ങുക"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "നോക്കുക"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "കണ്ടെത്തുക"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "തിരഞ്ഞെടുക്കുക"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "അനുവദിക്കുക"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "കണക്റ്റ് ചെയ്യുക"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "പരീക്ഷിക്കുക"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "നേടുക"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "{1}-ൽ പേസ്റ്റ് ചെയ്യുക"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "എല്ലാം കോപ്പി ചെയ്യുക"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "ടെർമിനലിൽ റൺ ചെയ്യുക"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "സ്ക്രിപ്റ്റ് എഡിറ്റ് ചെയ്യുക"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "ഡിലീറ്റ് ചെയ്തു"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "മറന്നു"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "പിൻ ചെയ്തവ ഒഴികെ എല്ലാ കോപ്പികളും മായ്ക്കണോ?"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "ചരിത്രം മായ്ച്ചു"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "മുമ്പത്തെ ഉപയോഗം മറന്നു"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "ചിത്രം {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} തുറന്നില്ല"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "“{1}” പരാജയപ്പെട്ടു. System Settings, Privacy & Security, Automation പരിശോധിക്കുക"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "“{1}” പരാജയപ്പെട്ടു. ഈ ഡെസ്ക്ടോപ്പിൽ അത് ലഭ്യമല്ലായിരിക്കാം"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "“{1}” പൂർത്തിയായില്ല. കാരണം അറിയാൻ അത് Shortcuts-ൽ തുറക്കുക"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” പരാജയപ്പെട്ടു, എക്സിറ്റ് കോഡ് {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "ചിത്രം {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4175,6 +3853,11 @@ msgstr "ഈ ഉപകരണത്തിന് ആരും ഉറപ്പ് �
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "ഈ വിലാസവുമായി ബന്ധപ്പെടണോ?"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "അനുവദിക്കുക"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4231,11 +3914,26 @@ msgstr "സ്ലീപ്പ് തടയുക: {1}"
 msgid "Keep Awake Until {1}"
 msgstr "{1} വരെ സ്ലീപ്പ് തടയുക"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "ക്വിറ്റ് ചെയ്യുക"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "റീസ്റ്റാർട്ട് ചെയ്യുക"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "{1} റീസ്റ്റാർട്ട് ചെയ്യുക"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "മറയ്ക്കുക"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4408,6 +4106,11 @@ msgstr "“{1}” നൽകിയ ഔട്ട്പുട്ട് കോപ്
 msgid "Force Stop"
 msgstr "ബലമായി നിർത്തുക"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "നിർത്തുക"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4540,6 +4243,16 @@ msgstr "{1} നിർത്തുന്നു…"
 msgid "{1} can’t be stopped from here"
 msgstr "{1} ഇവിടെ നിന്ന് നിർത്താനാകില്ല"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "ഉള്ളിൽ നോക്കുക"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "ടെർമിനലിൽ തുറക്കുക"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4604,6 +4317,16 @@ msgstr "ഡീകോഡ് ചെയ്ത Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "ഹെക്സ്"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "ഇങ്ങനെ പേസ്റ്റ് ചെയ്യുക"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "ഇങ്ങനെ കോപ്പി ചെയ്യുക"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4687,6 +4410,293 @@ msgstr "പുതിയ ഇമെയിൽ"
 msgid "Web address"
 msgstr "വെബ് വിലാസം"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "കോളിൽ ചേരുക"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Quick Look"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "പ്രിവ്യൂ"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "ചിത്രത്തിലെ ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "ഇതിലേക്ക് നീക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "ഇതിലേക്ക് കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "പാത്തുകൾ കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "വെറും എഴുത്തായി പേസ്റ്റ് ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "വെറും എഴുത്തായി കോപ്പി ചെയ്യുക"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "പേസ്റ്റ് ചെയ്യുക"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "മറ്റൊന്ന് സൃഷ്ടിക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "ലിങ്ക് കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "കമാൻഡ് കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "localhost:{1} തുറക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "പ്രോസസ് ID കോപ്പി ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "ബലമായി ക്വിറ്റ് ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "{1} ഇപ്പോൾ ബലമായി ക്വിറ്റ് ചെയ്യണോ?"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "1 മിനിറ്റ് ചേർക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "5 മിനിറ്റ് ചേർക്കുക"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "ആദ്യം മുതൽ തുടങ്ങുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "ലിങ്ക് തുറക്കുക"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "പേസ്റ്റ് ചെയ്യൽ ഓണാക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "പ്രിയപ്പെട്ടവയിൽ നിന്ന് നീക്കം ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "പ്രിയപ്പെട്ടവയിൽ ചേർക്കുക"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "മുമ്പത്തെ ഉപയോഗം മറക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "തിരയലിൽ നിന്ന് മറയ്ക്കുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "ചരിത്രത്തിൽ നിന്ന് ഡിലീറ്റ് ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "ചരിത്രം മായ്ക്കുക"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "എഡിറ്റ് ചെയ്യുക"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "commands.tsv എഡിറ്റ് ചെയ്യുക"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "പൂരിപ്പിക്കുക"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "വിൻഡോയിലേക്ക് പോകുക"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "കലണ്ടറിൽ തുറക്കുക"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "{1}-ൽ തുറക്കുക"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "സജ്ജമാക്കുക"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "തുടങ്ങുക"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "നോക്കുക"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "കണ്ടെത്തുക"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "തിരഞ്ഞെടുക്കുക"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "കണക്റ്റ് ചെയ്യുക"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "പരീക്ഷിക്കുക"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "നേടുക"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "{1}-ൽ പേസ്റ്റ് ചെയ്യുക"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "എല്ലാം കോപ്പി ചെയ്യുക"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "ടെർമിനലിൽ റൺ ചെയ്യുക"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "സ്ക്രിപ്റ്റ് എഡിറ്റ് ചെയ്യുക"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "ട്രാഷ് ശൂന്യമാക്കുക"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "ട്രാഷ് എന്നെന്നേക്കുമായി ശൂന്യമാക്കണോ?"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "ക്ലിപ്പ്ബോർഡ് ചരിത്രം മായ്ക്കുക"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "ക്ലിപ്പ്ബോർഡ് ചരിത്രം മുഴുവൻ മായ്ക്കണോ?"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "തുടരുക"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "സേവ് ചെയ്യാതെ {1} ക്വിറ്റ് ചെയ്യണോ?"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "സേവ് ചെയ്യാതെ {1} റീസ്റ്റാർട്ട് ചെയ്യണോ?"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "ഡിലീറ്റ് ചെയ്തു"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "മറന്നു"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "പിൻ ചെയ്തവ ഒഴികെ എല്ലാ കോപ്പികളും മായ്ക്കണോ?"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "ചരിത്രം മായ്ച്ചു"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "മുമ്പത്തെ ഉപയോഗം മറന്നു"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4729,6 +4739,19 @@ msgstr "ഷോർട്ട്കട്ട് അമർത്തുക"
 msgid "Record"
 msgstr "റെക്കോർഡ്"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” ഇപ്പോൾത്തന്നെ {2} കണ്ടെത്തുന്നുണ്ട്. മറ്റൊരു പേര് തിരഞ്ഞെടുക്കുക"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "ഡിഫോൾട്ട് ക്രമീകരണങ്ങൾ തിരികെ വന്നു. {1} അമർത്തിയാൽ പഴയപടിയാകും"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "മറ്റൊരു ആപ്പ് മുന്നിൽ വന്നതിനാൽ ഒന്നും മാറിയില്ല. ആ ആപ്പ് ഈ ഷോർട്ട്കട്ട് ഉപയോഗിക്കുന്നുണ്ടെങ്കിൽ, അവിടെ അത് മാറ്റിയ ശേഷം വീണ്ടും റെക്കോർഡ് ചെയ്യുക"
@@ -4744,17 +4767,6 @@ msgstr "ഒപ്പം Ctrl, Alt അല്ലെങ്കിൽ Super അമർ
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "ഒരു അക്ഷരം, അക്കം, അമ്പടയാളം, സ്പേസ് അല്ലെങ്കിൽ F1 മുതൽ F12 വരെ ഉപയോഗിക്കുക"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "ഡിഫോൾട്ട് ക്രമീകരണങ്ങൾ തിരികെ വന്നു. {1} അമർത്തിയാൽ പഴയപടിയാകും"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "“{1}” ഇപ്പോൾത്തന്നെ {2} കണ്ടെത്തുന്നുണ്ട്. മറ്റൊരു പേര് തിരഞ്ഞെടുക്കുക"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4933,6 +4945,11 @@ msgstr "macOS അനുവദിക്കുന്നതുവരെ ഓഫ്; 
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "നിങ്ങളുടെ ഡെസ്ക്ടോപ്പ് അനുവദിക്കുന്നതുവരെ, എന്റർ അമർത്തിയാൽ കോപ്പി മാത്രം ചെയ്യും"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Bloodcast Applications ഫോൾഡറിലേക്ക് നീക്കുക, തുടർന്ന് അവിടെ നിന്ന് തുറക്കുക"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5557,12 +5574,12 @@ msgstr "{1}, ഉപയോക്താവ്"
 msgid "{1}, and {2} more"
 msgstr "{1}, പിന്നെ {2} എണ്ണം കൂടി"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "snippets ഫോൾഡർ വായിക്കാനാകുന്നില്ല"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -6524,6 +6541,10 @@ msgstr "പോർട്ടുകളൊന്നും ഉപയോഗത്ത�
 msgid "Nothing is running"
 msgstr "ഒന്നും പ്രവർത്തിക്കുന്നില്ല"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "ഒരു ഫയലിലും “{1}” ഇല്ല. 1 MB-യിൽ കൂടുതലുള്ള എഴുത്തുകൾ അവസാനം വരെ വായിച്ചിട്ടില്ല"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Spotlight-ന് ഇപ്പോൾ ഒരു ഫയലും അറിയില്ല. ക്രമീകരണങ്ങൾ, ഫയലുകൾ എന്നിടത്ത് അതില്ലാതെ തിരയാം"
 
@@ -7147,6 +7168,10 @@ msgstr "എല്ലാം തിരഞ്ഞെടുക്കുക"
 msgid "Zoom"
 msgstr "സൂം"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "ക്രമീകരണങ്ങളിൽ തിരയുക"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7155,10 +7180,6 @@ msgstr "{1}: അപരനാമം"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "ടൈപ്പ് ചെയ്ത് റിട്ടേൺ അമർത്തുക"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "ക്രമീകരണങ്ങളിൽ തിരയുക"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

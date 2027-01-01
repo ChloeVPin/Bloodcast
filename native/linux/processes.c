@@ -6,8 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-// The file a process runs, or false for one of another user's or of the kernel.
-static bool file_of(int64_t pid, char *path, size_t cap) {
+bool bloodcast_file_of(int64_t pid, char *path, size_t cap) {
     char link[64];
     snprintf(link, sizeof link, "/proc/%lld/exe", (long long)pid);
     ssize_t n = readlink(link, path, cap - 1);
@@ -76,7 +75,7 @@ static void add_ports_of(Text *out, const char *pid, const Doors *doors) {
 uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
     Text all = {};
     char own[4096];
-    if (!file_of(getpid(), own, sizeof own)) own[0] = 0;
+    if (!bloodcast_file_of(getpid(), own, sizeof own)) own[0] = 0;
     DIR *proc = opendir("/proc");
     if (!proc) return 0;
     Doors doors = {};
@@ -87,7 +86,7 @@ uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
         long long pid = strtoll(d->d_name, NULL, 10);
         struct stat st;
         char path[4096], line[1024];
-        if (pid <= 1 || pid == getpid() || fstatat(dirfd(proc), d->d_name, &st, 0) || st.st_uid != getuid() || !file_of(pid, path, sizeof path) || !strcmp(path, own)) continue;
+        if (pid <= 1 || pid == getpid() || fstatat(dirfd(proc), d->d_name, &st, 0) || st.st_uid != getuid() || !bloodcast_file_of(pid, path, sizeof path) || !strcmp(path, own)) continue;
         FILE *stat = open_fact(d->d_name, "stat"), *statm = open_fact(d->d_name, "statm");
         long long parent = 0;
         unsigned long long user = 0, system = 0, there = 0, shared = 0;
@@ -115,7 +114,7 @@ uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
 // already, or 2 when that is not allowed, or 3 when its windows were asked to close.
 uint64_t bloodcast_stop_process(int64_t pid, uint64_t force, const uint8_t *path, size_t len) {
     char now[4096];
-    if (pid <= 1 || !file_of(pid, now, sizeof now) || strlen(now) != len || memcmp(now, path, len)) return 0;
+    if (pid <= 1 || !bloodcast_file_of(pid, now, sizeof now) || strlen(now) != len || memcmp(now, path, len)) return 0;
     if (!force && bloodcast_close_windows_of(pid)) return 3;
     return kill((pid_t)pid, force ? SIGKILL : SIGTERM) == 0 ? 1 : errno == ESRCH ? 0 : 2;
 }

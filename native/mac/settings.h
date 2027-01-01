@@ -1,5 +1,5 @@
-// What the files of the settings window share: settings_mac.m has the window and its pages, settings_parts.m what those are made
-// of, and settings_editor.m the editor that opens in it.
+// What the files of the settings window share: settings_mac.m has the window, settings_page.m what stands on a page,
+// settings_parts.m what that is made of, settings_flow.m the way from the search and back, and settings_editor.m the editor.
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -72,7 +72,6 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @property(nonatomic) BOOL bare;
 - (void)unfold;
 @end
-@class BloodcastSettings;
 
 // Shows which control has the keyboard, in place of macOS's blue ring: a field gets a soft edge of its own shape, and
 // anything else a quiet outline, but only once Tab went there.
@@ -205,6 +204,8 @@ typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
 @property(nonatomic) Question asks;
 @property(nonatomic, copy) void (^then)(void);
 @property(nonatomic) NSArray<NSString *> *problems;
+// The line that the first of them is about, or 0.
+@property(nonatomic) NSInteger bad_line;
 @property(nonatomic) BloodcastVeil *veil;
 @property(nonatomic) NSView *glass, *clip, *sheet;
 @property(nonatomic) NSTextView *text;
@@ -214,10 +215,75 @@ typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
 @property(nonatomic) NSRect from;
 - (NSString *)draft;
 - (void)open:(NSButton *)b path:(NSString *)path title:(NSString *)title help:(NSString *)help;
-- (void)found:(NSArray<NSString *> *)all;
+- (void)found:(NSArray<NSArray<NSString *> *> *)all;
 - (void)look;
 // Closes it and then does `then`. With changes it asks first.
 - (void)leave:(void (^)(void))then;
 - (void)end;
 @end
 extern BloodcastEditor *g_editor;
+
+// A page starts at its top.
+@interface BloodcastPage : NSView
+@end
+@interface BloodcastSettings : NSObject <NSWindowDelegate, NSToolbarDelegate, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate>
+@property(nonatomic) NSWindow *window;
+@property(nonatomic) NSTableView *side, *table;
+@property(nonatomic) NSTextField *find, *find_target;
+@property(nonatomic) NSPopUpButton *shown;
+// The row whose alias can be typed, and the keys that the recording one had.
+@property(nonatomic, copy) NSString *opened, *keys_before;
+// The files that buttons edit, with what the rows of those are called, and what is wrong in any file.
+@property(nonatomic) NSMutableDictionary<NSString *, NSString *> *files, *titles;
+@property(nonatomic) NSArray<NSArray<NSString *> *> *problems;
+@property(nonatomic) NSScrollView *scroll, *grid;
+@property(nonatomic) NSView *content, *head;
+@property(nonatomic) NSToolbarItemGroup *ways;
+// How wide the room before them is.
+@property(nonatomic) NSLayoutConstraint *room;
+@property(nonatomic) NSTextField *note, *none, *name;
+@property(nonatomic) BloodcastCard *pill;
+@property(nonatomic) NSUInteger notes;
+@property(nonatomic) NSView *note_box;
+@property(nonatomic) NSArray<NSArray<NSString *> *> *pages, *rows, *sides;
+@property(nonatomic) NSMutableDictionary<NSString *, NSView *> *controls;
+@property(nonatomic) NSMutableDictionary<NSString *, NSTextField *> *subs;
+@property(nonatomic, copy) NSString *shape, *shown_note, *recording, *where, *last;
+@property(nonatomic) BOOL filling, fresh;
+@property(nonatomic) BloodcastSample *stage;
+// One more than the turn of the language that the window is in, so that 0 is none.
+@property(nonatomic) uint32_t worded;
+// Whether it was made for a language that starts from the right.
+@property(nonatomic) BOOL from_right;
+// While the palette turns into this window, or back: where it was, where this one belongs, and what moves in.
+@property(nonatomic) BloodcastSpring *flow;
+@property(nonatomic) NSRect flow_from, flow_to;
+@property(nonatomic) NSView *left, *right;
+@property(nonatomic) NSLayoutConstraint *left_at, *right_at;
+@property(nonatomic) BOOL appears, handed;
+@property(nonatomic) NSArray<NSString *> *stops;
+// The button that asked the question on the page.
+@property(nonatomic) NSString *asker;
+@end
+
+@interface BloodcastSettings (Page)
+- (NSArray<NSString *> *)row_of:(NSString *)target;
+- (BloodcastBind *)bind_of:(NSString *)target;
+- (void)hint:(NSString *)target;
+- (void)close_opened;
+- (void)recorded:(NSString *)was;
+- (void)fill_table:(NSArray<NSArray<NSString *> *> *)rows;
+- (void)lay_out:(NSArray<NSArray<NSString *> *> *)lines;
+- (void)fill_control:(NSArray<NSString *> *)c name:(NSString *)name help:(NSString *)help;
+- (void)choose_side:(NSInteger)page;
+@end
+@interface BloodcastSettings (Flow)
+- (void)step_out;
+- (void)flow:(CGFloat)goal;
+- (void)flow_to:(CGFloat)g;
+@end
+extern BloodcastSettings *g_settings;
+// Whether the palette is turning into this window.
+extern BOOL g_flowing;
+// Fades what the palette shows to `to`. With 1 it is all there again at once.
+void palette_words(CGFloat to, CFTimeInterval lasts);

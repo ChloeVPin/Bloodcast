@@ -666,11 +666,27 @@ msgstr "Δεν δημιουργήθηκε στο {1}/scripts"
 msgid "Could not write commands.tsv. Check that file in {1}"
 msgstr "Δεν έγινε εγγραφή στο commands.tsv. Ελέγξτε το αρχείο στο {1}"
 
+#. Tick a box of a note in its file, or take its tick away.
 #. {1} is a name or a text of the user’s, left as it is: file
 #. {2} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "Δεν άλλαξε το {1} στο {2}/notes"
+
+#. Use the word that the system has for the Trash
+#, fuzzy
+msgid "Moved to the Trash"
+msgstr "Μετακινήθηκε στον Κάδο"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
+msgstr "Το macOS δεν άφησε το Bloodcast να το μετακινήσει στον Κάδο. Δοκιμάστε στο Finder"
+
+#. Move a file, an app or a folder to the Trash, and take it off the list.
+#, fuzzy
+msgid "It could not be moved to the Trash. Try it in your file manager"
+msgstr "Δεν μετακινήθηκε στον Κάδο. Δοκιμάστε από τη διαχείριση αρχείων"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -679,19 +695,6 @@ msgstr "Εγκαταστήστε το Tesseract για ανάγνωση κειμ
 #, fuzzy
 msgid "Reading the text…"
 msgstr "Ανάγνωση κειμένου…"
-
-#. Use the word that the system has for the Trash
-#, fuzzy
-msgid "Moved to the Trash"
-msgstr "Μετακινήθηκε στον Κάδο"
-
-#, fuzzy
-msgid "macOS did not let Bloodcast move it to the Trash. Try it in Finder"
-msgstr "Το macOS δεν άφησε το Bloodcast να το μετακινήσει στον Κάδο. Δοκιμάστε στο Finder"
-
-#, fuzzy
-msgid "It could not be moved to the Trash. Try it in your file manager"
-msgstr "Δεν μετακινήθηκε στον Κάδο. Δοκιμάστε από τη διαχείριση αρχείων"
 
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
@@ -2210,7 +2213,7 @@ msgstr "Επόμενη ενότητα"
 msgid "Folders"
 msgstr "Φάκελοι"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
@@ -2886,6 +2889,11 @@ msgstr "Επιστροφή"
 #, fuzzy
 msgid "Recent"
 msgstr "Πρόσφατα"
+
+#. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
+#. {1} is a name or a text of the user’s, left as it is: MOST_FILES
+msgid "Files, the first {1}"
+msgstr "Αρχεία, τα πρώτα {1}"
 
 #. Beside the folder that a file is in
 #, fuzzy
@@ -3649,7 +3657,7 @@ msgid "Noted: {1}"
 msgstr "Σημειώθηκε: {1}"
 
 #. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {1} is words that are translated as well: std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)
 #. {2} is a name or a text of the user’s, left as it is: title
 #, fuzzy
 msgid "Added to {1}: {2}"
@@ -3772,370 +3780,40 @@ msgstr "Κάτι δεν λειτουργεί;"
 msgid "Bloodcast Settings"
 msgstr "Ρυθμίσεις Bloodcast"
 
-#, fuzzy
-msgid "Empty Trash"
-msgstr "Άδειασμα Κάδου"
-
-#, fuzzy
-msgid "Empty the Trash for good?"
-msgstr "Οριστικό άδειασμα του Κάδου;"
-
-#. Those that are there on every system.
-#, fuzzy
-msgid "Clear Clipboard History"
-msgstr "Εκκαθάριση ιστορικού προχείρου"
-
-#, fuzzy
-msgid "Clear all clipboard history?"
-msgstr "Εκκαθάριση όλου του ιστορικού προχείρου;"
-
-#. The button that does what was asked about
-#, fuzzy
-msgid "Go On"
-msgstr "Συνέχεια"
-
-#. A button: quit an app and open it again
-#, fuzzy
-msgid "Restart"
-msgstr "Επανεκκίνηση"
-
-#. A button: quit an app
-#, fuzzy
-msgid "Quit"
-msgstr "Τερματισμός"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Quit {1} without saving?"
-msgstr "Τερματισμός {1} χωρίς αποθήκευση;"
-
-#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Restart {1} without saving?"
-msgstr "Επανεκκίνηση {1} χωρίς αποθήκευση;"
-
-#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
-msgid "Join the Call"
-msgstr "Συμμετοχή στην κλήση"
-
-#. A menu row: list what is in the folder
-#, fuzzy
-msgid "Look Inside"
-msgstr "Προβολή περιεχομένων"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open in Terminal"
-msgstr "Άνοιγμα στο τερματικό"
-
-#. The macOS feature that previews a file: use the name that macOS gives it
-#, fuzzy
-msgid "Quick Look"
-msgstr "Γρήγορη προβολή"
-
-#. Shows the file
-#, fuzzy
-msgid "Preview"
-msgstr "Προεπισκόπηση"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Text in Image"
-msgstr "Αντιγραφή κειμένου εικόνας"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Move to"
-msgstr "Μετακίνηση σε"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy to"
-msgstr "Αντιγραφή σε"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Paths"
-msgstr "Αντιγραφή διαδρομών"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Paste as Plain Text"
-msgstr "Επικόλληση ως απλό κείμενο"
-
-#. Open the actions for the selected result, its main action first.
-msgid "Copy as Plain Text"
-msgstr "Αντιγραφή ως απλό κείμενο"
-
-#. Puts it into the app that was in front
-#, fuzzy
-msgid "Paste"
-msgstr "Επικόλληση"
-
-#. Makes another random number, UUID or password
-#, fuzzy
-msgid "Make Another"
-msgstr "Δημιουργία άλλου"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Link"
-msgstr "Αντιγραφή συνδέσμου"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Command"
-msgstr "Αντιγραφή εντολής"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
-#, fuzzy
-msgid "Open localhost:{1}"
-msgstr "Άνοιγμα localhost:{1}"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Copy Process ID"
-msgstr "Αντιγραφή ID διεργασίας"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Force Quit"
-msgstr "Αναγκαστικός τερματισμός"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
-#, fuzzy
-msgid "Force Quit {1} now?"
-msgstr "Αναγκαστικός τερματισμός {1} τώρα;"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 1 Minute"
-msgstr "Προσθήκη 1 λεπτού"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add 5 Minutes"
-msgstr "Προσθήκη 5 λεπτών"
-
-#. Starts the timer again with all of its time
-#, fuzzy
-msgid "Start Over"
-msgstr "Από την αρχή"
-
-#. A menu row that leads to ways to change the text first: Title Case, On One Line
-#, fuzzy
-msgid "Paste As"
-msgstr "Επικόλληση ως"
-
-#. The same for copying
-#, fuzzy
-msgid "Copy As"
-msgstr "Αντιγραφή ως"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open Link"
-msgstr "Άνοιγμα συνδέσμου"
-
-#. Leads to the permission that pasting needs
-#, fuzzy
-msgid "Turn On Pasting"
-msgstr "Ενεργοποίηση επικόλλησης"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Remove from Favorites"
-msgstr "Αφαίρεση από τα Αγαπημένα"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Add to Favorites"
-msgstr "Προσθήκη στα Αγαπημένα"
-
-#. Forgets how often this was used, so that it is not put first any more
-#, fuzzy
-msgid "Forget Past Use"
-msgstr "Μηδενισμός χρήσης"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Hide from Search"
-msgstr "Απόκρυψη από την αναζήτηση"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Delete from History"
-msgstr "Διαγραφή από το ιστορικό"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Clear History"
-msgstr "Εκκαθάριση ιστορικού"
-
-#. A button: edit the text
-#, fuzzy
-msgid "Edit"
-msgstr "Επεξεργασία"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Edit commands.tsv"
-msgstr "Επεξεργασία του commands.tsv"
-
-#. A button: puts the text into the search field, to go on typing
-#, fuzzy
-msgid "Fill In"
-msgstr "Συμπλήρωση"
-
-#. A button: hide the app
-#, fuzzy
-msgid "Hide"
-msgstr "Απόκρυψη"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Go to Window"
-msgstr "Μετάβαση στο παράθυρο"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Open in Calendar"
-msgstr "Άνοιγμα στο Ημερολόγιο"
-
-#. What Return does with `item`. The row shows it beside the key.
-#. {1} is a name or a text of the user’s, left as it is: p.editor
-#, fuzzy
-msgid "Open in {1}"
-msgstr "Άνοιγμα σε {1}"
-
-#. A button: stop the program, the timer or the command
-#, fuzzy
-msgid "Stop"
-msgstr "Διακοπή"
-
-#. A button: set the volume
-#, fuzzy
-msgid "Set"
-msgstr "Ορισμός"
-
-#. A button: start the timer
-#, fuzzy
-msgid "Start"
-msgstr "Έναρξη"
-
-#. What Return does with `item`. The row shows it beside the key.
-#, fuzzy
-msgid "Look Up"
-msgstr "Αναζήτηση"
-
-#. A button: look for it
-#, fuzzy
-msgid "Find"
-msgstr "Εύρεση"
-
-#. A button: choose the menu item of the app in front
-#, fuzzy
-msgid "Choose"
-msgstr "Επιλογή"
-
-#. A button: opens the system's settings, where a permission is given
-#, fuzzy
-msgid "Allow"
-msgstr "Παροχή άδειας"
-
-#. A button: connect to the server
-#, fuzzy
-msgid "Connect"
-msgstr "Σύνδεση"
-
-#. A button: try the example
-#, fuzzy
-msgid "Try"
-msgstr "Δοκιμή"
-
-#. What Return does with `item`. The row shows it beside the key.
-msgid "Get"
-msgstr "Λήψη"
-
-#. {1} is the app that was in front
-#. {1} is a name or a text of the user’s, left as it is: s.front_app
-#, fuzzy
-msgid "Paste into {1}"
-msgstr "Επικόλληση σε {1}"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Copy All"
-msgstr "Αντιγραφή όλων"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Run in Terminal"
-msgstr "Εκτέλεση στο τερματικό"
-
-#. What Cmd+Enter does with `item`, in words, or `""`.
-#, fuzzy
-msgid "Edit Script"
-msgstr "Επεξεργασία σεναρίου"
-
-#. Said once something is deleted
-#, fuzzy
-msgid "Deleted"
-msgstr "Διαγράφηκε"
-
-#. Said once Bloodcast forgot how often something was used
-#, fuzzy
-msgid "Forgotten"
-msgstr "Μηδενίστηκε"
-
-#, fuzzy
-msgid "Clear all but pinned copies?"
-msgstr "Εκκαθάριση όλων εκτός από τα καρφιτσωμένα;"
-
-#, fuzzy
-msgid "History cleared"
-msgstr "Το ιστορικό εκκαθαρίστηκε"
-
-#, fuzzy
-msgid "Past use forgotten"
-msgstr "Η χρήση μηδενίστηκε"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
-msgid "Image {1} × {2}"
-msgstr "Εικόνα {1} × {2}"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "{1} did not open"
 msgstr "{1} δεν άνοιξε"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. Check System Settings, Privacy & Security, Automation"
 msgstr "Απέτυχε: «{1}». Ελέγξτε τις Ρυθμίσεις συστήματος, Απόρρητο και ασφάλεια, Αυτοματισμός"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed. This desktop may not offer it"
 msgstr "Απέτυχε: «{1}». Ίσως δεν υποστηρίζεται από το περιβάλλον εργασίας"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” did not finish. Open it in Shortcuts to see why"
 msgstr "Δεν ολοκληρώθηκε: «{1}». Ανοίξτε τη στις Συντομεύσεις για να δείτε γιατί"
 
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. Say what went wrong with what was started as `run`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "Απέτυχε: «{1}», κωδικός εξόδου {2}"
+
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#, fuzzy
+msgid "Image {1} × {2}"
+msgstr "Εικόνα {1} × {2}"
 
 #. What is typed goes into the field.
 msgid "Too long. Only the beginning is used"
@@ -4168,6 +3846,11 @@ msgstr "Κανείς δεν εγγυάται για αυτήν τη συσκευ
 #. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 msgid "Do you want to contact this address?"
 msgstr "Θέλετε επικοινωνία με αυτήν τη διεύθυνση;"
+
+#. A button: opens the system's settings, where a permission is given
+#, fuzzy
+msgid "Allow"
+msgstr "Παροχή άδειας"
 
 #. For the menu of an extension.
 msgid "Forget Allowed Addresses"
@@ -4224,11 +3907,26 @@ msgstr "Αποτροπή ύπνου για {1}"
 msgid "Keep Awake Until {1}"
 msgstr "Αποτροπή ύπνου έως {1}"
 
+#. A button: quit an app
+#, fuzzy
+msgid "Quit"
+msgstr "Τερματισμός"
+
+#. A button: quit an app and open it again
+#, fuzzy
+msgid "Restart"
+msgstr "Επανεκκίνηση"
+
 #. A row that quits, hides or restarts `a`.
 #. {1} is a name or a text of the user’s, left as it is: a.name
 #, fuzzy
 msgid "Restart {1}"
 msgstr "Επανεκκίνηση {1}"
+
+#. A button: hide the app
+#, fuzzy
+msgid "Hide"
+msgstr "Απόκρυψη"
 
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: mode.title()
@@ -4406,6 +4104,11 @@ msgstr "Αντιγράφηκε η έξοδος: «{1}»"
 msgid "Force Stop"
 msgstr "Αναγκαστική διακοπή"
 
+#. A button: stop the program, the timer or the command
+#, fuzzy
+msgid "Stop"
+msgstr "Διακοπή"
+
 #. How a command is doing, in words.
 #, fuzzy
 msgid "Stopping"
@@ -4538,6 +4241,16 @@ msgstr "Τερματισμός {1}…"
 msgid "{1} can’t be stopped from here"
 msgstr "Δεν μπορεί να τερματιστεί από εδώ: {1}"
 
+#. A menu row: list what is in the folder
+#, fuzzy
+msgid "Look Inside"
+msgstr "Προβολή περιεχομένων"
+
+#. What else there is to do with a project, for its menu.
+#, fuzzy
+msgid "Open in Terminal"
+msgstr "Άνοιγμα στο τερματικό"
+
 #. Changes a text to be written like this. In a language without capital letters, say it in words
 #, fuzzy
 msgid "Title Case"
@@ -4602,6 +4315,16 @@ msgstr "Αποκωδικοποίηση Base64"
 #, fuzzy
 msgid "Hex"
 msgstr "Δεκαεξαδικό"
+
+#. A menu row that leads to ways to change the text first: Title Case, On One Line
+#, fuzzy
+msgid "Paste As"
+msgstr "Επικόλληση ως"
+
+#. The same for copying
+#, fuzzy
+msgid "Copy As"
+msgstr "Αντιγραφή ως"
 
 #. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
 msgid "Every day"
@@ -4685,6 +4408,293 @@ msgstr "Νέο email"
 msgid "Web address"
 msgstr "Διεύθυνση ιστού"
 
+#. What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
+msgid "Join the Call"
+msgstr "Συμμετοχή στην κλήση"
+
+#. The macOS feature that previews a file: use the name that macOS gives it
+#, fuzzy
+msgid "Quick Look"
+msgstr "Γρήγορη προβολή"
+
+#. Shows the file
+#, fuzzy
+msgid "Preview"
+msgstr "Προεπισκόπηση"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Text in Image"
+msgstr "Αντιγραφή κειμένου εικόνας"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Move to"
+msgstr "Μετακίνηση σε"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy to"
+msgstr "Αντιγραφή σε"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Paths"
+msgstr "Αντιγραφή διαδρομών"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Paste as Plain Text"
+msgstr "Επικόλληση ως απλό κείμενο"
+
+#. Open the actions for the selected result, its main action first.
+msgid "Copy as Plain Text"
+msgstr "Αντιγραφή ως απλό κείμενο"
+
+#. Puts it into the app that was in front
+#, fuzzy
+msgid "Paste"
+msgstr "Επικόλληση"
+
+#. Makes another random number, UUID or password
+#, fuzzy
+msgid "Make Another"
+msgstr "Δημιουργία άλλου"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Link"
+msgstr "Αντιγραφή συνδέσμου"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Command"
+msgstr "Αντιγραφή εντολής"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: p.ports[i]
+#, fuzzy
+msgid "Open localhost:{1}"
+msgstr "Άνοιγμα localhost:{1}"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Copy Process ID"
+msgstr "Αντιγραφή ID διεργασίας"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Force Quit"
+msgstr "Αναγκαστικός τερματισμός"
+
+#. Open the actions for the selected result, its main action first.
+#. {1} is a name or a text of the user’s, left as it is: told_apart(s, p)
+#, fuzzy
+msgid "Force Quit {1} now?"
+msgstr "Αναγκαστικός τερματισμός {1} τώρα;"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 1 Minute"
+msgstr "Προσθήκη 1 λεπτού"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add 5 Minutes"
+msgstr "Προσθήκη 5 λεπτών"
+
+#. Starts the timer again with all of its time
+#, fuzzy
+msgid "Start Over"
+msgstr "Από την αρχή"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Open Link"
+msgstr "Άνοιγμα συνδέσμου"
+
+#. Leads to the permission that pasting needs
+#, fuzzy
+msgid "Turn On Pasting"
+msgstr "Ενεργοποίηση επικόλλησης"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Favorites"
+msgstr "Αφαίρεση από τα Αγαπημένα"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Favorites"
+msgstr "Προσθήκη στα Αγαπημένα"
+
+#. Forgets how often this was used, so that it is not put first any more
+#, fuzzy
+msgid "Forget Past Use"
+msgstr "Μηδενισμός χρήσης"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Hide from Search"
+msgstr "Απόκρυψη από την αναζήτηση"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Delete from History"
+msgstr "Διαγραφή από το ιστορικό"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Clear History"
+msgstr "Εκκαθάριση ιστορικού"
+
+#. A button: edit the text
+#, fuzzy
+msgid "Edit"
+msgstr "Επεξεργασία"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Edit commands.tsv"
+msgstr "Επεξεργασία του commands.tsv"
+
+#. A button: puts the text into the search field, to go on typing
+#, fuzzy
+msgid "Fill In"
+msgstr "Συμπλήρωση"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Go to Window"
+msgstr "Μετάβαση στο παράθυρο"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Open in Calendar"
+msgstr "Άνοιγμα στο Ημερολόγιο"
+
+#. What Return does with `item`. The row shows it beside the key.
+#. {1} is a name or a text of the user’s, left as it is: p.editor
+#, fuzzy
+msgid "Open in {1}"
+msgstr "Άνοιγμα σε {1}"
+
+#. A button: set the volume
+#, fuzzy
+msgid "Set"
+msgstr "Ορισμός"
+
+#. A button: start the timer
+#, fuzzy
+msgid "Start"
+msgstr "Έναρξη"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Αναζήτηση"
+
+#. A button: look for it
+#, fuzzy
+msgid "Find"
+msgstr "Εύρεση"
+
+#. A button: choose the menu item of the app in front
+#, fuzzy
+msgid "Choose"
+msgstr "Επιλογή"
+
+#. A button: connect to the server
+#, fuzzy
+msgid "Connect"
+msgstr "Σύνδεση"
+
+#. A button: try the example
+#, fuzzy
+msgid "Try"
+msgstr "Δοκιμή"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "Λήψη"
+
+#. {1} is the app that was in front
+#. {1} is a name or a text of the user’s, left as it is: s.front_app
+#, fuzzy
+msgid "Paste into {1}"
+msgstr "Επικόλληση σε {1}"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Copy All"
+msgstr "Αντιγραφή όλων"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Run in Terminal"
+msgstr "Εκτέλεση στο τερματικό"
+
+#. What Cmd+Enter does with `item`, in words, or `""`.
+#, fuzzy
+msgid "Edit Script"
+msgstr "Επεξεργασία σεναρίου"
+
+#, fuzzy
+msgid "Empty Trash"
+msgstr "Άδειασμα Κάδου"
+
+#, fuzzy
+msgid "Empty the Trash for good?"
+msgstr "Οριστικό άδειασμα του Κάδου;"
+
+#. Those that are there on every system.
+#, fuzzy
+msgid "Clear Clipboard History"
+msgstr "Εκκαθάριση ιστορικού προχείρου"
+
+#, fuzzy
+msgid "Clear all clipboard history?"
+msgstr "Εκκαθάριση όλου του ιστορικού προχείρου;"
+
+#. The button that does what was asked about
+#, fuzzy
+msgid "Go On"
+msgstr "Συνέχεια"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Quit {1} without saving?"
+msgstr "Τερματισμός {1} χωρίς αποθήκευση;"
+
+#. Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+#. {1} is a name or a text of the user’s, left as it is: name
+#, fuzzy
+msgid "Restart {1} without saving?"
+msgstr "Επανεκκίνηση {1} χωρίς αποθήκευση;"
+
+#. Said once something is deleted
+#, fuzzy
+msgid "Deleted"
+msgstr "Διαγράφηκε"
+
+#. Said once Bloodcast forgot how often something was used
+#, fuzzy
+msgid "Forgotten"
+msgstr "Μηδενίστηκε"
+
+#, fuzzy
+msgid "Clear all but pinned copies?"
+msgstr "Εκκαθάριση όλων εκτός από τα καρφιτσωμένα;"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "History cleared"
+msgstr "Το ιστορικό εκκαθαρίστηκε"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#, fuzzy
+msgid "Past use forgotten"
+msgstr "Η χρήση μηδενίστηκε"
+
 #. Beside a script of the user
 #. {1} is a name or a text of the user’s, left as it is: c.note
 #. {2} is a name or a text of the user’s, left as it is: c.about
@@ -4727,6 +4737,19 @@ msgstr "Πατήστε πλήκτρα"
 msgid "Record"
 msgstr "Καταγραφή"
 
+#. Give `target` an alias, unless another one has it.
+#. {1} is a name or a text of the user’s, left as it is: alias
+#. {2} is a name or a text of the user’s, left as it is: owner
+#, fuzzy
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "Το «{1}» βρίσκει ήδη: {2}. Επιλέξτε άλλο ψευδώνυμο"
+
+#. Do what destroys something, once `sure` says that it was asked about.
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Επιστροφή στις προεπιλογές. {1} για αναίρεση"
+
 #, fuzzy
 msgid "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again"
 msgstr "Ήρθε μπροστά άλλη εφαρμογή, οπότε δεν άλλαξε τίποτα. Αν χρησιμοποιεί αυτή τη συντόμευση, αλλάξτε την εκεί και καταγράψτε ξανά"
@@ -4742,17 +4765,6 @@ msgstr "Κρατήστε πατημένο και Ctrl, Alt ή Super"
 #, fuzzy
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Χρησιμοποιήστε γράμμα, ψηφίο, βέλος, Διάστημα ή F1 έως F12"
-
-#. {1} is words that are translated as well: s.os.press("⌘Z")
-#, fuzzy
-msgid "Back to the defaults. {1} undoes it"
-msgstr "Επιστροφή στις προεπιλογές. {1} για αναίρεση"
-
-#. {1} is a name or a text of the user’s, left as it is: alias
-#. {2} is a name or a text of the user’s, left as it is: owner
-#, fuzzy
-msgid "“{1}” already finds {2}. Choose another alias"
-msgstr "Το «{1}» βρίσκει ήδη: {2}. Επιλέξτε άλλο ψευδώνυμο"
 
 #. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 #, fuzzy
@@ -4931,6 +4943,11 @@ msgstr "Ανενεργό μέχρι να το επιτρέψει το macOS, ό�
 #, fuzzy
 msgid "Enter only copies until your desktop allows it"
 msgstr "Το Enter μόνο αντιγράφει, μέχρι να το επιτρέψει το περιβάλλον εργασίας"
+
+#. What is missing for opening at login while macOS runs Bloodcast from a place that it made up, as it does with a download.
+#, fuzzy
+msgid "Move Bloodcast to the Applications folder, then open it from there"
+msgstr "Μετακινήστε το Bloodcast στον φάκελο «Εφαρμογές» και ανοίξτε το από εκεί"
 
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
@@ -5555,12 +5572,12 @@ msgstr "{1}, Χρήστης"
 msgid "{1}, and {2} more"
 msgstr "{1} και {2} ακόμη"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "The snippets folder can’t be read"
 msgstr "Ο φάκελος των αποσπασμάτων δεν διαβάζεται"
 
-#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+#. Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 #, fuzzy
 msgid "{1} snippet can’t be read or is too long"
 msgid_plural "{1} snippets can’t be read or are too long"
@@ -5673,7 +5690,7 @@ msgstr "Τερματισμός λειτουργίας"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "About This Mac"
-msgstr "Πληροφορίες για αυτό το Mac"
+msgstr "Πληροφορίες"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5683,7 +5700,7 @@ msgstr "Προσβασιμότητα"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "AirDrop & Handoff"
-msgstr "AirDrop και Handoff"
+msgstr "AirDrop και Συνέχιση"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5703,7 +5720,7 @@ msgstr "Bluetooth"
 #. The page of System Settings, by the name that macOS gives it
 #, fuzzy
 msgid "Control Center"
-msgstr "Κέντρο ελέγχου"
+msgstr "Γραμμή μενού"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5742,12 +5759,12 @@ msgstr "Γλώσσα και περιοχή"
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Lock Screen Settings"
-msgstr "Ρυθμίσεις οθόνης κλειδώματος"
+msgstr "Οθόνη κλειδώματος"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
 msgid "Login Items & Extensions"
-msgstr "Στοιχεία εισόδου και επεκτάσεις"
+msgstr "Στοιχεία εισόδου"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -6520,6 +6537,10 @@ msgstr "Τίποτα δεν ακούει σε θύρα"
 msgid "Nothing is running"
 msgstr "Δεν εκτελείται τίποτα"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+msgid "No file has “{1}” in it. Texts of more than 1 MB were not read to the end"
+msgstr "Κανένα αρχείο δεν περιέχει «{1}». Τα κείμενα άνω του 1 MB δεν διαβάστηκαν ως το τέλος"
+
 msgid "Spotlight knows no files right now. Settings, Files can look without it"
 msgstr "Το Spotlight δεν γνωρίζει κανένα αρχείο αυτή τη στιγμή. Στις Ρυθμίσεις, Αρχεία γίνεται αναζήτηση χωρίς αυτό"
 
@@ -7143,6 +7164,10 @@ msgstr "Επιλογή όλων"
 msgid "Zoom"
 msgstr "Ζουμ"
 
+#, fuzzy
+msgid "Search settings"
+msgstr "Αναζήτηση ρυθμίσεων"
+
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
 msgid "Alias for {1}"
@@ -7151,10 +7176,6 @@ msgstr "Ψευδώνυμο για: {1}"
 #, fuzzy
 msgid "Type it, then Return"
 msgstr "Γράψτε το και πατήστε Return"
-
-#, fuzzy
-msgid "Search settings"
-msgstr "Αναζήτηση ρυθμίσεων"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

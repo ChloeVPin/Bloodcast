@@ -63,6 +63,36 @@ static NSString *found_anywhere(NSString *folder, NSString *query, char kind) {
     return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
 }
 
+// The large picture of a copy is made beside the main thread, and not for one that was deleted meanwhile.
+static void check_copied_picture(void) {
+    enum { W = 3000, H = 2000, BOX = 64 };
+    static uint8_t out[BOX * BOX * 4];
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef c = CGBitmapContextCreate(NULL, W, H, 8, 0, cs, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(cs);
+    CGContextSetRGBFillColor(c, 1, 0, 0, 1);
+    CGContextFillRect(c, CGRectMake(0, 0, W, H));
+    CGImageRef image = CGBitmapContextCreateImage(c);
+    NSData *png = [[[NSBitmapImageRep alloc] initWithCGImage:image] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    CGImageRelease(image);
+    CGContextRelease(c);
+    for (uint64_t name = 41; name < 43; name++) {
+        NSData *called = [[NSString stringWithFormat:@"#%llu", name] dataUsingEncoding:NSUTF8StringEncoding];
+        uint64_t (^ask)(void) = ^{ return bloodcast_thumb(called.bytes, called.length, BOX, BOX, 1, 0, out, sizeof out); };
+        bloodcast_keep_picture(name, png);
+        if (ask() != 0) puts("FAIL  files: a copied picture holds up the main thread"), g_bad = 1;
+        if (name == 42) bloodcast_pictures_keep((const uint8_t *)"0", 1);
+        uint64_t is = 0;
+        for (int i = 0; i < 300 && !(is = ask()); i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        const uint8_t *middle = out + (BOX / 2 * BOX + BOX / 2) * 4;
+        if (name == 41 && (is != 1 || middle[0] != 255 || middle[1] || middle[3] != 255)) puts("FAIL  files: a copied picture never comes"), g_bad = 1;
+        if (name == 42) {
+            [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+            if (is != 2 || g_thumbs.count) puts("FAIL  files: a deleted picture is still there"), g_bad = 1;
+        }
+    }
+}
+
 static void expect(NSString *what, NSString *is, NSString *wanted) {
     if (![is isEqual:wanted]) printf("FAIL  files: %s gives %s and not %s\n", what.UTF8String, is.UTF8String, wanted.UTF8String), g_bad = 1;
 }
@@ -374,6 +404,17 @@ static void check_inside(NSString *folder) {
         { @"zqle café", @"le.txt" }, { @"zqle 今日", @"le.txt" }, { @"zqbe café", @"be.txt" }, { @"zqno café", @"no.txt" }, { @"zqmark café", @"bom.txt" }, { @"zqlatin café", @"latin.txt" }, { @"zqbin", @"" },
     };
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);
+    NSMutableData *novel = [NSMutableData dataWithLength:INSIDE_MOST + 9];
+    memset(novel.mutableBytes, 'a', novel.length);
+    expect(@"nothing found, and no long text there", says_it(@"zqnowhere", @""), @"");
+    write_bytes(in, @"picture.dat", [NSMutableData dataWithLength:INSIDE_MOST + 9], 12);
+    let_list_age();
+    expect(@"nothing found, and what is long is no text", says_it(@"zqnowhere", @""), @"");
+    write_bytes(in, @"novel.txt", novel, 12);
+    let_list_age();
+    expect(@"nothing found, and a text that is too long", says_it(@"zqnowhere", @"?"), @"?");
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"novel.txt"] error:nil];
+    let_list_age();
     struct stat kept;
     if (stat(documents_path().fileSystemRepresentation, &kept) || (kept.st_mode & 0777) != 0600) puts("FAIL  files: others can read what documents say"), g_bad = 1;
     [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"paper.pdf"] error:nil];
@@ -393,9 +434,6 @@ static void check_inside(NSString *folder) {
     close(old);
     expect(@"documents after an older Bloodcast", says_it(@"zqbook", @"book.epub"), @"book.epub");
     NSString *lockfx = [in stringByAppendingPathComponent:@"lockfx"], *bombfx = [in stringByAppendingPathComponent:@"bombfx"];
-    write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
-    ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
-    [NSFileManager.defaultManager removeItemAtPath:lockfx error:nil];
     NSMutableData *huge = [NSMutableData dataWithLength:18 * 1024 * 1024];
     memset(huge.mutableBytes, 'z', huge.length);
     memcpy(huge.mutableBytes, "zqbombword", 10);
@@ -403,6 +441,13 @@ static void check_inside(NSString *folder) {
     [huge writeToFile:[bombfx stringByAppendingPathComponent:@"word/document.xml"] atomically:NO];
     ran(@"/usr/bin/zip", @[@"-q", [in stringByAppendingPathComponent:@"bomb.docx"], @"word/document.xml"], bombfx);
     [NSFileManager.defaultManager removeItemAtPath:bombfx error:nil];
+    let_list_age();
+    expect(@"nothing found, and a document that is too long", says_it(@"zqnowhere", @"?"), @"?");
+    expect(@"a zip bomb is bounded", says_it(@"zqbombword", @"bomb.docx"), @"bomb.docx");
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"bomb.docx"] error:nil];
+    write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
+    ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
+    [NSFileManager.defaultManager removeItemAtPath:lockfx error:nil];
     NSDictionary *lockinfo = @{(__bridge NSString *)kCGPDFContextUserPassword: @"secret", (__bridge NSString *)kCGPDFContextOwnerPassword: @"owner"};
     CGRect page = CGRectMake(0, 0, 600, 400);
     CGContextRef locked = CGPDFContextCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:[in stringByAppendingPathComponent:@"locked.pdf"]], &page, (__bridge CFDictionaryRef)lockinfo);
@@ -416,7 +461,6 @@ static void check_inside(NSString *folder) {
     let_list_age();
     expect(@"a locked document", says_it(@"zqlockedword", @""), @"");
     expect(@"a locked PDF", says_it(@"zqlockedpdf", @""), @"");
-    expect(@"a zip bomb is bounded", says_it(@"zqbombword", @"bomb.docx"), @"bomb.docx");
     pid_t kids[64];
     if (proc_listchildpids(getpid(), kids, sizeof kids) > 0) puts("FAIL  files: a reader stays behind"), g_bad = 1;
     bloodcast_own_list(0);
@@ -676,6 +720,7 @@ int main(int argc, char **argv) {
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
         check_shots();
+        check_copied_picture();
         check_cache_links();
         check_interrupted_write();
         check_going();

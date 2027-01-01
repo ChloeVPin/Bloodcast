@@ -52,6 +52,8 @@ NSString *said_caps(NSString *caps) {
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
     self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : said_caps(caps);
     if (on && !was) [self.window makeFirstResponder:self];
+    // The shortcut of Bloodcast itself has a message once it is changed.
+    if (on != was && self.window && (on || self.target_.length)) announce(self.window, self.accessibilityValue);
 }
 - (BOOL)acceptsFirstResponder { return self.recording || super.acceptsFirstResponder; }
 - (BOOL)resignFirstResponder {
@@ -392,7 +394,7 @@ NSView *glass_of(CGFloat radius) {
     NSImageView *mark = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"magnifyingglass" accessibilityDescription:nil]];
     mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:12 weight:NSFontWeightMedium];
     mark.contentTintColor = NSColor.secondaryLabelColor;
-    mark.accessibilityElement = NO;
+    mark.accessibilityElement = mark.cell.accessibilityElement = NO;
     w.wipe = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:@"xmark.circle.fill" accessibilityDescription:nil] target:w action:@selector(empty:)];
     w.wipe.bordered = NO;
     w.wipe.focusRingType = NSFocusRingTypeNone;
@@ -504,7 +506,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     self.arrows = [NSImageView imageViewWithImage:[[NSImage imageWithSystemSymbolName:@"chevron.up.chevron.down" accessibilityDescription:nil] imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:10 weight:NSFontWeightSemibold]]];
     self.arrows.imageScaling = NSImageScaleNone;
     self.arrows.contentTintColor = NSColor.labelColor;
-    self.arrows.accessibilityElement = NO;
+    self.arrows.accessibilityElement = self.arrows.cell.accessibilityElement = NO;
     self.arrows.hidden = self.face.hidden = b.bare;
     [root addSubview:self.arrows];
     self.lit = [BloodcastCard with:FacePill];
@@ -521,7 +523,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
         [t setFrameSize:NSMakeSize(MIN(t.frame.size.width, l.frame.size.width - kWords - 6), t.frame.size.height)];
-        t.accessibilityElement = NO;
+        t.accessibilityElement = t.cell.accessibilityElement = NO;
         [t setFrameOrigin:NSMakePoint(bloodcast_from_right() ? l.frame.size.width - kWords + 2 - t.frame.size.width : kWords - 2, round((kLine - t.frame.size.height) / 2))];
         [l addSubview:t];
         if (i == b.indexOfSelectedItem) {
@@ -530,7 +532,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
             mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
             mark.contentTintColor = NSColor.labelColor;
             mark.frame = NSMakeRect(bloodcast_from_right() ? l.frame.size.width - 25 : 9, 6, 16, 16);
-            mark.accessibilityElement = NO;
+            mark.accessibilityElement = mark.cell.accessibilityElement = NO;
             [l addSubview:mark];
             self.mark = mark;
         }
@@ -650,7 +652,8 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     if (!n) return;
     [self light:MAX(0, MIN(n - 1, to)) jump:YES];
     [self reveal];
-    announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
+    NSString *place = [[W(@"{1} of {2}") stringByReplacingOccurrencesOfString:@"{1}" withString:@(self.sel + 1).stringValue] stringByReplacingOccurrencesOfString:@"{2}" withString:@(n).stringValue];
+    announce(self.owner.window, [NSString stringWithFormat:@"%@, %@", self.lines[(NSUInteger)self.sel].accessibilityLabel, place]);
 }
 // Scrolls as little as it takes to have the lit line in full, and a part of the next one.
 - (void)reveal {
@@ -805,9 +808,8 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     __weak BloodcastBind *me = self;
     self.keys.tab = ^{ [me.window makeFirstResponder:me.alias]; };
     [self.alias setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [self addSubview:self.pill];
-    [self addSubview:self.keys];
     NSImageView *i = [NSImageView new];
+    i.accessibilityElement = i.cell.accessibilityElement = NO;
     i.translatesAutoresizingMaskIntoConstraints = NO;
     i.imageScaling = NSImageScaleProportionallyDown;
     i.contentTintColor = NSColor.secondaryLabelColor;
@@ -822,8 +824,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     words.alignment = NSLayoutAttributeLeading;
     words.spacing = 0;
     words.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:i];
-    [self addSubview:words];
+    for (NSView *v in @[i, words, self.pill, self.keys]) [self addSubview:v];
     self.wide = [self.pill.widthAnchor constraintEqualToConstant:0];
     NSLayoutConstraint *end = [self.alias.trailingAnchor constraintEqualToAnchor:self.pill.trailingAnchor constant:-5];
     end.priority = NSLayoutPriorityDefaultHigh;
