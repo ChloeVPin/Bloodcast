@@ -153,7 +153,7 @@ test "a long text is no question, and nothing is no number" {
 }
 
 test "this month and this year are all of them, unless what is left is asked for" {
-    assert dated("days in this month") == "31 days" && dated("how many days in this month") == "31 days" && dated("how many days are in this year") == "365 days" && dated("weeks in this year") == "53 weeks"
+    assert dated("days in this month") == "31 days" && dated("how many days in this month") == "31 days" && dated("days in the month") == "31 days" && dated("how many days are in this year") == "365 days" && dated("weeks in this year") == "53 weeks"
     assert dated("working days in this month") == "23 weekdays" && dated("weekdays in this month") == "23 weekdays" && dated("mondays in this month") == "4"
     assert dated("days left in this month") == "3 days" && dated("how many days are left in this year") == "3 days" && dated("time left in this month") == "3 days" && dated("how many days do i have left in this month") == "3 days"
 }
@@ -162,5 +162,5 @@ test "one length less another" {
     assert dated("1:30:00 - 0:45:00") == "0:45:00" && dated("10:00:00 - 2:30:00") == "7:30:00" && dated("0:45:00 - 1:30:00") == "-0:45:00" && dated("2:00:00 + 1:00:00 - 0:30:00") == "2:30:00"
     assert dated("9:15 - 17:45") == "8 hours 30 minutes" && dated("22:00 - 6:00") == "8 hours" && dated("10:00:00 to 2:30:00") == "16 hours 30 minutes"
     assert dated("1:30 - 0:45") == "23 hours 15 minutes" && (less_time("1:30 - 0:45") ?? Answer { text: "none" }).text == "0:45"
-    for q in ["22:00 - 6:00", "9:15 - 17:45", "0:30 - 0:45", "1:30 - 0:45 - 0:10"] { assert less_time(q) is .None }
+    for q in ["22:00 - 6:00", "9:15 - 17:45", "0:30 - 0:45", "1:30 - 0:45 - 0:10", "1:30:00 - 0:45:00"] { assert less_time(q) is .None }
 }

@@ -44,7 +44,7 @@ priv fn year_ahead(month: i64, m: Moment) -> i64 {
 /// The month, as its place in the year, and the year in `march 2027`, `this month` or `this year`.
 priv fn Reader.span_named(mut r: Reader, m: Moment) -> (Option<u64>, Option<i64>) {
     let c = civil(local_day(m))
-    if r.phrase("this month") { return (.Some((c.month - 1).to_u64()), .Some(c.year)) }
+    if r.any("this month|the month") { return (.Some((c.month - 1).to_u64()), .Some(c.year)) }
     if r.phrase("this year") { return (.None, .Some(c.year)) }
     let month = r.one_of(MONTHS)
     (month, r.said_year())
@@ -278,6 +278,8 @@ pub fn less_time(query: str) -> Option<Answer> {
     let parts = query.split("-")
     if parts.len() != 2u64 || !parts[1u64].trim().starts_with("0:") { return .None }
     let r = read(query)
+    // With seconds it is the answer already.
+    if parts[0u64].split(":").len() > 2u64 { return .None }
     let a = hours_sum(mut r, false)?
     if a.text.starts_with("-") { .None } else { .Some(a) }
 }
