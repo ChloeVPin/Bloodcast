@@ -40,6 +40,12 @@ chmod +x "$bin"
 [ "$(grep -c '^Exec=' "$desktop")" = 3 ]
 [ "$(wc -c < "$bin")" -gt 100000 ]
 echo "ok   package: installing twice leaves one copy and one desktop entry"
+mkdir "$tmp/few"
+printf '#!/bin/sh\necho "libcurl-gnutls.so.4 (libc6) => /lib/x"; echo "libgdk_pixbuf-2.0.so.0 (libc6) => /lib/x"\n' > "$tmp/few/ldconfig"
+chmod +x "$tmp/few/ldconfig"
+(unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME; PATH="$tmp/few:$PATH" HOME="$home" "$tmp"/bloodcast-*-linux-*/install.sh > "$tmp/said")
+[ "$(grep -c '^Without' "$tmp/said")" = 1 ] && grep -q '^Without librsvg' "$tmp/said"
+echo "ok   package: the home install says what it does without"
 # Taking it away says goodbye to the desktop and leaves the settings.
 printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "$LOG"\nexit 0\n' > "$bin"
 chmod +x "$bin"
@@ -55,9 +61,11 @@ echo "ok   package: removal takes the program, icons, documents and desktop file
 deb=$(ls dist/bloodcast-*-linux-*.deb | head -n 1)
 dpkg-deb -f "$deb" Recommends | tr ',' '\n' | grep -qw unzip
 dpkg-deb -f "$deb" Recommends | tr ',' '\n' | grep -qw poppler-utils
-echo "ok   package: the deb recommends unzip and poppler-utils"
+dpkg-deb -f "$deb" Recommends | tr ',' '\n' | grep -qw webp-pixbuf-loader
+echo "ok   package: the deb recommends unzip, poppler-utils and what reads WebP"
 rpmfile=$(ls dist/bloodcast-*-linux-*.rpm | head -n 1)
 rpm -qp --recommends "$rpmfile" > "$tmp/rpm-recommends"
 grep -qw unzip "$tmp/rpm-recommends"
 grep -qw poppler-utils "$tmp/rpm-recommends"
-echo "ok   package: the rpm recommends unzip and poppler-utils"
+for one in gdk-pixbuf2 librsvg2 webp-pixbuf-loader; do grep -qw "$one" "$tmp/rpm-recommends"; done
+echo "ok   package: the rpm recommends unzip, poppler-utils and what reads pictures"

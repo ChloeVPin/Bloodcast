@@ -62,6 +62,12 @@ update-desktop-database -q "$TO/applications" 2>/dev/null || true
 MISSING=$(ldd "$BIN/bloodcast" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
 [ -z "$MISSING" ] || { echo "Bloodcast is installed, but can't start before these are too: $MISSING" >&2; exit 1; }
 echo "Bloodcast is installed. Open it from your apps, or run $BIN/bloodcast"
+# What it opens by itself, and does without when it is not there.
+LIBS=$( (ldconfig -p || /sbin/ldconfig -p) 2>/dev/null || true)
+without() { [ -z "$LIBS" ] || printf '%s' "$LIBS" | grep -q "$1" || echo "Without $2 it $3"; }
+without 'libcurl[a-z-]*\.so\.4' libcurl "can't ask the internet: no currencies, updates or marketplace"
+without 'libgdk_pixbuf-2\.0\.so\.0' gdk-pixbuf "shows no pictures"
+without 'librsvg-2\.so\.2' librsvg "lacks the icons of many apps"
 INSTALL
 chmod 755 "dist/$NAME/install.sh"
 tar -C dist --owner=0 --group=0 -czf "dist/$NAME.tar.gz" "$NAME"
@@ -78,7 +84,7 @@ License: MIT
 URL: https://github.com/ChloeVPin/Bloodcast
 # Those that it opens by itself. The others are found in it.
 Requires: $(for LIB in EGL.so.1 GLESv2.so.2 X11.so.6 Xext.so.6 fontconfig.so.1 freetype.so.6 harfbuzz.so.0 wayland-egl.so.1; do printf 'lib%s()(64bit) ' "$LIB"; done)
-Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, libcurl.so.4()(64bit), mesa-dri-drivers, poppler-utils, tesseract, unzip, xdg-desktop-portal
+Recommends: gdk-pixbuf2, google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, libcurl.so.4()(64bit), librsvg2, libxkbcommon-x11, mesa-dri-drivers, poppler-utils, tesseract, unzip, webp-pixbuf-loader, xdg-desktop-portal
 Suggests: google-noto-sans-cjk-fonts, google-noto-sans-arabic-fonts, google-noto-sans-hebrew-fonts, google-noto-sans-devanagari-fonts, google-noto-sans-thai-fonts, libthai, wordnet
 # It is built already, and as small as it gets.
 %global debug_package %{nil}
@@ -123,7 +129,7 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/ChloeVPin/Bloodcast
 Depends: libc6 (>= 2.34), libdbus-1-3, libegl1, libfontconfig1, libfreetype6, libgles2, libharfbuzz0b, libwayland-client0 (>= 1.20), libwayland-cursor0, libwayland-egl1, libx11-6, libxcb1, libxext6, libxkbcommon0
-Recommends: fonts-noto-color-emoji, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, libgstreamer-plugins-base1.0-0, librsvg2-2, poppler-utils, tesseract-ocr, unzip, xdg-desktop-portal
+Recommends: fonts-noto-color-emoji, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, libgstreamer-plugins-base1.0-0, librsvg2-2, poppler-utils, tesseract-ocr, unzip, webp-pixbuf-loader, xdg-desktop-portal
 Suggests: fonts-noto-cjk, fonts-noto-core, libthai0, wordnet
 Description: $SUMMARY
  Open apps, find files and screenshots, paste what you copied, move windows,
