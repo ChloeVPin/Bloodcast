@@ -36,7 +36,8 @@ test "the menus are listed in their order, under the name of each" {
     assert found_titles(s) == "New Note|PDF…|Paste and Match Style|Find Next|Show Folders|Enter Full Screen|Settings…"
     let sections: Vec<str> = [r.section.clone() for r in s.results]
     assert sections == ["File", "File", "Edit", "Edit", "View", "View", "Notes"]
-    assert menu_place(s, s.results[1]) == "File › Export as" && menu_place(s, s.results[4]).ends_with("✓")
+    assert menu_place(s, s.results[0]) == "" && menu_place(s, s.results[1]) == "Export as" && menu_place(s, s.results[4]) == "✓"
+    assert spoken_menu_item(s, s.results[1]).starts_with("File, Export as")
 }
 
 test "an item is found by its name, its menus and the start of its words" {

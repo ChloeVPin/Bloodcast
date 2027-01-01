@@ -177,10 +177,11 @@ priv fn add_app_menus(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// The app whose menus are searched, in words.
 pub fn menus_owner(s: State) -> str { if s.front_app.len() > 0u64 { s.front_app.clone() } else { "the app in front" } }
 
-/// The menus an item is in, for beside its title.
+/// The menus an item is in, for beside its title, without the one that stands above it.
 pub fn menu_place(s: State, item: ResultItem) -> str {
     let on = if s.app_menus.items.get_view(item.source) is .Some(m) { m.on } else { false }
-    if on { "${item.note}  ✓" } else { item.note.clone() }
+    let place = if item.note == item.section { "" } else { std.text.strip_prefix(item.note, "${item.section}$INSIDE") ?? item.note.clone() }
+    if on { "$place  ✓".trim() } else { place }
 }
 
 /// The same for VoiceOver, with the shortcut.
