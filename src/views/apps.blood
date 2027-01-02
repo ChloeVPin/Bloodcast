@@ -56,24 +56,19 @@ fn name_lines(mut v: ui.View<Msg>, name: str, font: ui.Font) -> (str, str) {
 }
 
 /// One line of the grid, which starts at result `i`.
-fn draw_app_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
+fn draw_app_line(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64) {
     let g = s.mode.grid()
-    let base = ground(s)
-    let more = s.more_contrast
-    let tile_st = v.style(tile_face(s, quiet))
-    let on_st = v.style(tile_face(s, 1.0))
     let font = ui.Font.aligned(11.0, TYPE_TITLE, ui.TextAlign.Center)
-    let name_st = v.style(ui.Style { font, color: .Some(if more { ink_of(base, 0.92, 1.0) } else { ink_of(base, 0.72, 0.80) }) })
-    let name_on_st = v.style(ui.Style { font, color: .Some(if more { ink_of(base, 1.0, 1.0) } else { ink_of(base, 1.0, 0.92) }) })
-    let place_st = v.style(ui.Style { font, color: .Some(if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.45, 0.55) }) })
-    let plate_st = v.style(ui.Style { bg: .Some(wash(base, 0.10, 0.05)), radius: 12.0, corners: .Squircle })
-    let dot_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.45, 0.55)), radius: 1.5 })
+    let name_st = v.style(ui.Style { font, color: .Some(p.k.app_title) })
+    let name_on_st = v.style(ui.Style { font, color: .Some(p.k.ink) })
+    let place_st = v.style(ui.Style { font, color: .Some(p.k.app_place) })
+    let plate_st = v.style(ui.Style { bg: .Some(wash(p.k.base, 0.10, 0.05)), radius: 12.0, corners: .Squircle })
     v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - ROW_GAP }, gap: g.gap }) { mut v =>
         for k in i..i + g.across {
             if k >= s.results.len() || (k > i && s.results[k].col == 0u64) { break }
             let item = s.results[k]
             let on = k == s.sel
-            v.col_ix(k, ui.Box { w: .Fixed { pt: g.w }, h: .Fill, align: .Center, pad: ui.Insets { top: 4.0 }, style: if on { on_st } else { tile_st } }) { mut v =>
+            v.col_ix(k, ui.Box { w: .Fixed { pt: g.w }, h: .Fill, align: .Center, pad: ui.Insets { top: 4.0 }, style: if on { p.tile_sel } else { p.tile } }) { mut v =>
                 v.on_click(.Activate(k))
                 v.describe(if on { ui.SELECTED } else { 0u8 }, item.title)
                 v.col("pic", ui.Box { w: .Fixed { pt: APP_ICON }, h: .Fixed { pt: APP_ICON }, align: .Center, justify: .Center }) { mut v =>
@@ -81,7 +76,7 @@ fn draw_app_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
                     // An icon that comes in a moment has its place kept.
                     if s.art.find(art) == ui.ImageId.none() { v.rect("plate", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 52.0 }, style: plate_st }) } else { icon(mut v, s, "ic", art, ui.StyleId.none()) }
                 }
-                v.col("runs", ui.Box { w: .Fill, h: .Fixed { pt: 5.0 }, align: .Center }) { mut v => if item.running { v.rect("dot", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 3.0 }, style: dot_st }) } }
+                v.col("runs", ui.Box { w: .Fill, h: .Fixed { pt: 5.0 }, align: .Center }) { mut v => if item.running { v.rect("dot", ui.Box { w: .Fixed { pt: 3.0 }, h: .Fixed { pt: 3.0 }, style: p.dot }) } }
                 // Of two apps with one name, the folder tells which is which.
                 let shared = item.note.len() > 0u64
                 let (one, two) = if shared { (fit(mut v, item.title, font, NAME_ROOM), fit(mut v, item.note, font, NAME_ROOM)) } else { name_lines(mut v, item.title, font) }

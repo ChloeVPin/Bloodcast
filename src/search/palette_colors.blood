@@ -1,0 +1,95 @@
+/// Colors shared by the search, its results and their actions.
+namespace bloodcast
+
+/// What the inks are laid on: the dark panel, light glass, or a light panel that `draw` paints by itself.
+@derive(Copy)
+enum Ground {
+    Dark
+    Glass
+    Paint
+}
+
+fn ground(s: State) -> Ground { if !is_light(s) { .Dark } else if s.native_glass || s.os is .Linux { .Glass } else { .Paint } }
+
+/// Black at `alpha` as it looks over glass. On what `draw` paints it blends in linear light, where it takes more of it.
+priv fn black(g: Ground, alpha: f32) -> ui.Color {
+    ui.Color.srgb(0u8, 0u8, 0u8, if g is .Paint { 1.0 - (1.0 - alpha) * (1.0 - alpha) } else { alpha })
+}
+
+/// White at `dark` on the dark panel, and black at `on_light` on the light one. The two are not the same number: white
+/// blends in linear light over a transparent layer, where a little goes a long way.
+fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
+    if g is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, dark) } else { black(g, on_light) }
+}
+
+/// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
+/// below the contrast of 4.5 to 1 that small text needs.
+pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.42, 0.68) } else { (0.16, 0.55) } }
+fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
+
+/// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
+fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
+    if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
+}
+
+/// What shows on a held bubble, and on everything else that can be pressed. A control with a hover wash uses the next stronger shade.
+fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }
+
+struct Inks {
+    light: bool
+    base: Ground
+    ink: ui.Color
+    title: ui.Color
+    soft: ui.Color
+    quiet: ui.Color
+    hint: ui.Color
+    selection: ui.Color
+    tile_selection: ui.Color
+    menu_selection: ui.Color
+    hover: ui.Color
+    pressed: ui.Color
+    filter_pressed: ui.Color
+    cap: ui.Color
+    cap_text: ui.Color
+    pill_hover: ui.Color
+    pill_pressed: ui.Color
+    app_title: ui.Color
+    app_place: ui.Color
+    emoji: ui.Color
+    emoji_selected: ui.Color
+}
+
+fn inks_of(s: State) -> Inks {
+    let base = ground(s)
+    let more = s.more_contrast
+    let soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
+    Inks {
+        light: is_light(s)
+        base
+        ink: ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
+        title: ink_of(base, 0.72, if more { 0.92 } else { 0.80 })
+        soft
+        quiet: quiet_ink(s, base)
+        hint: if more { ink_of(base, 0.36, 0.60) } else { ink_of(base, 0.09, 0.36) }
+        selection: if s.os is .Mac && !s.native_glass { wash(base, 0.08, 0.15) } else { wash(base, 0.034, 0.065) }
+        tile_selection: wash(base, 0.050, 0.08)
+        menu_selection: ink_of(base, 0.014, 0.085)
+        hover: wash(base, 0.024, 0.05)
+        pressed: press_ink(base)
+        filter_pressed: wash(base, 0.110, 0.16)
+        cap: ink_of(base, 0.007, 0.06)
+        cap_text: soft
+        pill_hover: ink_of(base, 0.020, 0.07)
+        pill_pressed: ink_of(base, 0.05, 0.14)
+        app_title: if more { ink_of(base, 0.92, 1.0) } else { ink_of(base, 0.72, 0.80) }
+        app_place: if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.45, 0.55) }
+        emoji: ink_of(base, 0.72, 0.80)
+        emoji_selected: ink_of(base, 1.0, 0.92)
+    }
+}
+
+/// Apply the fade before the painted panel's nonlinear alpha adjustment.
+fn action_face(k: Inks, glass: bool, lit: bool, fade: f32) -> ui.Color {
+    if glass { return if lit { ink_of(k.base, 0.020 * fade, 0.07 * fade) } else { ui.Color.clear() } }
+    if lit { wash(k.base, 0.110 * fade, 0.13 * fade) } else { wash(k.base, 0.045 * fade, 0.07 * fade) }
+}
