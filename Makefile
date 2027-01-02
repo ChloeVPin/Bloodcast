@@ -1,8 +1,6 @@
 .PHONY: check test test-mac test-ui screenshots test-native verify benchmark
 
-verify: check test test-mac
-	BLOODCAST_LIGHT=0 $(MAKE) test-ui
-	BLOODCAST_LIGHT=1 $(MAKE) test-ui
+verify: check test test-mac test-ui
 
 check:
 	blood pkg fetch

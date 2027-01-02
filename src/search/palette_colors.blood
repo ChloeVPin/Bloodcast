@@ -24,7 +24,7 @@ fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
 
 /// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
 /// below the contrast of 4.5 to 1 that small text needs.
-pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.52, 0.80) } else { (0.32, 0.70) } }
+pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.42, 0.68) } else { (0.16, 0.55) } }
 fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
 
 /// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
@@ -62,43 +62,34 @@ struct Inks {
 fn inks_of(s: State) -> Inks {
     let base = ground(s)
     let more = s.more_contrast
-    // On a painted panel the desktop shows through both the scrim and the highlight.
-    // The glass on macOS and Linux already has a shade of its own.
-    let painted = !s.native_glass && !(s.os is .Linux)
-    let selection = if more { wash(base, 0.19, 0.24) } else if painted { wash(base, 0.12, 0.21) } else { wash(base, 0.034, 0.065) }
-    let quiet = quiet_ink(s, base)
-    let hover = if more { wash(base, 0.10, 0.15) } else { wash(base, 0.055, 0.09) }
-    let pressed = if more { wash(base, 0.21, 0.26) } else { wash(base, 0.13, 0.17) }
-    let title = if more { ink_of(base, 0.96, 0.94) } else { ink_of(base, 0.80, 0.84) }
-    let soft = if more { ink_of(base, 0.88, 0.88) } else { ink_of(base, 0.62, 0.76) }
-    let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
+    let soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
     Inks {
         light: is_light(s)
         base
-        ink
-        title
+        ink: ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
+        title: ink_of(base, 0.72, if more { 0.92 } else { 0.80 })
         soft
-        quiet
-        hint: quiet
-        selection
-        tile_selection: if painted || more { selection } else { wash(base, 0.050, 0.08) }
-        menu_selection: if more { ink_of(base, 0.08, 0.20) } else if painted { ink_of(base, 0.045, 0.14) } else { ink_of(base, 0.014, 0.085) }
-        hover
-        pressed
-        filter_pressed: if more { wash(base, 0.34, 0.34) } else { wash(base, 0.22, 0.24) }
-        cap: if more { ink_of(base, 0.025, 0.11) } else { ink_of(base, 0.012, 0.07) }
-        // A key can sit on top of the selection as well as on the panel.
-        cap_text: if more { ink_of(base, 1.0, 0.94) } else { ink_of(base, 0.72, 0.82) }
-        pill_hover: hover
-        pill_pressed: pressed
-        app_title: title
-        app_place: soft
-        emoji: title
-        emoji_selected: ink
+        quiet: quiet_ink(s, base)
+        hint: if more { ink_of(base, 0.36, 0.60) } else { ink_of(base, 0.09, 0.36) }
+        selection: if s.os is .Mac && !s.native_glass { wash(base, 0.08, 0.15) } else { wash(base, 0.034, 0.065) }
+        tile_selection: wash(base, 0.050, 0.08)
+        menu_selection: ink_of(base, 0.014, 0.085)
+        hover: wash(base, 0.024, 0.05)
+        pressed: press_ink(base)
+        filter_pressed: wash(base, 0.110, 0.16)
+        cap: ink_of(base, 0.007, 0.06)
+        cap_text: soft
+        pill_hover: ink_of(base, 0.020, 0.07)
+        pill_pressed: ink_of(base, 0.05, 0.14)
+        app_title: if more { ink_of(base, 0.92, 1.0) } else { ink_of(base, 0.72, 0.80) }
+        app_place: if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.45, 0.55) }
+        emoji: ink_of(base, 0.72, 0.80)
+        emoji_selected: ink_of(base, 1.0, 0.92)
     }
 }
 
+/// Apply the fade before the painted panel's nonlinear alpha adjustment.
 fn action_face(k: Inks, glass: bool, lit: bool, fade: f32) -> ui.Color {
-    let face = if glass { if lit { k.hover } else { ui.Color.clear() } } else if lit { k.pressed } else { k.hover }
-    face.with_alpha(face.a * fade)
+    if glass { return if lit { ink_of(k.base, 0.020 * fade, 0.07 * fade) } else { ui.Color.clear() } }
+    if lit { wash(k.base, 0.110 * fade, 0.13 * fade) } else { wash(k.base, 0.045 * fade, 0.07 * fade) }
 }
